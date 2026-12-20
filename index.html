@@ -328,7 +328,7 @@ const fVB = gbuf(new Float32Array(FV), BU.VERTEX), fIB = gbuf(new Uint32Array(FX
 const bVB = gbuf(new Float32Array(BV), BU.VERTEX), bIB = gbuf(new Uint32Array(BX), BU.INDEX), bInst = gbuf(BI, BU.VERTEX);
 const TNX = 334, TNZ = 412; const TI = new Uint32Array((TNX - 1) * (TNZ - 1) * 6); { let k = 0; for (let i = 0; i < TNZ - 1; i++) for (let j = 0; j < TNX - 1; j++) { const a = i * TNX + j, c = a + TNX; TI.set([a, c, a + 1, a + 1, c, c + 1], k); k += 6 } }
 const tIB = gbuf(TI, BU.INDEX);
-const lBuf = gbuf(LD, BU.STORAGE);
+const lBuf = gbuf(LD, BU.STORAGE), LS = new Float32Array(LD); // LS: light positions with sway applied, rewritten each frame
 const noiseTex = device.createTexture({ size: [NN, NN, NN], dimension: '3d', format: 'rgba8unorm', usage: TU.TEXTURE_BINDING | TU.COPY_DST });
 device.queue.writeTexture({ texture: noiseTex }, ND, { bytesPerRow: NN * 4, rowsPerImage: NN }, [NN, NN, NN]);
 const sRep = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' });
@@ -356,7 +356,7 @@ fn nz(p:vec3f)->vec4f{return textureSampleLevel(nT,sm,p,0.);}
 fn h21(p:vec2f)->f32{var q=fract(vec3f(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 fn h41(n:f32)->vec4f{var q=fract(vec4f(n)*vec4f(.1031,.103,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 fn sway(ph:f32)->vec3f{let t=u.cam.w;return vec3f(sin(t*.55+ph)+.4*sin(t*1.3+ph*2.1),0.,cos(t*.43+ph*1.7)+.3*sin(t*1.1+ph))*.3;}
-fn lpos(i:u32)->vec3f{let a=L[i*2u];return select(a.xyz,a.xyz+sway(a.w),a.w>=0.);}
+fn lpos(i:u32)->vec3f{return L[i*2u].xyz;}
 fn lfog(i:u32)->f32{let w=L[i*2u].w;return select(1.,-w,w<0.);}
 fn lights(p:vec3f,n:vec3f,wrap:f32)->vec3f{var a=vec3f(0.);let c=u32(u.prm.x);
  for(var i=0u;i<c;i++){let B=L[i*2u+1u];let d=lpos(i)-p;let d2=dot(d,d);if(d2>=B.w*B.w){continue;}let w=1.-d2/(B.w*B.w);
@@ -675,6 +675,9 @@ function setCamera(time, w, h) {
   fillU(UF, VPm, IVm, ex, ey, ez, fx, fy, fz, rx, 0, rz, ux, uy, uz, w, h, 0, time, f);
   fillU(URF, VPRm, IVRm, ex, -ey, ez, fx, -fy, fz, rx, 0, rz, ux, -uy, uz, w >> 1, h >> 1, 1, time, f);
   device.queue.writeBuffer(uMain, 0, UF); device.queue.writeBuffer(uRefl, 0, URF);
+  for (let i = 0; i < nl * 8; i += 8) { const ph = LD[i + 3]; if (ph < 0) continue; // same sway() as the WGSL, once per light instead of per pixel
+    LS[i] = LD[i] + (S(time * .55 + ph) + .4 * S(time * 1.3 + ph * 2.1)) * .3; LS[i + 2] = LD[i + 2] + (C(time * .43 + ph * 1.7) + .3 * S(time * 1.1 + ph)) * .3 }
+  device.queue.writeBuffer(lBuf, 0, LS);
 }
 
 // ---------------------------------------------------------------- frame
