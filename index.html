@@ -490,7 +490,8 @@ fn sky(r:vec3f)->vec3f{return mix(vec3f(.006,.009,.018),vec3f(.003,.003,.01),sat
   var tt:array<f32,4>;var cc:array<vec3f,4>;var a=1e9;var b=0.;
  for(var k=0;k<4;k++){let z=textureLoad(dT,ip,k);let c=textureLoad(cT,ip,k).rgb;tt[k]=select(TMAX,u.prm.w/(z*cf),z>0.);cc[k]=select(sky(r),c,z>0.);a=min(a,tt[k]);b=max(b,tt[k]);}
  if(b<a*1.04){let f=fogI(o,r,t0,(a+b)*.5,nf);return vec4f((cc[0]+cc[1]+cc[2]+cc[3])*.25*f.a+f.rgb,1.);}
- var acc=vec3f(0.);for(var k=0;k<4;k++){let f=fogI(o,r,t0,tt[k],nf);acc+=cc[k]*f.a+f.rgb;}
+ var acc=vec3f(0.);var ff:array<vec4f,4>;for(var k=0;k<4;k++){var j=0;loop{if(j>=k||abs(tt[k]-tt[j])<tt[j]*.04){break;}j++;}
+  if(j==k){ff[k]=fogI(o,r,t0,tt[k],nf);}else{ff[k]=ff[j];}acc+=cc[k]*ff[k].a+ff[k].rgb;}
  return vec4f(acc*.25,1.);}
 `;
 const PART = `
