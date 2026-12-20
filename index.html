@@ -476,7 +476,7 @@ fn fogI(o:vec3f,r:vec3f,ta:f32,t1:f32,nf:f32)->vec4f{
  var s=mix(vec3f(.003,.01,.016),vec3f(.008,.005,.022),ss(0.,12.,ym))*(1.-T)*${TN.fog};
  let sg=tau/max(dt,1e-3);let c=u32(u.prm.x);let dr=vec3f(.3,-.05,.2)*u.cam.w;
  for(var i=0u;i<c;i++){let lp=lpos(i);let B=L[i*2u+1u];let q=lp-o;let b=dot(q,r);let h=sqrt(max(dot(q,q)-b*b,0.))+.3;
-  let ang=atan((t1-b)/h)-atan((t0-b)/h);let cb=clamp(b,t0,t1);
+  let ang=atan2((t1-t0)*h,h*h+(t1-b)*(t0-b));let cb=clamp(b,t0,t1);
   let pn=nz((o+r*cb)*.07+dr*.07).x;
   s+=B.rgb*(dens(lp.y)*ang/h)*exp(-sg*cb)*(.25+1.5*pn*pn)*lfog(i)*${TN.air};}
  return vec4f(s,T);}
