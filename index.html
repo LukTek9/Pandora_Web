@@ -359,7 +359,7 @@ fn sway(ph:f32)->vec3f{let t=u.cam.w;return vec3f(sin(t*.55+ph)+.4*sin(t*1.3+ph*
 fn lpos(i:u32)->vec3f{let a=L[i*2u];return select(a.xyz,a.xyz+sway(a.w),a.w>=0.);}
 fn lfog(i:u32)->f32{let w=L[i*2u].w;return select(1.,-w,w<0.);}
 fn lights(p:vec3f,n:vec3f,wrap:f32)->vec3f{var a=vec3f(0.);let c=u32(u.prm.x);
- for(var i=0u;i<c;i++){let B=L[i*2u+1u];let d=lpos(i)-p;let d2=dot(d,d);let w=saturate(1.-d2/(B.w*B.w));
+ for(var i=0u;i<c;i++){let B=L[i*2u+1u];let d=lpos(i)-p;let d2=dot(d,d);if(d2>=B.w*B.w){continue;}let w=1.-d2/(B.w*B.w);
   let nl=(dot(n,d)*inverseSqrt(d2)+wrap)/(1.+wrap);a+=B.rgb*(max(nl,0.)*w*w/(d2+1.));}
  return a;}
 fn amb(n:vec3f)->vec3f{return mix(vec3f(.012,.04,.045),vec3f(.02,.016,.05),n.y*.5+.5);}
