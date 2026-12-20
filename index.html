@@ -708,8 +708,10 @@ function frame(now) {
   else move(dt);
   setCamera(time, W, Hh);
   const enc = device.createCommandEncoder();
-  let p = enc.beginRenderPass(rpRefl); drawGeo(p, bgR, rT, rS, rF, rB); p.end();
-  fsPass(enc, rpRFog, pFogR, bgFogR, bgR);
+  // water only samples the reflection below the horizon row (minus ripple offset margin): scissor the rows above
+  const rw = W >> 1, rh = Hh >> 1, hy = mx(0, mn(rh - 1, Math.floor(((1 + Math.tan(cam[4]) / Math.tan(FOV / 2)) / 2 - .1) * rh)));
+  let p = enc.beginRenderPass(rpRefl); p.setScissorRect(0, hy, rw, rh - hy); drawGeo(p, bgR, rT, rS, rF, rB); p.end();
+  p = enc.beginRenderPass(rpRFog); p.setScissorRect(0, hy, rw, rh - hy); p.setPipeline(pFogR); p.setBindGroup(0, bgR); p.setBindGroup(1, bgFogR); p.draw(3); p.end();
   p = enc.beginRenderPass(rpMain); drawGeo(p, bgM, pT, pS, pF, pB); p.setPipeline(pW); p.setBindGroup(1, bgWater); p.draw(4); p.end();
   fsPass(enc, rpFog, pFogM, bgFogM, bgM);
   p = enc.beginRenderPass(rpPart); p.setPipeline(pPart); p.setBindGroup(0, bgM); p.setBindGroup(1, bgPart); p.draw(4, 5460); p.end();
