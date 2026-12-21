@@ -8,6 +8,7 @@ import { makePost, makeTargets } from './post.js';
 import { makeWater } from './water.js';
 import { makeInteract } from './interact.js';
 import { makeFlora } from './flora.js';
+import { loadFlore } from './flore.js';
 import { makeFauna } from './fauna.js';
 import { makePlayer } from './player.js';
 import { makeIsles } from './isles.js';
@@ -37,13 +38,13 @@ async function cached(key, make) {
 
 async function boot() {
   if (!navigator.gpu) throw new Error('WebGPU est nécessaire : Chrome ou Edge récent, sur http://localhost.');
-  const prog = { world: 0, tex: 0, t: 'Préparation' }, show = () => { $('#bar i').style.width = `${(prog.world * 0.75 + prog.tex * 0.15) * 100}%`; $('#msg').textContent = prog.t; };
+  const prog = { world: 0, tex: 0, flore: 0, t: 'Préparation' }, show = () => { $('#bar i').style.width = `${(prog.world * 0.70 + prog.tex * 0.15 + prog.flore * 0.12) * 100}%`; $('#msg').textContent = prog.t; };
   const run = (url, msg, on) => new Promise((ok, ko) => { const w = new Worker(new URL(url, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { if (d.error) ko(new Error(d.error)); else if (d.p !== undefined) on(d); else { ok(d); w.terminate(); } show(); }; w.onerror = (e) => ko(new Error(e.message)); w.postMessage(msg); });
   const pw = cached('w' + seed, () => run('./gen/worker.js', { seed }, (d) => { prog.world = d.p; prog.t = d.t; })), pt = cached('tex', () => run('./texworker.js', {}, (d) => { prog.tex = d.p; }));
   const canvas = $('#c'), renderer = new THREE.WebGPURenderer({ canvas, antialias: false, reversedDepthBuffer: true, powerPreference: 'high-performance', requiredLimits: { maxStorageBufferBindingSize: 268435456, maxBufferSize: 1073741824 } });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.sortObjects = false;
   await renderer.init(); renderer.setClearColor(0, 0);
-  const [{ w: world }, tex] = await Promise.all([pw, pt]); prog.t = 'Mise en place de la forêt'; prog.world = 1; prog.tex = 1; show(); await new Promise((r) => setTimeout(r, 30));
+  const [{ w: world }, tex, flore] = await Promise.all([pw, pt, loadFlore(renderer, (k) => { prog.flore = k; show(); })]); prog.t = 'Mise en place de la forêt'; prog.world = 1; prog.tex = 1; show(); await new Promise((r) => setTimeout(r, 30));
 
   // Cartes du monde
   const R = THREE.RedFormat, RGBA = THREE.RGBAFormat, U8 = THREE.UnsignedByteType, FL = THREE.FloatType;
@@ -56,7 +57,7 @@ async function boot() {
   initSolid();
   const hAt = sampler(world.H, F), wAt = sampler(world.W, F), cam = new THREE.PerspectiveCamera(FOV, W / H, NEAR, 1e4), dummy = new THREE.PerspectiveCamera();
   const targets = makeTargets(W, H), sky = makeSky(renderer), inter = makeInteract(renderer), terrain = makeTerrain(world, hAt), isles = makeIsles(world);
-  const flora = makeFlora(renderer, world, isles, hAt, wAt), water = makeWater(renderer, terrain, world), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas), fauna = makeFauna(renderer, world, hAt, wAt), post = makePost(renderer, targets);
+  const flora = makeFlora(renderer, world, isles, hAt, wAt, flore), water = makeWater(renderer, terrain, world), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas), fauna = makeFauna(renderer, world, hAt, wAt), post = makePost(renderer, targets);
   const scene = new THREE.Scene(); scene.add(...player.meshes, ...fauna.meshes, ...isles.meshes, ...flora.meshes, terrain.mesh);
   const scW = new THREE.Scene(); scW.add(water.mesh, water.mist, ...inter.meshes, ...fauna.glows);
   const sh0 = new THREE.Scene(), sh1 = new THREE.Scene(); sh0.add(...flora.shadow[0], ...isles.shadow[0], ...fauna.shadow, ...player.shadow); sh1.add(...flora.shadow[1], ...isles.shadow[1]);

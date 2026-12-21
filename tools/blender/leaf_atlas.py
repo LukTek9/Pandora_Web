@@ -106,7 +106,15 @@ for i in sorted(range(len(tiles)), key=lambda i: (-tiles[i][2].shape[0], -tiles[
             meta.setdefault(fam, []).append((i, dict(l=k, r=[x / S, y / S, (x + t.shape[1]) / S, (y + t.shape[0]) / S], c=int(cen), w=round(t.shape[1] / t.shape[0], 4))))
             break
 for k, Y in enumerate(layers):
-    im = Y['im']; m = im[..., 3] > 0.5; e = nd.binary_erosion(m, iterations=2); thick = nd.binary_dilation(e, iterations=3); i = nd.distance_transform_edt(~(e | (m & ~thick)), return_distances=False, return_indices=True); al = im[..., 3].copy(); im = im[i[0], i[1]]
+    im = Y['im']
+    for fam, v in meta.items():  # retouches par famille : franges claires, herbe trop paille, litière trop vive
+        for _, q in v:
+            if q['l'] != k: continue
+            x0, y0, x1, y1 = (round(c * S) for c in q['r']); t = im[y0:y1, x0:x1]
+            if fam == 'ovl': t[..., 3] *= nd.binary_erosion(nd.binary_opening(t[..., 3] * (t[..., :3].max(-1) < 0.66) > 0.5, iterations=2), iterations=2)
+            if fam == 'gra': t[..., :3] *= (0.62, 0.80, 0.36)
+            if fam[0] == 'd': t[..., :3] = (t[..., :3] * 0.7 + t[..., :3].mean(-1, keepdims=True) * (0.33, 0.29, 0.24)) * 0.92
+    m = im[..., 3] > 0.5; e = nd.binary_erosion(m, iterations=2); thick = nd.binary_dilation(e, iterations=3); i = nd.distance_transform_edt(~(e | (m & ~thick)), return_distances=False, return_indices=True); al = im[..., 3].copy(); im = im[i[0], i[1]]
     A = np.dstack([im[..., :3], al]); lin = np.power(im[..., :3], 2.2) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     ref = nd.uniform_filter(lin, 65); tr = np.clip(0.62 * lin / (ref + 1e-4), 0.15, 1.0)  # nervures et taches : moins de lumière traverse
     B = np.dstack([im[..., 4] * 0.5 + 0.5, im[..., 5] * 0.5 + 0.5, im[..., 6], tr])

@@ -2,14 +2,16 @@
 import numpy as np
 
 SEG = [lambda r: 20 if r > 0.4 else 14 if r > 0.15 else 9 if r > 0.05 else 5 if r > 0.02 else 4, lambda r: 12 if r > 0.4 else 8 if r > 0.15 else 5 if r > 0.05 else 3, lambda r: 7 if r > 0.4 else 5 if r > 0.15 else 3]
-MINR = [0, 0.014, 0.035]
+MINR = [0, 0.05, 0.13]  # part du rayon du tronc sous laquelle une branche est omise
 
 
 def wood(ch, cn, ring, hs, layer, lod):
     V, I, b, s0 = [], [], 0, 0
     for ci, n in enumerate(cn):
         c = ch[s0:s0 + n]; s0 += n; r = c[:, 3]
-        if r.max() < MINR[lod] or n < 2: continue
+        if n < 2 or (ci and r.max() < MINR[lod] * r0): continue
+        if ci == 0: r0 = r[min(2, n - 1)]
+        if lod: k = np.unique(np.r_[0:n:lod + 1, n - 1]); c = c[k]; n = len(c); r = c[:, 3]
         base = ci == 0 and ring is not None
         P = c[:, :3].astype(float); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
         seg = ring.shape[1] // (1, 2, 4)[lod] if base else SEG[lod](r[min(1, n - 1)])

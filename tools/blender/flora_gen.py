@@ -30,11 +30,15 @@ def rdir(R, up=0.0, k=0.9):
 
 
 class Mesh:
-    def __init__(s):
-        s.v, s.i = [], []
+    def __init__(s, lod=0):
+        s.v, s.i, s.lod, s.c = [], [], lod, 0
 
     def tube(s, P, r, seg, layer, rep=1.0, vs=0.5, flex=None, ao=1.0, v0=0.0):
-        P = np.asarray(P, float); n = len(P); r = np.broadcast_to(r, n); st = len(s.v); T = unit(np.gradient(P, axis=0)); N = np.cross(T[0], UP if abs(T[0][1]) < 0.9 else A(1, 0, 0)); L = v0
+        P = np.asarray(P, float); r = np.broadcast_to(r, len(P))
+        if s.lod:
+            if r.max() < 0.003 * s.lod: return
+            k = np.unique(np.r_[0:len(P):s.lod + 1, len(P) - 1]); P, r, flex, seg = P[k], r[k], None if flex is None else np.asarray(flex)[k], max(3, seg // (s.lod + 1))
+        n = len(P); r = np.broadcast_to(r, n); st = len(s.v); T = unit(np.gradient(P, axis=0)); N = np.cross(T[0], UP if abs(T[0][1]) < 0.9 else A(1, 0, 0)); L = v0
         for k in range(n):
             N = unit(N - T[k] * N.dot(T[k])); B = np.cross(T[k], N)
             if k: L += np.linalg.norm(P[k] - P[k - 1])
@@ -47,9 +51,13 @@ class Mesh:
 
     def leaf(s, fam, k, o, d, n, L, w=1.0, curl=0.5, fold=0.25, twist=0.0, seg=2, flex=(0, 0.02), ao=1.0, wave=0.0):
         """Limbe : part de o vers d, face n ; curl = angle total de retombée, fold = pli de la nervure."""
+        s.c += 1
+        if s.lod:  # niveau lointain : une feuille sur deux, plus large, moins de sommets
+            if s.c % (s.lod + 1) and fam != 'fer': return
+            L, w, seg = L * (1.0 if fam == 'fer' else 1.15 + 0.1 * s.lod), w * (1.0 if fam == 'fer' else 1.35 + 0.2 * s.lod), max(1, seg // (s.lod + 1))
         m = LV['f'][fam][k % len(LV['f'][fam])]; u0, v0, u1, v1 = m['r']; d = unit(d); n = unit(n - d * n.dot(d)); side = np.cross(d, n); st = len(s.v)
         if m['c']:  # feuille rayonnante : centre + couronne, bords retombants
-            s.v.append([*o, *n, (u0 + u1) / 2, (v0 + v1) / 2, m['l'], 1, flex[0], ao]); K = 7
+            s.v.append([*o, *n, (u0 + u1) / 2, (v0 + v1) / 2, m['l'], 1, flex[0], ao]); K = 5 if s.lod else 7
             for ring, rr in ((1, 0.5), (2, 1.0)):
                 for j in range(K):
                     g = j / K * 2 * math.pi; q = d * math.cos(g) + side * math.sin(g); h = -curl * 0.55 * rr * rr + 0.10 * math.sin(g * 3 + k) * rr; e = 1.06 * rr
@@ -134,7 +142,7 @@ def ell(R, n, c, r, shell=0.35):
 
 SPECIES = [  # rameau, écorce, exposant de la loi des sections, taille mini, échelle du rameau
     dict(tw='pal', bark='gris', e=2.25, r0=0.016, H=40), dict(tw='jac', bark='fendu', e=2.2, r0=0.011, H=17), dict(tw='per', bark='saule', e=2.3, r0=0.010, H=13),
-    None, dict(tw='wil', bark='brun', e=2.2, r0=0.009, H=8), None, dict(tw='isl', bark='saule', e=2.4, r0=0.007, H=5.5)]
+    dict(tw='ovl', bark='clair', e=2.3, r0=0.010, H=12), dict(tw='wil', bark='brun', e=2.2, r0=0.009, H=8), None, dict(tw='isl', bark='saule', e=2.4, r0=0.007, H=5.5)]
 
 
 def tree(sp, v):
@@ -155,11 +163,11 @@ def tree(sp, v):
         for b in range(nb):
             a = b / nb * 6.283 + u(0, 0.9); rr = u(2.2, 5.2); P.append(ell(R, 850, (c[0] + math.cos(a) * rr, u(9.5, 14.5) - rr * 0.35, c[2] + math.sin(a) * rr), (u(2.0, 3.0), u(0.9, 1.6), u(2.0, 3.0))))
         P.append(ell(R, 900, (c[0], u(13.5, 15), c[2]), (3.2, 1.6, 3.2))); pts = np.concatenate(P); r_tr = u(0.27, 0.38)
-    elif sp == 2:
-        th = u(4.5, 6.5); lx, lz = u(-1.2, 1.2), u(-1.2, 1.2); wob = lambda y: A(lx * (y / 6) + 0.15 * math.sin(y * 0.9 + ph[0]), y, lz * (y / 6) + 0.15 * math.cos(y * 0.8 + ph[1])); stem(wob, 2.2, th, 0.3); c = wob(th); P = []
+    elif sp in (2, 3):
+        th = u(4.5, 6.5) if sp == 2 else u(2.6, 4.6); lx, lz = u(-1.2, 1.2), u(-1.2, 1.2); wob = lambda y: A(lx * (y / 6) + 0.15 * math.sin(y * 0.9 + ph[0]), y, lz * (y / 6) + 0.15 * math.cos(y * 0.8 + ph[1])); stem(wob, 2.2 if sp == 2 else -0.7, th, 0.3); c = wob(th); P = []
         for b in range(7):
-            a = b / 7 * 6.283 + u(0, 0.9); rr = u(1.2, 3.2); P.append(ell(R, 650, (c[0] + math.cos(a) * rr, u(6.5, 10.5), c[2] + math.sin(a) * rr), (u(1.3, 2.1), u(1.0, 1.6), u(1.3, 2.1))))
-        pts = np.concatenate(P); D = 0.27; r_tr = u(0.22, 0.30)
+            a = b / 7 * 6.283 + u(0, 0.9); rr = u(1.2, 3.2); P.append(ell(R, 650, (c[0] + math.cos(a) * rr, u(*((6.5, 10.5) if sp == 2 else (4.6, 11.0))), c[2] + math.sin(a) * rr), (u(1.3, 2.1), u(1.0, 1.6), u(1.3, 2.1))))
+        pts = np.concatenate(P); D = 0.27; r_tr = u(0.22, 0.30) if sp == 2 else u(0.17, 0.25)
     elif sp == 4:
         th = u(1.8, 3.0); w = u(0.5, 1.1); wob = lambda y: A(w * 0.35 * y + 0.22 * math.sin(y * 1.7 + ph[0]), y, 0.25 * math.sin(y * 1.4 + ph[1])); stem(wob, -0.6, th, 0.2); c = wob(th); P = []
         for b in range(8):
@@ -184,8 +192,8 @@ def tree(sp, v):
             dist[k] = dist[par[k]] + (0 if k < nb0 else np.linalg.norm(P[k] - P[par[k]])); limb[k] = limb[par[k]] if (k < nb0 or par[k] >= nb0) else (len(set(limb)) * 0.618) % 1
     flex = 0.35 * (hgt / S['H']) ** 1.6 + 0.035 * dist
     # occlusion : densité de feuillage en voxels, rayons vers le ciel
-    tw = [k for k in range(nb0, n) if tips[k] or (r[k] < S['r0'] * 2.6 and R.random() < {0: 0.55, 1: 0.60, 2: 0.75, 4: 0.8, 6: 0.8}[sp])]; tw = np.array(tw); vx = {0: 0.9, 1: 0.7, 2: 0.55, 4: 0.4, 6: 0.35}[sp]; lo = P.min(0) - 3; hi = P.max(0) + 3; sh = np.ceil((hi - lo) / vx).astype(int) + 1; V = np.zeros(sh); np.add.at(V, tuple(((P[tw] - lo) / vx).astype(int).T), 1.0)
-    dirs = unit(np.array([rot(rot(A(0, 1, 0), A(1, 0, 0), th), UP, ph_) for th, m in ((0.25, 4), (0.8, 7), (1.3, 9)) for ph_ in np.arange(m) / m * 6.283 + th])); wd = np.array([max(0.15, d[1]) for d in dirs]); dens = {0: 0.30, 1: 0.26, 2: 0.26, 4: 0.28, 6: 0.22}[sp]
+    tw = [k for k in range(nb0, n) if tips[k] or (r[k] < S['r0'] * 2.6 and R.random() < {0: 0.55, 1: 0.60, 2: 0.75, 3: 0.75, 4: 0.8, 6: 0.8}[sp])]; tw = np.array(tw); vx = {0: 0.9, 1: 0.7, 2: 0.55, 3: 0.55, 4: 0.4, 6: 0.35}[sp]; lo = P.min(0) - 3; hi = P.max(0) + 3; sh = np.ceil((hi - lo) / vx).astype(int) + 1; V = np.zeros(sh); np.add.at(V, tuple(((P[tw] - lo) / vx).astype(int).T), 1.0)
+    dirs = unit(np.array([rot(rot(A(0, 1, 0), A(1, 0, 0), th), UP, ph_) for th, m in ((0.25, 4), (0.8, 7), (1.3, 9)) for ph_ in np.arange(m) / m * 6.283 + th])); wd = np.array([max(0.15, d[1]) for d in dirs]); dens = {0: 0.30, 1: 0.26, 2: 0.26, 3: 0.26, 4: 0.28, 6: 0.22}[sp]
     def light(Q):
         T = np.ones((len(Q), len(dirs)))
         for j, d in enumerate(dirs):
@@ -200,9 +208,9 @@ def tree(sp, v):
     for a_, b_, k in zip(aT, bT, tw):
         g = unit(P[k] - P[par[k]]); m = 1 if tips[k] else 2 if R.random() < 0.3 else 1
         for q in range(m):
-            sdv = rdir(R, 0.0, 1.0); d = unit(g * (1.0 if tips[k] else 0.35) + sdv * (0.35 if tips[k] else 0.95) + unit(P[k] - cen) * 0.30 + b_ * 0.45 + A(0, {0: 0.15, 1: -0.02, 2: 0.2, 4: 0.1, 6: 0.0}[sp], 0)); up = unit(b_ * 0.8 + UP * 0.9 + rdir(R) * 0.35)
+            sdv = rdir(R, 0.0, 1.0); d = unit(g * (1.0 if tips[k] else 0.35) + sdv * (0.35 if tips[k] else 0.95) + unit(P[k] - cen) * 0.30 + b_ * 0.45 + A(0, {0: 0.15, 1: -0.02, 2: 0.2, 3: 0.1, 4: 0.1, 6: 0.0}[sp], 0)); up = unit(b_ * 0.8 + UP * 0.9 + rdir(R) * 0.35)
             if a_ < 0.10 and R.random() < 0.6: continue  # cœur sombre du houppier : peu de feuilles
-            TW.append([*(P[k] - d * 0.05), *d, *up, u(0.75, 1.2) * (0.85 + 0.25 * a_) * {0: 1.35, 1: 1.25, 2: 1.0, 4: 0.8, 6: 0.85}[sp], R.integers(4), max(0.05, a_), *b_, flex[k], limb[k]])
+            TW.append([*(P[k] - d * 0.05), *d, *up, u(0.75, 1.2) * (0.85 + 0.25 * a_) * {0: 1.35, 1: 1.25, 2: 1.0, 3: 1.0, 4: 0.8, 6: 0.85}[sp], R.integers(4), max(0.05, a_), *b_, flex[k], limb[k]])
     TW = np.array(TW, np.float32)
     # branches : enchaînements du plus gros enfant ; point = position, rayon, occlusion, souplesse, phase
     chains, stack = [], [0]
@@ -222,20 +230,20 @@ def tree(sp, v):
         for i in range(R.integers(9, 14)):
             a = i * 2.4 + u(0, 0.5); rd = u(1.1, 3.0); y0 = u(2.2, 4.2); t = np.linspace(0, 1, 16); y = y0 - (y0 + 1.5) * t ** 1.8; q = np.c_[wob(y0)[0] + math.cos(a) * rd * t ** 0.62 + 0.05 * np.sin(t * 9 + i), y, wob(y0)[2] + math.sin(a) * rd * t ** 0.62 + 0.05 * np.cos(t * 8 + i)]; CH.append(np.c_[q, np.interp(t, [0, 0.1, 1], [0.10, 0.062, 0.040]) * u(0.8, 1.25), np.full(16, 0.55), np.zeros(16), np.zeros(16)].astype(np.float32))
     # pied : rayon par anneau et par angle (contreforts, empattement)
-    trunk = CH[0]; na = 96; hs = np.unique(np.r_[np.linspace(-0.8, 0.6, 8), np.linspace(0.6, 6.5, 20)]) if sp == 0 else np.linspace(-0.6, {1: 2.6, 2: 0, 4: 1.2, 6: 0.3}[sp], 18); ang = np.arange(na) / na * 2 * math.pi; ring = None
-    if sp in (0, 1, 4):
-        nr = {0: R.integers(5, 8), 1: R.integers(5, 8), 4: 5}[sp]; ra = np.arange(nr) / nr * 6.283 + R.normal(size=nr) * 0.22; amp = R.uniform(0.6, 1.25, nr); hh = {0: 1.9, 1: 0.42, 4: 0.22}[sp] * R.uniform(0.7, 1.3, nr); reach = {0: 2.9, 1: 0.85, 4: 0.40}[sp]; ring = np.zeros((len(hs), na), np.float32)
+    trunk = CH[0]; na = 96; hs = np.unique(np.r_[np.linspace(-0.8, 0.6, 8), np.linspace(0.6, 6.5, 20)]) if sp == 0 else np.linspace(-0.6, {1: 2.6, 2: 0, 3: 1.6, 4: 1.2, 6: 0.3}[sp], 18); ang = np.arange(na) / na * 2 * math.pi; ring = None
+    if sp in (0, 1, 3, 4):
+        nr = {0: R.integers(5, 8), 1: R.integers(5, 8), 3: 6, 4: 5}[sp]; ra = np.arange(nr) / nr * 6.283 + R.normal(size=nr) * 0.22; amp = R.uniform(0.6, 1.25, nr); hh = {0: 1.9, 1: 0.42, 3: 0.3, 4: 0.22}[sp] * R.uniform(0.7, 1.3, nr); reach = {0: 2.9, 1: 0.85, 3: 0.55, 4: 0.40}[sp]; ring = np.zeros((len(hs), na), np.float32)
         for i, y in enumerate(hs):
             base_r = np.interp(max(y, 0), trunk[:, 1], trunk[:, 3]); rr = np.full(na, base_r) * (1 + 0.05 * np.sin(ang * 3 + ph[2] + y * 0.5) + 0.035 * np.sin(ang * 7 + ph[3] - y * 0.9))
             for a, am, h in zip(ra, amp, hh):
-                d = np.abs((ang - a + math.pi + 0.10 * math.sin(y * 1.1 + a)) % (2 * math.pi) - math.pi); out = reach * am * math.exp(-max(y, -0.3) / h); lat = 0.09 + 0.10 * base_r / max(out, 0.2); rr = np.maximum(rr, base_r + out / (1 + (d / (lat * {0: 1.0, 1: 2.0, 4: 2.2}[sp])) ** 2.2)) if sp == 0 else rr + out * np.exp(-(d / 0.30) ** 2)
+                d = np.abs((ang - a + math.pi + 0.10 * math.sin(y * 1.1 + a)) % (2 * math.pi) - math.pi); out = reach * am * math.exp(-max(y, -0.3) / h); lat = 0.09 + 0.10 * base_r / max(out, 0.2); rr = np.maximum(rr, base_r + out / (1 + (d / (lat * 1.0)) ** 2.2)) if sp == 0 else rr + out * np.exp(-(d / 0.30) ** 2)
             ring[i] = rr
     return dict(tw=TW, ch=CH, hs=hs.astype(np.float32), ring=ring, n=n)
 
 
 # ------------------------------------------------------------------ sous-bois
-def plant(kind, v):
-    R = np.random.default_rng(5000 + 53 * v + sum(map(ord, kind))); m = Mesh(); u = lambda a, b: a + (b - a) * R.random(); st = bark('saule'); G = lambda a, e: A(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)); j = lambda: R.integers(99); O = A(0, -0.03, 0)
+def plant(kind, v, lod=0):
+    R = np.random.default_rng(5000 + 53 * v + sum(map(ord, kind))); m = Mesh(lod); u = lambda a, b: a + (b - a) * R.random(); st = bark('saule'); G = lambda a, e: A(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)); j = lambda: R.integers(99); O = A(0, -0.03, 0)
     def arc(o, a, e, L, drop, n=4):  # pétiole courbé
         P, d, p = [o], G(a, e), o
         for _ in range(n): p = p + d * L / n; d = unit(d + A(0, -drop / n, 0)); P.append(p)
@@ -287,13 +295,26 @@ def plant(kind, v):
     return m
 
 
+def fernTree(v, lod=0):
+    R = np.random.default_rng(7000 + v); m = Mesh(); u = lambda a, b: a + (b - a) * R.random(); G = lambda a, e: A(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)); H = u(3.6, 9.0); lx, lz = u(-0.9, 0.9), u(-0.9, 0.9); t = np.linspace(0, 1, (16, 8, 5)[lod]); P = np.c_[lx * t ** 2 + 0.08 * np.sin(t * 7), t * (H + 0.5) - 0.5, lz * t ** 2 + 0.08 * np.cos(t * 6)]; fx = lambda y: 0.5 * (max(y, 0) / 12) ** 1.4
+    m.tube(P, 0.11 + 0.10 * np.exp(-t * 7) + 0.02 * np.sin(t * 40) * (lod == 0), (14, 8, 5)[lod], bark('palme'), rep=2, vs=0.8, flex=[fx(y) for y in P[:, 1]], ao=0.7); top = P[-1]; n = R.integers(20, 28); f0 = fx(H)
+    for i in range(n + 9):
+        dead = i >= n; a = i * 2.4 + u(-0.15, 0.15); q = i / n; e = 1.25 - 1.35 * q + u(-0.1, 0.1) if not dead else u(-1.3, -0.8); L = u(2.1, 3.0) * (0.75 + 0.45 * math.sin(math.pi * min(1, q + 0.25))) if not dead else u(1.0, 1.9); o = top + A(0, -0.10 * q if not dead else -0.25, 0); d = G(a, e); p = o + d * 0.35
+        if lod < 2: m.tube([o, p], [0.022, 0.014], 5 if lod == 0 else 3, bark('palme'), rep=1, vs=1, flex=[f0, f0 + 0.02])
+        m.leaf('fer', R.integers(99), p, d, unit(UP + G(a, 0) * (0.2 if e > 0 else 0.9) + rdir(R) * 0.12), L, w=1.25 if not dead else 0.9, curl=u(0.9, 1.5) if not dead else u(0.2, 0.7), fold=0.22, twist=u(-0.35, 0.35), seg=(9, 5, 3)[lod], flex=(f0, f0 + 0.35), ao=(0.55 + 0.45 * (1 - q)) if not dead else -0.45)
+    return m
+
+
 PLANTS = {'large': 3, 'ronde': 3, 'fougere': 4, 'jeune': 3, 'trefles': 3, 'herbe': 4, 'rosette': 4, 'tige': 4, 'litiere': 4, 'brindilles': 4, 'buisson': 4}
 
 if __name__ == '__main__':
     out = {}; kinds = ['pal', 'jac', 'per', 'wil', 'isl', 'ovl']
+    for v in range(6):
+        for lod in range(3): a, i = fernTree(v, lod).out(); out[f'fern_{v}_{lod}_v'] = a; out[f'fern_{v}_{lod}_i'] = i
     for k, n in PLANTS.items():
-        for v in range(n): a, i = plant(k, v).out(); out[f'plant_{k}_{v}_v'] = a; out[f'plant_{k}_{v}_i'] = i
-        print('plante', k, len(a), 'sommets', len(i) // 3, 'triangles', flush=True)
+        for v in range(n):
+            for lod in (2, 1, 0): a, i = plant(k, v, lod).out(); q = f'plant_{k}_{v}' + (f'_l{lod}' if lod else ''); out[q + '_v'] = a; out[q + '_i'] = i
+        print('plante', k, [len(out[f'plant_{k}_0{q}_i']) // 3 for q in ('', '_l1', '_l2')], 'triangles', flush=True)
     for k in kinds:
         for v in range(4):
             a, i = twig(k, v).out(); out[f'twig_{k}_{v}_v'] = a; out[f'twig_{k}_{v}_i'] = i

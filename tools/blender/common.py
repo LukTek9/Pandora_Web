@@ -2,6 +2,7 @@
 import json, math, os
 import bpy
 import numpy as np
+from common_np import expand  # noqa: F401
 
 
 def reset(engine='CYCLES', w=1024, h=1024, spp=64):
@@ -92,9 +93,3 @@ def bark_material(D, f, mode='pbr', name=''):
     else: s = raw(N, mode, a, b, None, nm)
     o = N.n('OutputMaterial'); N.l(s, o.inputs[0]); return N.m
 
-
-def expand(V, I, T):
-    """Rameau (V, I) recopié selon les lignes T (position 3, direction 3, face 3, échelle, ...) d'un arbre."""
-    n = len(T); y = T[:, 3:6] / np.linalg.norm(T[:, 3:6], axis=1, keepdims=True); z = T[:, 6:9]; z = z - y * (z * y).sum(1, keepdims=True); z /= np.linalg.norm(z, axis=1, keepdims=True); x = np.cross(y, z)
-    R = np.stack([x, y, z], 1); P = np.einsum('vk,tkc->tvc', V[:, :3], R) * T[:, None, 9:10] + T[:, None, :3]; N = np.einsum('vk,tkc->tvc', V[:, 3:6], R)
-    O = np.concatenate([P, N, np.broadcast_to(V[None, :, 6:], (n, len(V), 6))], 2).reshape(-1, 12); return O, (I[None] + np.arange(n)[:, None] * len(V)).ravel()
