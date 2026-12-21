@@ -57,7 +57,7 @@ export function makeFlora(renderer, world, isles, hAt, wAt) {
   // [maille, rayon, liste, liste d'ombre, hauteur, début de fondu proche]
   const cv = (m, cap) => addList(m, cap, 'fl'), COV = [];
   const layer = (f, cell, R, cap, h, near = 0, shadow = 0) => { const m = f(); COV.push({ cell, R, h, near, l: cv(m, cap), s: shadow ? addList(m, shadow, 'fl', 0) : -1, n: Math.ceil((2 * R) / cell / 8) * 8 }); };
-  layer(cover.grass0, 0.27, 21, 16000, 0.8); layer(cover.grass1, 0.55, 88, 36000, 0.8, 17); layer(cover.fern, 1.25, 85, 7000, 1.2, 0, 900); layer(cover.leaves, 0.85, 42, 5000, 0.9, 0, 1200); layer(cover.reed, 0.95, 130, 9000, 3.2, 0, 700); layer(cover.bush, 2.9, 200, 7000, 1.6, 0, 300); layer(cover.flower, 0.8, 55, 5000, 0.8);
+  layer(cover.grass0, 0.225, 21, 24000, 0.8); layer(cover.grass1, 0.55, 88, 36000, 0.8, 17); layer(cover.fern, 1.25, 85, 7000, 1.2, 0, 900); layer(cover.leaves, 0.85, 42, 5000, 0.9, 0, 1200); layer(cover.reed, 0.95, 130, 9000, 3.2, 0, 700); layer(cover.bush, 2.9, 200, 7000, 1.6, 0, 300); layer(cover.flower, 0.8, 55, 5000, 0.8);
   const pebM = buildRock(1, 2); COV.push({ cell: 0.62, R: 42, h: 0.4, near: 0, l: addList(pebM, 7000, 'rk'), s: -1, n: Math.ceil(84 / 0.62 / 8) * 8 });
 
   // ---------------------------------------------------------------- tampons

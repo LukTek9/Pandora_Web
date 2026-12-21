@@ -108,7 +108,7 @@ export function makeTerrain(world) {
   const fine = (x, z, s) => { const h = s / 2; if (s <= 32) { if (nw < MAXN) wAttr.array.set([x, z, s, 0], nw++ * 4); return; } for (const [a, b] of [[x, z], [x + h, z], [x, z + h], [x + h, z + h]]) { const lv = Math.log2(h / 32), n = P >> lv, k = (Math.round((b + 2048) / h) * n + Math.round((a + 2048) / h)) * 3, q = pyr[lv]; if (q[k + 2] === 2) fine(a, b, h); else if (q[k + 2] && nw < MAXN) wAttr.array.set([a, b, h, 0], nw++ * 4); } };
   const visit = (x, z, s) => {
     let lo = -75, hi = 0, wet = 1; const lv = Math.log2(s / 32);
-    if (s <= 4096 && Math.abs(x + s / 2) < 2048 && Math.abs(z + s / 2) < 2048) { const n = P >> lv, k = (Math.round((z + 2048) / s) * n + Math.round((x + 2048) / s)) * 3, b = pyr[lv]; lo = b[k]; hi = b[k + 1]; wet = b[k + 2]; } else if (s > 4096) hi = 700;
+    if (s < 4096 && Math.abs(x + s / 2) < 2048 && Math.abs(z + s / 2) < 2048) { const n = P >> lv, k = (Math.round((z + 2048) / s) * n + Math.round((x + 2048) / s)) * 3, b = pyr[lv]; lo = b[k]; hi = b[k + 1]; wet = b[k + 2]; } else if (s >= 4096) hi = 700; // à cheval sur l'île et la mer
     if (!vis(x, lo - 1, z, x + s, Math.max(hi, wet ? 3 : -99) + 1, z + s)) return;
     const dx = Math.max(x - cx, 0, cx - x - s), dz = Math.max(z - cz, 0, cz - z - s), d = Math.hypot(dx, dz, cy);
     if (s > 32 && d < s * RK / 2) { const h = s / 2; visit(x, z, h); visit(x + h, z, h); visit(x, z + h, h); visit(x + h, z + h, h); return; }
