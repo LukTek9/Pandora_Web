@@ -56,9 +56,9 @@ async function boot() {
   initSolid();
   const hAt = sampler(world.H, F), wAt = sampler(world.W, F), cam = new THREE.PerspectiveCamera(FOV, W / H, NEAR, 1e4), dummy = new THREE.PerspectiveCamera();
   const targets = makeTargets(W, H), sky = makeSky(renderer), inter = makeInteract(renderer), terrain = makeTerrain(world, hAt), isles = makeIsles(world);
-  const flora = makeFlora(renderer, world, isles, hAt, wAt), water = makeWater(renderer, terrain), player = makePlayer(world, isles, hAt, wAt, inter, canvas), fauna = makeFauna(renderer, world, hAt, wAt), post = makePost(renderer, targets);
+  const flora = makeFlora(renderer, world, isles, hAt, wAt), water = makeWater(renderer, terrain, world), player = makePlayer(world, isles, hAt, wAt, inter, canvas), fauna = makeFauna(renderer, world, hAt, wAt), post = makePost(renderer, targets);
   const scene = new THREE.Scene(); scene.add(...player.meshes, ...fauna.meshes, ...isles.meshes, ...flora.meshes, terrain.mesh);
-  const scW = new THREE.Scene(); scW.add(water.mesh, ...inter.meshes, ...fauna.glows);
+  const scW = new THREE.Scene(); scW.add(water.mesh, water.mist, ...inter.meshes, ...fauna.glows);
   const sh0 = new THREE.Scene(), sh1 = new THREE.Scene(); sh0.add(...flora.shadow[0], ...isles.shadow[0], ...fauna.shadow, ...player.shadow); sh1.add(...flora.shadow[1], ...isles.shadow[1]);
 
   // --- constantes par image

@@ -138,7 +138,8 @@ function fracture(H, W, nz) {
     const s = Math.hypot(src[k + 3] - src[k - 3], src[k + 3 * F] - src[k - 3 * F]) / 6; if (s < 0.5) continue;
     const m = smooth(0.5, 1.0, s) * smooth(0.8, 3.5, a - W[k]), b = nz.fbm(x / 47, y / 47, 3), T = 5.2, t = a / T + b * 1.7, f = t - Math.floor(t), t2 = a / 1.7 + b * 3 + 0.4 * nz.noise(x / 9, y / 9), f2 = t2 - Math.floor(t2);
     const n1 = Math.abs(nz.noise(x / 8.5 + 40, y / 8.5)), n2 = Math.abs(nz.noise(x / 3.7, y / 3.7 + 90)), join = 1 - smooth(0, 0.16, n1), j2 = 1 - smooth(0, 0.2, n2);
-    H[k] = a + m * ((smooth(0.18, 0.62, f) - f) * T * 0.55 + (smooth(0.2, 0.7, f2) - f2) * 0.75 - join * 1.25 - j2 * 0.35);
+    const dry = Math.abs(a - W[k] - 2) < 0.01, v = a + m * ((smooth(0.18, 0.62, f) - f) * T * 0.55 + (smooth(0.2, 0.7, f2) - f2) * 0.75 - join * 1.25 - j2 * 0.35);
+    H[k] = dry ? v : Math.max(v, W[k] + 0.6); if (dry) W[k] = Math.max(0, v - 2);
   }
 }
 

@@ -1,6 +1,6 @@
 // Surface d'eau unique (mer, lacs, rivières) : hauteur et vitesse lues dans les cartes, réfraction, reflets écran, écume.
 import * as THREE from 'three';
-import { Fn, attribute, instanceIndex, varyingProperty, vec4 } from 'three/tsl';
+import { Fn, attribute, instanceIndex, storage, varyingProperty, vec4 } from 'three/tsl';
 import { G, fragCoord, wf, lib } from './gpu.js';
 
 lib(/* wgsl */`
@@ -11,7 +11,7 @@ fn swell(p: vec2<f32>, t: f32) -> vec3<f32> { // hauteur et pente
 }
 `);
 
-export function makeWater(renderer, terrain) {
+export function makeWater(renderer, terrain, world) {
   const mesh = terrain.water, m = new THREE.NodeMaterial(), vP = varyingProperty('vec3', 'vWP');
   const surf = wf(/* wgsl */`fn waterY(p: vec2<f32>, tW: texture_2d<f32>, tH: texture_2d<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> f32 {
     let w = hAt(tW, p); let g = hAt(tH, p); let k = seaK(w) * smoothstep(0.0, 6.0, w - g) * smoothstep(1800.0, 700.0, distance(p, (*e)[24].xz)); return w + select(0.0, swell(p, (*e)[24].w).x * k, k > 0.0); }`);
@@ -22,11 +22,12 @@ export function makeWater(renderer, terrain) {
     let g = hAt(tH, p.xz); let w = hAt(tW, p.xz); if (d0 > fc.z || g > w + 0.25) { discard; }
     let uv = muv(p.xz); let fl = textureSampleLevel(tFlow, tBioA_s, uv, 0.0); let bio = textureSampleLevel(tBioA, tBioA_s, uv, 0.0); let dep = max(w - g, 0.0);
     var vel = (fl.xy * 2.0 - 1.0 - 0.0039) * 6.0; let sp = length(vel); let riv = smoothstep(0.1, 0.4, sp); let sea = seaK(w) * (1.0 - riv); let face = normalize(cross(dyw, dxw)); let steep = smoothstep(0.75, 0.35, abs(face.y)) * (1.0 - sea);
+    if (abs(face.y) < 0.7 && fl.w < 0.30) { discard; } // saut de niveau à sec, hors du lit
     // rides : deux phases déplacées par le courant, ou vent sur l'eau calme
     let ph = fract(t * 0.4 + vn(p.xz * 0.25)); let ph2 = fract(ph + 0.5); let k = abs(ph * 2.0 - 1.0); let dr = select(vec2f(0.18, 0.11), vel * 0.7, riv > 0.01) ; let sc = mix(0.085, 0.24, riv);
     let dU = dxw.xz * sc; let dV = dyw.xz * sc; let qa = (p.xz - dr * ph * 2.5) * sc; let qb = (p.xz - dr * ph2 * 2.5) * sc + 0.37; let r1 = mix(textureSampleGrad(tWave, tWave_s, qa, dU, dV), textureSampleGrad(tWave, tWave_s, qb, dU, dV), k).xyz * 2.0 - 1.0;
     let qc = (p.xz + (*e)[33].xy * t * 0.35) * 0.031; let r2 = textureSampleGrad(tWave, tWave_s, qc, dxw.xz * 0.031, dyw.xz * 0.031).xyz * 2.0 - 1.0; let gust = 0.35 + 0.9 * fb(p.xz * 0.012 - (*e)[33].xy * t * 0.03, 2);
-    let am = mix(1.0, 0.45, smoothstep(250.0, 2200.0, dist)) * mix(mix(0.075, 0.16, sea) * gust, 0.10 + 0.15 * smoothstep(0.5, 4.0, sp), riv); var sl = (r1.xy * 0.8 + r2.xy * (0.35 + sea * 0.6)) * am;
+    let am = mix(1.0, 0.45, smoothstep(250.0, 2200.0, dist)) * mix(mix(0.075, 0.16, sea) * gust, 0.10 + 0.15 * smoothstep(0.5, 4.0, sp), riv); let r3 = textureSampleGrad(tWave, tWave_s, qa * 4.3 + 0.21, dU * 4.3, dV * 4.3).xy * 2.0 - 1.0; var sl = (r1.xy * 0.8 + r3 * 0.55 * smoothstep(60.0, 12.0, dist) + r2.xy * (0.35 + sea * 0.6)) * am;
     if (sea > 0.0) { sl += swell(p.xz, t).yz * smoothstep(0.0, 6.0, dep) * sea; }
     let tr = torus(p.xz, (*e)[34].xz, 40.0); if (tr.z > 0.0) { let o = 1.0 / ${512}.0; let a = textureSampleLevel(tRip, tRip_s, tr.xy, 0.0).x; let hx = textureSampleLevel(tRip, tRip_s, tr.xy + vec2f(o, 0.0), 0.0).x - a; let hz = textureSampleLevel(tRip, tRip_s, tr.xy + vec2f(0.0, o), 0.0).x - a; sl += vec2f(hx, hz) * 6.0 * tr.z; }
     let base = select(vec3f(0.0, 1.0, 0.0), face * sign(face.y + 1e-5), abs(face.y) < 0.985 && sea < 0.5); let up = V.y > 0.0 || (*e)[57].x < 0.5; var N = normalize(base + vec3f(-sl.x, 0.0, -sl.y)); let Nv = select(-N, N, dot(N, V) > 0.0);
@@ -43,17 +44,28 @@ export function makeWater(renderer, terrain) {
       for (var i = 0; i < n; i++) { let s1 = mxT * pow((f32(i) + j + 0.35) / f32(n), 1.9); let q = p + Rr * s1; let c = eM(e, 0u) * vec4f(q, 1.0); if (c.w <= 0.0) { break; } let u = vec2f(c.x / c.w * 0.5 + 0.5, 0.5 - c.y / c.w * 0.5); if (any(u < vec2f(0.0)) || any(u > vec2f(1.0))) { break; }
         let zd = linZ(textureLoad(tD0, vec2i(u * R.xy), 0)); let df = c.w - zd; if (df > 0.0 && df < (s1 - s) * 1.6 + 0.35) { var lo = s; var hi = s1; var hu2 = u; for (var b = 0; b < 4; b++) { let md = (lo + hi) * 0.5; let c2 = eM(e, 0u) * vec4f(p + Rr * md, 1.0); hu2 = vec2f(c2.x / c2.w * 0.5 + 0.5, 0.5 - c2.y / c2.w * 0.5); if (c2.w > linZ(textureLoad(tD0, vec2i(hu2 * R.xy), 0))) { hi = md; } else { lo = md; } }
           let ed = min(hu2, 1.0 - hu2); let f = smoothstep(0.0, 0.09, ed.x) * smoothstep(0.0, 0.06, ed.y); refl = mix(refl, textureSampleLevel(tC0, tC0_s, hu2, 0.0).xyz, f); break; } s = s1; } }
-    var c = mix(body, refl, F); c += K * ggx(Nv, V, L, max(rough, 0.09), 0.02) * 0.9;
+    var c = mix(body, refl, F); c += K * ggx(Nv, V, L, max(rough, 0.15), 0.02) * 0.8;
     // écume : rapides, chutes, ressac
-    let n1 = mix(textureSampleGrad(tWave, tWave_s, qa * 2.3, dU * 2.3, dV * 2.3).z, textureSampleGrad(tWave, tWave_s, qb * 2.3, dU * 2.3, dV * 2.3).z, k); let fy = textureSampleLevel(tWave, tWave_s, vec2f(p.x + p.z, p.y * 0.16 + t * 0.95) * vec2f(0.22, 0.5), 0.0).z; let fy2 = textureSampleLevel(tWave, tWave_s, vec2f(p.x - p.z, p.y * 0.3 + t * 1.5) * vec2f(0.6, 0.5), 0.0).z;
-    var fo = smoothstep(0.62, 0.86, n1 + fl.z * 0.42 + riv * 0.05 * smoothstep(0.35, 0.05, dep)) * (0.18 * riv + fl.z); fo = max(fo, steep * smoothstep(0.32, 0.75, fy * 0.6 + fy2 * 0.55));
+    let n1 = mix(textureSampleGrad(tWave, tWave_s, qa * 2.3, dU * 2.3, dV * 2.3).z, textureSampleGrad(tWave, tWave_s, qb * 2.3, dU * 2.3, dV * 2.3).z, k);
+    var fo = smoothstep(0.62, 0.86, n1 + fl.z * 0.42 + riv * 0.05 * smoothstep(0.35, 0.05, dep)) * (0.18 * riv + fl.z); let stk = fb(vec2f(dot(p.xz, normalize(vec2f(-face.z, face.x) + 1e-4)) * 2.6, p.y * 0.22 + t * 1.35), 4); let stk2 = fb(vec2f(dot(p.xz, normalize(vec2f(-face.z, face.x) + 1e-4)) * 9.0, p.y * 0.55 + t * 2.6), 3); fo = max(fo, steep * smoothstep(0.42, 1.02, stk * 0.72 + stk2 * 0.42) * 0.85);
     let sw = 0.5 + 0.5 * sin(t * 0.62 + vn(p.xz * 0.05) * 6.0); let gs = length(vec2f(hAt(tH, p.xz + vec2f(3.0, 0.0)) - hAt(tH, p.xz - vec2f(3.0, 0.0)), hAt(tH, p.xz + vec2f(0.0, 3.0)) - hAt(tH, p.xz - vec2f(0.0, 3.0)))) / 6.0; let sd = max(dep, 0.13 * dep / (gs + 0.004)) + (0.5 - n1) * 0.7; fo = max(fo, sea * (smoothstep(0.16 + 0.34 * sw, 0.0, sd) * 0.9 + smoothstep(0.1, 0.0, abs(sd - 0.75 - 0.7 * sw)) * 0.30 * smoothstep(0.5, 0.7, n1)));
-    c = mix(c, vec3f(0.86, 0.90, 0.88) * (K * (0.35 + 0.65 * max(L.y, 0.0)) / PI + A1 * 0.9), sat(fo) * 0.92);
+    c = mix(c, vec3f(0.86, 0.90, 0.88) * mix(1.0, 0.45 + 0.75 * stk, steep) * (K * (0.35 + 0.65 * max(L.y, 0.0)) / PI + A1 * 0.9), sat(fo) * 0.92);
     c += vec3f(0.04, 0.55, 0.62) * (*e)[27].w * 0.030 * touchWave(e, p.xz, 0.0) * (0.3 + n1); c += vec3f(0.03, 0.6, 0.7) * (*e)[27].w * sea * smoothstep(0.3, 0.9, fo) * 0.022; // plancton
     if (V.y < 0.0 && (*e)[57].x > 0.5) { let ct = sat(dot(Nv, V)); let win = smoothstep(0.64, 0.70, ct); c = mix(vec3f(0.02, 0.10, 0.10) * A1, (sk.xyz * 0.0 + textureSampleLevel(tC0, tC0_s, ru, 0.0).xyz + amb(e, vec3f(0.0, 1.0, 0.0)) * 0.5), win); }
     let shore = select(smoothstep(0.0, 0.07, th * abs(V.y) + dep), 1.0, steep > 0.2); if (dist > 2500.0) { let hv = normalize(vec3f(-V.x, 0.0, -V.z)); c = mix(c, mix(textureSampleLevel(tPanoA, tPanoA_s, panoUV(hv), 0.0), textureSampleLevel(tPanoB, tPanoA_s, panoUV(hv), 0.0), uPanoK).xyz, smoothstep(2500.0, 7800.0, dist)); }
     return vec4f(mix(textureLoad(tC0, px, 0).xyz, c, max(shore, sat(fo) * 0.6)), 1.0);
   }`)({ p: vP, fc: fragCoord });
   m.side = THREE.DoubleSide; mesh.material = m;
-  return { mesh };
+
+  // Embruns au pied des chutes : bouffées douces, éclairées par le ciel
+  const { riv } = world, pts = []; for (let a = 0; a < riv.n; a++) { const d = riv.down[a]; if (d < 0) continue; const h = riv.L[a] - riv.L[d]; if (h < 2.2) continue; for (let k = 0; k < 9; k++) pts.push(riv.X[d], riv.L[d], riv.Z[d], h, Math.random(), Math.random(), Math.random(), Math.min(4, riv.W[a])); }
+  const nP = Math.max(1, pts.length / 8), pn = storage(new THREE.StorageBufferAttribute(new Float32Array(pts.length ? pts : 8), 4), 'vec4', nP * 2).toReadOnly(), q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.instanceCount = pts.length / 8;
+  const mm = new THREE.NodeMaterial(), vA = varyingProperty('vec4', 'mA'), vB = varyingProperty('vec4', 'mB'); mm.transparent = true; mm.depthWrite = mm.depthTest = false; mm.side = THREE.DoubleSide;
+  const mv = wf(/* wgsl */`fn mistVS(c: vec2<f32>, ii: u32, d: ptr<storage, array<vec4<f32>>, read>, e: ptr<storage, array<vec4<f32>>, read>) -> mat4x4<f32> { let A = d[ii * 2u]; let B = d[ii * 2u + 1u]; let t = (*e)[24].w; let cam = (*e)[24].xyz; let ph = fract(t * (0.10 + 0.07 * B.x) + B.y); let an = B.z * 6.283; let P = A.xyz + vec3f(cos(an) * (0.4 + 1.6 * ph) * B.w * 0.5, 0.15 + ph * (0.5 + 0.35 * A.w), sin(an) * (0.4 + 1.6 * ph) * B.w * 0.5) + vec3f((*e)[33].x, 0.0, (*e)[33].y) * ph * 1.2;
+    let s = (0.6 + 1.5 * ph) * (0.5 + 0.16 * A.w); let f = normalize(P - cam); let r = normalize(cross(f, vec3f(0.0, 1.0, 0.0))); let u = cross(r, f); let z = distance(P, cam); return mat4x4<f32>(vec4f(P + (r * c.x + u * c.y) * s, 1.0), vec4f(c, B.x * 37.0, sin(ph * PI) * smoothstep(0.8, 3.0, z) * smoothstep(420.0, 260.0, z)), vec4f(0.0), vec4f(0.0)); }`);
+  mm.vertexNode = Fn(() => { const M = mv({ c: attribute('position', 'vec3').xy, ii: instanceIndex, d: pn }).toVar(); vA.assign(M.element(0)); vB.assign(M.element(1)); return G.vp({ p: M.element(0).xyz }); })();
+  mm.fragmentNode = wf(/* wgsl */`fn mistFS(a: vec4<f32>, b: vec4<f32>, fc: vec4<f32>, tD0: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>, tFar: texture_2d<f32>, tFar_s: sampler) -> vec4<f32> { let zd = linZ(textureLoad(tD0, vec2i(fc.xy), 0)); let z = linZ(fc.z); let soft = sat((zd - z) * 1.2); if (soft <= 0.0) { return vec4f(0.0); } let r = length(b.xy); let n = fb(b.xy * 1.7 + b.z + vec2f(0.0, -(*e)[24].w * 0.25), 4); let k = smoothstep(1.0, 0.1, r + (n - 0.5) * 1.1) * b.w * soft * 0.34;
+    let sh = farShadow(tFar, tFar_s, a.xyz, 0.0); let mu = dot(normalize(a.xyz - (*e)[24].xyz), (*e)[25].xyz); return vec4f((*e)[29].xyz * 0.8 + (*e)[26].xyz * sh * (0.10 + 0.5 * hgp(mu, 0.5)), k); }`)({ a: vA, b: vB, fc: fragCoord });
+  const mist = new THREE.Mesh(q, mm); mist.frustumCulled = false;
+  return { mesh, mist };
 }

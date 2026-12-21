@@ -44,7 +44,7 @@ export function initSolid() {
   G.svp = [16, 20].map((k) => wf(`fn svp${k}(p: vec3<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> { return eM(e, ${k}u) * vec4f(p, 1.0); }`));
   G.solid = wf(/* wgsl */`fn solidFS(p: vec3<f32>, q: vec3<f32>, n: vec3<f32>, a: vec4<f32>, x: vec4<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler) -> vec4<f32> {
     let cam = (*e)[24].xyz; let V = normalize(cam - p); let h = fb(q.xz * 26.0 + q.y * 19.0, 3); let h2 = fb(q.xy * 7.0 + q.z * 9.0, 3); var N = normalize(n + (vec3f(vn(q.yz * 70.0), vn(q.zx * 70.0), vn(q.xy * 70.0)) - 0.5) * 0.16 * (1.0 - x.y * 0.6)); if (dot(N, V) < -0.2) { N = -N; }
-    let alb = a.xyz * (0.66 + 0.5 * h2 + 0.2 * h); let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, normalize(n), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, muv(p.xz), 0.0).z;
+    let st = smoothstep(0.46, 0.60, fb(vec2f(q.x * 6.0 + q.z * 4.0, q.y * 21.0 + q.z * 15.0), 3)); let gr = vn(q.xy * 160.0 + q.z * 90.0); let alb = a.xyz * (0.60 + 0.5 * h2 + 0.2 * h) * mix(1.0, 0.62, st * (1.0 - 0.7 * x.y)) * (0.82 + 0.36 * gr); let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, normalize(n), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, muv(p.xz), 0.0).z;
     return shade(e, alb, N, V, x.x, 0.04, x.z * mix(1.0, 0.45, cano), x.w, sh, vec3f(0.06, 0.75, 0.62) * a.w * (0.004 + 0.09 * (*e)[27].w)); }`);
 }
 export const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };

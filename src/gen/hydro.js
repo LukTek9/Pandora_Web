@@ -215,5 +215,12 @@ export function carve(H, riv, lakes, nz) {
     }
     W[k] = s < 3 ? (LK[k] !== 0 && Math.abs(LK[k] - lev[k]) < 0.5 ? LK[k] : lev[k]) : LK[k] !== 0 ? LK[k] : Math.max(0, H[k] - 2);
   }
+  // Digues : un lac entaillé par une berge de rivière garde son bord, avec un talus vers l'aval
+  const q = [];
+  for (let z = 3; z < F - 3; z++) for (let x = 3; x < F - 3; x++) {
+    const k = z * F + x; if (LK[k] === 0 || best[k] < 3 || H[k] > W[k]) continue;
+    for (const j of [k - 3, k + 3, k - 3 * F, k + 3 * F]) if (W[j] < W[k] - 0.4 && H[j] < W[k]) { H[k] = W[k] + 0.35; q.push(k); break; }
+  }
+  while (q.length) { const k = q.pop(); for (const j of [k - 1, k + 1, k - F, k + F]) { const v = H[k] - 0.75; if (H[j] >= v || best[j] < 2 || H[j] < W[j] && Math.abs(W[j] - LK[k]) < 0.4) continue; const dry = W[j] < H[j]; H[j] = v; if (dry && best[j] >= 3 && LK[j] === 0) W[j] = Math.max(0, v - 2); q.push(j); } }
   return { W, flow, riverDist: best };
 }
