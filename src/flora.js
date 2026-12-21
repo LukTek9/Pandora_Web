@@ -40,7 +40,9 @@ export function makeFlora(renderer, world, isles, hAt, wAt, LB) {
     for (let v = 0; v < 6; v++) { const n = (l) => `t${f}_${v}_${l}`, [r, , y1] = LB.bounds(n(0)), [r1] = LB.bounds(n(1)), tw = LB.first[`${f}_${v}`] ?? [0, 0]; void r;
       kd.set([lb(n(0), 80, 'lb'), lb(n(1), 500, 'lb'), lb(n(2), 2500, 'lb'), ni ? impList : -1, lb(n(1), 150, 'lb', 0), lb(n(2), 700, 'lb', 1), ...tw, d0, d1, d2, ni ? 5200 : d2, r1 + 0.4, Math.max(y1, LB.bounds(n(1))[2]) + 0.5, i0 + (v % Math.max(1, ni)), twL[f] ?? -1], (sp * 6 + v) * 16); }
   }
-  for (let sp = 6; sp < 8; sp++) for (let v = 0; v < 2; v++) { const m0 = buildPlant(sp, v, 0), m1 = buildPlant(sp, v, 1); kd.set([addList(m0, 900, 'fl'), addList(m1, 4200, 'fl'), -1, -1, addList(m0, 400, 'fl', 0), -1, 0, 0, 24, 110, 110, 110, 2, 2, 0, -1], (sp * 6 + v) * 16); }
+  for (let v = 0; v < 2; v++) { // plantes à grandes feuilles
+    const n = `large_${v * 2}`, [r, , y1] = LB.bounds(n); kd.set([lb(n, 500, 'lb'), lb(n + '_l1', 1200, 'lb'), lb(n + '_l2', 3000, 'lb'), -1, lb(n + '_l1', 300, 'lb', 0), -1, 0, 0, 14, 40, 110, 110, r + 0.2, y1 + 0.2, 0, -1], (7 * 6 + v) * 16); }
+  for (let sp = 6; sp < 7; sp++) for (let v = 0; v < 2; v++) { const m0 = buildPlant(sp, v, 0), m1 = buildPlant(sp, v, 1); kd.set([addList(m0, 900, 'fl'), addList(m1, 4200, 'fl'), -1, -1, addList(m0, 400, 'fl', 0), -1, 0, 0, 24, 110, 110, 110, 2, 2, 0, -1], (sp * 6 + v) * 16); }
   // roches (rangs 8 et 11) et bois mort (rang 10), relevés
   for (const [sp, v, n, d0, d1, d2] of [...[0, 1, 2, 3, 4, 5].flatMap((v) => [[8, v, 'roc_' + v, 9, 30, 330], [11, v, 'pierre_' + v, 8, 26, 330]]), [10, 0, 'tronc_0', 12, 36, 170], [10, 1, 'tronc_1', 10, 28, 120], [10, 2, 'souche_0', 9, 26, 120], [10, 3, 'souche_1', 9, 26, 120], [10, 4, 'talus_0', 14, 40, 170]]) {
     const [r, , y1] = LB.bounds(n); kd.set([lb(n, 60, 'lr'), lb(n + '_l1', 300, 'lr'), lb(n + '_l2', 1500, 'lr'), -1, lb(n + '_l1', 80, 'lr', 0), lb(n + '_l2', 500, 'lr', 1), 0, 0, d0, d1, d2, d2, r, y1, 0, -1], (sp * 6 + v) * 16); }
@@ -53,7 +55,7 @@ export function makeFlora(renderer, world, isles, hAt, wAt, LB) {
     const h3 = hash2(a, b, sd + 23), q = (clamp((b * step / 4) | 0, 0, N - 1) * N + clamp((a * step / 4) | 0, 0, N - 1)) * 4, fo = A[q] / 255, we = A[q + 1] / 255, ri = A[q + 2] / 255, me = A[q + 3] / 255, il = Bb[q + 2] / 255;
     const cl = 0.5 + 0.5 * Math.sin(a * 0.21 + 3 * Math.sin(b * 0.13)) * Math.cos(b * 0.17), pb = (fo * 0.07 + ri * 0.10 + il * 0.09 + we * 0.03) * cl * 1.6, pf = (fo * 0.11 + ri * 0.16 + me * 0.010 + il * 0.10) * (1.3 - cl); if (h3 > pb + pf) continue;
     const x = (a + hash2(a, b, sd + 21)) * step - 2048, z = (b + hash2(a, b, sd + 22)) * step - 2048, y = hAt(x, z); if (y - wAt(x, z) < 0.12 || Math.hypot(hAt(x + 1, z) - hAt(x - 1, z), hAt(x, z + 1) - hAt(x, z - 1)) > 1.3) continue;
-    const r = hash2(a, b, sd + 24), r2 = hash2(a, b, sd + 25), isB = h3 < pb, s = isB ? 0.8 + r * 0.7 : 0.75 + r * 0.95; push(x, y, z, s, r2 * 6.283, isB ? 6 : 7, (r2 * 7.7) % 1, r < 0.5 ? 0 : 1);
+    const r = hash2(a, b, sd + 24), r2 = hash2(a, b, sd + 25), isB = h3 < pb, s = isB ? 0.8 + r * 0.7 : 1.5 + r * 1.2; push(x, y, z, s, r2 * 6.283, isB ? 6 : 7, (r2 * 7.7) % 1, r < 0.5 ? 0 : 1);
     if (isB) { const c = cellK(x, z); if (!bulbs.has(c)) bulbs.set(c, []); bulbs.get(c).push({ x, y, z, s, t: -99 }); }
   }
   for (const s of isles.plants ?? []) push(...s);
