@@ -1,32 +1,30 @@
 # État du chantier (à relire après une interruption)
 
-Phase en cours : bibliothèque de flore fabriquée hors ligne (Python + Blender), un seul lieu témoin en forêt de jour.
+Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Python + Blender) ; critique sur un seul lieu témoin, la forêt de jour (graine 55, `-875.19,556.15,0.90`).
 
 ## Fait
-- `tools/blender/fetch_models.py` : 38 modèles Poly Haven dans `scratch/mod` (matière des feuilles, écorces, roches).
-- `tools/blender/leaf_atlas.py` : planches de feuilles `scratch/lib/leafA_*`, `leafB_*`, `leaves.json`.
-- `tools/blender/bark.py` : six écorces 2K `scratch/lib/bark_*`.
-- `tools/blender/flora_gen.py` : rameaux, 5 espèces d'arbres x 6 variantes, 11 familles de sous-bois, dans `scratch/lib/flora.npz`.
-- `tools/blender/common.py`, `flora_gen_mesh.py` : matériaux Blender, maillage du bois.
-
-- `tools/blender/bake_cards.py`, `pack_flora.py` : cartes cuites et bibliothèque `assets/flore` (69 Mo).
-- `src/flore.js` (chargeur) et `src/flora.js` (3 niveaux de détail, rameaux instanciés sur les 128 arbres proches, imposteurs) : en place, vus en forêt de jour.
+- Feuilles, écorces, rameaux, 6 espèces d'arbres x 6 variantes, jeunes arbres, sous-bois : `tools/blender/` vers `assets/flore`.
+- Houppiers en étages (`crown` dans `flora_gen.py`), cartes cuites, imposteurs, 3 niveaux de détail.
+- Relevés (Poly Haven) avec niveaux de détail : roches, troncs, souches, débris, pans de falaise (`scans.py`).
+- Image : balance des blancs automatique sur deux axes, courbe et exposition calées sur 12 photos de forêt (`scratch/stat.py`).
+- Première critique du lieu témoin : 16/16 reconnues. Détail dans `docs/REALISME.md`.
 
 ## À faire, dans l'ordre
-1. Lumière du sous-bois (exposition, indirect), netteté, collets et racines.
-2. Roches et bois mort (scans avec LOD), sol du sous-bois.
-3. Référence Cycles de la même vue, critique neuf sur ce lieu seul.
-4. Défauts francs du tour 3 (`docs/REALISME.md`, point 1).
-5. Autres biomes, nuit, îles, eau, faune, mains ; boucle de critique complète ; son.
+1. Lieu témoin : corriger les indices du dernier critique jusqu'à ce qu'il hésite.
+2. Défauts francs du tour 3 (`docs/REALISME.md`, point 1).
+3. Îles (colonnes régulières, jours entre les colonnes), eau et écume, nuit, faune, mains.
+4. Boucle de critique complète, puis son (Web Audio, touche muet).
+5. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
 
 ## Commandes
-- Python : `scratch/venv/Scripts/python` ; Blender : `C:\Users\enaf9\Tools\blender\blender-5.3.1-windows-x64\blender.exe -b --factory-startup --python <script> -- <arguments>`.
-- Serveur : `node serve.mjs 3123`. Captures : `scratch/round.mjs` (profil `scratch/prof2`, `CLEAR=1` si le générateur ou les planches changent).
-- Vérifications : `npm test`, `node tools/marche.mjs 55`, `node tools/bench.mjs`.
-
-- Bibliothèque : `leaf_atlas.py scratch/mod scratch/acg scratch/lib`, `-I bark.py scratch/dl2k scratch/mod scratch/lib`, `flora_gen.py scratch/lib`, Blender `bake_cards.py -- scratch/lib`, `pack_flora.py scratch/lib assets/flore [--sans-textures]`.
+- Python : `scratch/venv/Scripts/python` ; Blender : `C:\Users\enaf9\Tools\blender\blender-5.3.1-windows-x64\blender.exe -b --factory-startup --disable-autoexec --python <script> -- <arguments>`.
+- Bibliothèque : `leaf_atlas.py scratch/mod scratch/acg scratch/lib`, `-I bark.py scratch/dl2k scratch/mod scratch/lib`, `flora_gen.py scratch/lib`, Blender `bake_cards.py -- scratch/lib`, Blender `scans.py -- scratch/mod scratch/lib`, `pack_flora.py scratch/lib assets/flore [--sans-textures] [--sans-releves]`.
+- Serveur : `node serve.mjs 3123`. Vues étalon, planche et statistiques : `bash scratch/std.sh scratch/<dossier>` (`CLEAR=1` devant si le générateur ou les planches changent).
+- Lot pour le critique : captures dans `scratch/<dossier>/brut`, puis `scratch/packw.py <dossier> <graine> <n photos>`.
+- Vérifications : `npm test`, `node tools/marche.mjs 55`, `node tools/bench.mjs 55`.
 
 ## Pièges
 - Pas de commentaire `//` au milieu d'une ligne WGSL : image noire.
 - `rocky` (JS) et `rockD`/`rockM` (WGSL) doivent rester accordés.
 - Les `.blend` téléchargés s'ouvrent sans script (`--disable-autoexec`).
+- Pans de falaise (espèce 12) : la teinte de l'instance porte l'angle de basculement.
