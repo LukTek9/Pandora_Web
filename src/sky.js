@@ -118,14 +118,14 @@ export function makeSky(renderer) {
     const st = sunTrans(sy), up = [0, 0, 0], hz = [0, 0, 0], sun = [s.x, s.y, s.z], g = [giantDir.x, giantDir.y, giantDir.z], EG = [0.055 * night, 0.075 * night, 0.07 * night];
     const add = (o, d, w) => { const c = atmo(d, sun, E0), c2 = night > 0.001 ? atmo(d, g, EG) : [0, 0, 0]; for (let k = 0; k < 3; k++) o[k] += (c[k] + c2[k]) * w; };
     add(up, [0, 1, 0], 0.4); for (let k = 0; k < 4; k++) { const t = k * 1.5708 + 0.4; add(up, [Math.cos(t) * 0.7, 0.714, Math.sin(t) * 0.7], 0.15); add(hz, [Math.cos(t) * 0.97, 0.243, Math.sin(t) * 0.97], 0.25); }
-    const day = THREE.MathUtils.smoothstep(sy, -0.03, 0.05), key = day > 0.02 ? s : giantDir, amb = 1.25, nf = [0.0028 * night, 0.0058 * night, 0.0088 * night];
+    const day = THREE.MathUtils.smoothstep(sy, -0.03, 0.05), key = day > 0.02 ? s : giantDir, amb = 1.5, nf = [0.0028 * night, 0.0058 * night, 0.0088 * night];
     const kc = day > 0.02 ? st.map((t, k) => E0[k] * t * 0.86 * day) : [0.080 * night, 0.108 * night, 0.125 * night];
     setE(I.SUND, s.x, s.y, s.z, night); setE(I.SUNC, ...E0, 1); setE(I.KEYD, key.x, key.y, key.z, day); setE(I.KEYC, ...kc, 1);
     setE(I.AUP, ...up.map((c, k) => c * amb + nf[k]), 1); setE(I.AHZ, ...hz.map((c, k) => c * amb * 0.8 + nf[k]), 1);
     const ky = Math.max(0, key.y); setE(I.ADN, ...[0.11, 0.115, 0.06].map((r, k) => r * (kc[k] * ky * 0.32 + (up[k] + hz[k]) * 0.6) + nf[k] * 0.3), 1);
     setE(I.GIANT, giantDir.x, giantDir.y, giantDir.z, GIANT_R);
     const l = 0.21 * (kc[0] * (0.25 + ky) + up[0] * 3) + 0.72 * (kc[1] * (0.25 + ky) + up[1] * 3) + 0.07 * (kc[2] * (0.25 + ky) + up[2] * 3);
-    state.exposure = 1.05 * Math.pow(Math.max(l, 0.0009), -0.8) * 2.45; state.exposure *= 1 - 0.4 * night; state.night = night; state.key = key.clone();
+    state.exposure = 1.05 * Math.pow(Math.max(l, 0.0009), -0.8) * 2.45; state.exposure *= (1 - 0.4 * night) * (1 - 0.42 * Math.exp(-(((sy - 0.02) / 0.10) ** 2))); state.night = night; state.key = key.clone();
     // panorama : une tranche par image, puis échange avec fondu
     eAttr.needsUpdate = true; ct = time; u.value = slice; if (slice === 0) { uCT.value = ct; uSeq.value = (uSeq.value + 1) % 64; pn.value = pano[b]; }
     renderer.compute(passes[write]);

@@ -14,14 +14,14 @@ export function makeIsles(world) {
     const lob = (a) => 1 + 0.22 * nz.fbm(Math.cos(a) * 1.3 + 5, Math.sin(a) * 1.3, 3) + 0.10 * nz.noise(Math.cos(a) * 4, Math.sin(a) * 4 + 9);
     for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) {
       const x = c * 1.5 * q, z = c * S3 * (r + q / 2), d = Math.hypot(x, z) / (L.r * lob(Math.atan2(z, x))); if (d > 1) continue;
-      const e = 1 - d, h1 = R(), h2 = R(), step = Math.floor((nz.fbm(x / 13, z / 13, 2) * 0.5 + 0.5) * 5) * 0.55, top = L.y + step + (h1 - 0.5) * 0.28 - 2.6 * smooth(0.84, 1, d) * h2, dep = L.depth * Math.pow(e, 0.62) * (0.62 + 0.38 * (0.5 + 0.5 * nz.fbm(x / 9 + 40, z / 9, 3))) + 1.5 + h2 * c * 2.2;
+      const e = 1 - d, h1 = R(), h2 = R(), step = Math.floor((nz.fbm(x / 13, z / 13, 2) * 0.5 + 0.5) * 5) * 0.55, top = L.y + step + (h1 - 0.5) * 0.28 * (d < 0.74 ? 0 : 1) - 2.6 * smooth(0.84, 1, d) * h2, dep = L.depth * Math.pow(e, 0.62) * (0.62 + 0.38 * (0.5 + 0.5 * nz.fbm(x / 9 + 40, z / 9, 3))) + 1.5 + h2 * c * 2.2;
       cols.set(q * 1000 + r, [top, top - dep, h1, d]);
     }
     for (const [k, [top, bot, h1, d]] of cols) {
       const q = Math.round(k / 1000), r = k - q * 1000, x = L.x + c * 1.5 * q, z = L.z + c * S3 * (r + q / 2), NB = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], tint = [h1, d, 0, 0];
       const P = (i, s = 1) => { const a = (i * Math.PI) / 3; return [Math.cos(a) * c * s, Math.sin(a) * c * s]; };
       for (let lv = 0; lv < 2; lv++) {
-        const m = near[lv], bv = lv ? 0 : 0.10; // chanfrein : accroche la lumière sur l'arête
+        const m = near[lv], bv = lv || d < 0.74 ? 0 : 0.10; // chanfrein : accroche la lumière sur l'arête
         const cap = (y, up, tilt) => { const st = m.v([x, y + (up ? 0.03 : 0), z], [0, up ? 1 : -1, 0], [0.5, 0], [h1, d, up ? 1 : 0, up ? 1 : 0.35]); for (let i = 0; i < 6; i++) { const [a, b] = P(i, 1 - bv / c); m.v([x + a, y + tilt * a, z + b], [0, up ? 1 : -1, 0], [1, 0], [h1, d, up ? 1 : 0, up ? 1 : 0.35]); } for (let i = 0; i < 6; i++) up ? m.tri(st, st + 1 + ((i + 1) % 6), st + 1 + i) : m.tri(st, st + 1 + i, st + 1 + ((i + 1) % 6)); };
         cap(top, true, 0); cap(bot, false, (h1 - 0.5) * 1.1);
         for (let i = 0; i < 6; i++) { // faces visibles seulement : sous le voisin en haut, au-dessus de lui en bas

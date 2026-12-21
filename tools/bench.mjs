@@ -15,7 +15,7 @@ for (const n of names) {
     V.player.keys.f = false; await Promise.all(fl); return { t: t.slice(8), cpu: cpu / t.length };
   }, n, +sec);
   const s = r.t.slice().sort((a, c) => c - a), m = r.t.reduce((a, c) => a + c, 0) / r.t.length, k = Math.max(1, Math.round(s.length * 0.01)), w = s.slice(0, k).reduce((a, c) => a + c, 0) / k; all.push(...r.t);
-  console.log(n.padEnd(14), 'moyenne', (1000 / m).toFixed(0).padStart(4), 'i/s   1 % bas', (1000 / w).toFixed(0).padStart(4), 'i/s   CPU', r.cpu.toFixed(2), 'ms   images', r.t.length);
+  console.log(n.padEnd(14), 'moyenne', (1000 / m).toFixed(0).padStart(4), 'i/s   1 % bas', (1000 / w).toFixed(0).padStart(4), 'i/s   CPU', r.cpu.toFixed(2), 'ms   images', r.t.length, '  pires', s.slice(0, 5).map((x) => x.toFixed(0)).join('/'), 'ms');
 }
 if (process.env.GPU) { // coût GPU par passe, forêt
   console.log(await p.evaluate(async () => { const P = V.world.pois.foret; V.player.teleport(P[0], P[1], 0.6, 0); V.settle(20); const o = {}; for (let i = 0; i < 12; i++) { const r = await V.gpu(V.passes); for (const k in r) o[k] = (o[k] ?? 0) + r[k] / 12; } for (const k in o) o[k] = +o[k].toFixed(3); return JSON.stringify(o); }));
