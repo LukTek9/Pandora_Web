@@ -50,11 +50,11 @@ fn amb(e: Env, N: vec3<f32>) -> vec3<f32> { let u = N.y; return mix((*e)[30].xyz
 fn shade(e: Env, alb: vec3<f32>, N: vec3<f32>, V: vec3<f32>, rough: f32, f0: f32, ao: f32, trans: f32, sh: f32, emis: vec3<f32>) -> vec4<f32> {
   let L = (*e)[25].xyz; let K = (*e)[26].xyz * sh; let nl = dot(N, L);
   let wrap = sat((nl + 0.25 * trans) / (1.0 + 0.25 * trans));
-  let TT = alb * vec3f(0.63, 0.67, 0.25) * trans; let rf = 1.0 - 0.42 * trans; // feuille : 42 % de la lumière traverse, verdie
+  let TT = alb * vec3f(0.44, 0.70, 0.18) * trans; let rf = 1.0 - 0.42 * trans; // feuille : 42 % de la lumière traverse, verdie
   var dir = alb * rf / PI * K * wrap; dir += TT * (sat(-nl) + 0.35 * pow(sat(dot(V, -normalize(L + N * 0.35))), 5.0)) * K / PI;
   dir += K * ggx(N, V, L, max(rough, 0.45 * trans), f0) * (1.0 - 0.55 * trans);
   let R = reflect(-V, N); let fr = f0 + (1.0 - f0) * pow(1.0 - sat(dot(N, V)), 5.0) * (1.0 - rough) * (1.0 - rough);
-  let am = (alb * rf * amb(e, N) + amb(e, R) * fr * 0.9 * mix(1.0, 0.30 * ao, trans)) * ao + TT * amb(e, -N) * ao;
+  let am = (alb * rf * amb(e, N) + amb(e, R) * fr * 0.9 * mix(1.0, 0.30 * ao, trans)) * ao + TT * amb(e, -N) * mix(ao, 1.0, 0.35) * 1.5;
   let c = dir + am + emis; return vec4f(c, sat(lum(am) / max(lum(c), 1e-5)));
 }
 // Ombre lointaine : hauteur sous laquelle un point est caché du soleil (x : relief, y : canopée)

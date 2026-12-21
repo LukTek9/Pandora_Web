@@ -141,11 +141,11 @@ def ell(R, n, c, r, shell=0.35):
 
 
 def crown(R, n, c, r, wl, cut):
-    # houppier : une douzaine d'étages de feuillage aplatis, portés par autant de branches maîtresses ; les vides entre eux laissent voir le ciel et le bois
-    r = np.array(r); k = int(R.integers(10, 14)); a0 = R.random() * 6.283; o = []
+    # houppier : une vingtaine de touffes inégales, portées par autant de branches ; les vides entre elles laissent voir le ciel et le bois
+    r = np.array(r); k = int(R.integers(17, 25)); a0 = R.random() * 6.283; o = []; E = R.uniform(0.17, 0.36, k); m = E ** 2 / (E ** 2).sum()
     for i in range(k):
-        t = (i + 0.5) / k; h = -0.75 + 1.65 * t; w = max(0.25, 1 - max(0, h) ** 2 * 0.85 - max(0, -h) ** 2 * 0.30) ** 0.5; a = a0 + i * 2.4 + R.uniform(-0.4, 0.4); q = w * R.uniform(0.45, 0.88) if i < k - 1 else 0.1; e = R.uniform(0.30, 0.48) * (1 - 0.25 * t)
-        o.append(ell(R, int(n * 2.2 / k * (e / 0.4) ** 2), np.array([math.cos(a) * q, h, math.sin(a) * q]) * r, np.array([e, e * R.uniform(0.36, 0.55), e]) * r * np.array([1, r[0] / r[1], 1]), 0.25))
+        t = (i + R.random()) / k; h = -0.80 + 1.70 * t; w = max(0.2, 1 - max(0, h) ** 2 * 0.85 - max(0, -h) ** 2 * 0.35) ** 0.5; a = a0 + i * 2.4 + R.uniform(-0.6, 0.6); q = w * R.uniform(0.40, 1.0) if i < k - 1 else 0.1; e = E[i]
+        o.append(ell(R, int(n * 1.7 * m[i]), np.array([math.cos(a) * q, h, math.sin(a) * q]) * r, np.array([e * R.uniform(0.8, 1.3), e * R.uniform(0.55, 0.85), e * R.uniform(0.8, 1.3)]) * r * np.array([1, r[0] / r[1], 1]), 0.3))
     p = np.concatenate(o); p[:, 1] -= 0.10 * np.hypot(p[:, 0], p[:, 2]) ** 1.3; K, F = unit(R.normal(size=(7, 3))) * 6.283, R.random(7) * 6.283
     f = np.sin((p / wl * 1.6) @ K.T + F).sum(1) / 7 ** 0.5; p = p[f > cut - 0.35]; R.shuffle(p); return (np.array(c) + p)[:n]
 
