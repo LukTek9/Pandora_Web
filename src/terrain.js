@@ -77,7 +77,7 @@ export function makeTerrain(world) {
     alb *= 0.78 + 0.44 * nb + (n1 - 0.5) * 0.22; alb *= mix(vec3f(1.0), vec3f(0.80, 0.98, 0.72), soft * smoothstep(0.35, 0.75, moist) * (1.0 - sea) * (1.0 - under));
     alb = mix(alb, alb * vec3f(0.66, 0.74, 0.80), B.z * 0.55); // basalte bleuté sous les îles
     // teinte de l'herbe au loin, là où les brins ne sont plus dessinés
-    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist));
+    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), vec3f(0.42, 0.50, 0.36), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
     let wetF = max(smoothstep(0.55 + nz * 0.3, 0.02, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;
