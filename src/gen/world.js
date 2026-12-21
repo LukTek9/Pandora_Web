@@ -303,7 +303,7 @@ const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, 
 const fb3 = (x, y) => { let s = 0; for (let a = 0.5, i = 0; i < 3; i++, a /= 2) { s += a * vn(x, y); [x, y] = [x * 1.62 - y * 1.17 + 11.3, x * 1.17 + y * 1.62 + 11.3]; } return s / 0.875; };
 export function rockD(x, y, z) {
   const u = x + y * 0.62, v = z - y * 0.71, a = fb3(u * 0.15, v * 0.15), b = 1 - Math.abs(2 * fb3(u * 0.52 + 3, v * 0.52 + 3) - 1), c = 1 - Math.abs(2 * vn(u * 1.9 + a * 3, v * 1.9 + a * 3) - 1), h = y * 0.17 + a * 4 + (x - z * 0.6) * 0.035, f = fr(h), k = Math.floor(h) * 3.7;
-  const l = ss(0, 0.3, f) * (1 - f) * ss(0.4, 0.62, vn(u * 0.09 + k, v * 0.09 + k)), g = u * 0.31 + a * 1.5, w = v * 0.31 + a * 1.5, e = Math.abs(fr(g + 0.3 * w) - 0.5) + Math.abs(fr(w - 0.4 * g) - 0.5);
+  const l = ss(0, 0.42, f) * (1 - f) * ss(0.4, 0.62, vn(u * 0.09 + k, v * 0.09 + k)), g = u * 0.31 + a * 1.5, w = v * 0.31 + a * 1.5, e = Math.abs(fr(g + 0.3 * w) - 0.5) + Math.abs(fr(w - 0.4 * g) - 0.5);
   return (a - 0.5) * 2.8 + (b - 0.65) * 0.34 + l * 1.1 - 0.2 + (ss(0.12, 0.5, e) - 0.7) * 0.3 + (c - 0.5) * 0.08;
 }
 export const rocky = (hAt) => (x, z) => { const h = hAt(x, z), gx = (hAt(x + 1.5, z) - hAt(x - 1.5, z)) / 3, gz = (hAt(x, z + 1.5) - hAt(x, z - 1.5)) / 3, l = Math.sqrt(1 + gx * gx + gz * gz), k = ss(0.13, 0.32, 1 - 1 / l); return k > 0 ? h + rockD(x, h, z) * k * 0.8 * Math.min(l, 2) : h; };

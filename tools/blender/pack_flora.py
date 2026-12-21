@@ -65,9 +65,10 @@ def card(name, fold=0.30, flat=False):
 
 for k in KN:
     for v in range(4): pack(f'tw_{k}_{v}', Z[f'twig_{k}_{v}_v'], Z[f'twig_{k}_{v}_i']); pack(f'cd_{k}_{v}', *card(f'twig_{k}_{v}'))
-for sp, k in KIND.items():
-    C, F = [card(f'twig_{k}_{v}') for v in range(4)], [card(f'twig_{k}_{v}', flat=True) for v in range(4)]
+JEUNE = ['isl', 'ovl', 'per', 'pal', 'jac', 'isl']  # même ordre que JEUNE dans src/flora.js
+for sp, kd in KIND.items():
     for v in range(6):
+        k = JEUNE[v] if sp == 6 else kd; C, F = [card(f'twig_{k}_{w}') for w in range(4)], [card(f'twig_{k}_{w}', flat=True) for w in range(4)]
         T = Z[f'tree_{sp}_{v}_tw']; key = f'tree_{sp}_{v}_'; ring, hs = (Z[key + 'ring'], Z[key + 'hs']) if key + 'ring' in Z else (None, None)
         for lod in range(3):
             V, I = wood(Z[key + 'ch'], Z[key + 'cn'], ring, hs, NB + BK[sp], lod); W0 = len(I) // 3; P, J, b, ph = [V], [I], len(V), [np.zeros(len(V))]

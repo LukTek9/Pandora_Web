@@ -176,8 +176,9 @@ def tree(sp, v):
         pts = crown(R, 3400, (c[0] + 0.8, th + u(1.6, 2.2), c[2]), (u(2.6, 3.5), u(1.3, 2.0), u(2.2, 3.0)), 1.5, 0.12); D = 0.17; r_tr = u(0.16, 0.24)
     else:
         h = u(2.6, 5.5); wob = lambda y: A(0.10 * y * math.sin(ph[0]) + 0.06 * math.sin(y * 1.9 + ph[1]), y, 0.10 * y * math.cos(ph[0]) + 0.06 * math.cos(y * 1.6 + ph[2])); stem(wob, -0.3, h * 0.8, 0.2); c = wob(h * 0.6); P = [ell(R, 60, tuple(wob(h * 0.93)), (h * 0.07, h * 0.09, h * 0.07), 0)]
-        for b in range(R.integers(8, 13)):  # jeune plant étagé : bras inégaux, vides entre les étages, cime penchée
-            y = u(0.26, 0.92) * h; a = b * 2.4 + u(-0.7, 0.7); rr = h * u(0.14, 0.40) * (1.15 - 0.75 * y / h); q = wob(y); P.append(ell(R, 55, (q[0] + math.cos(a) * rr, y + rr * u(0.1, 0.5), q[2] + math.sin(a) * rr), (h * u(0.07, 0.13), h * u(0.025, 0.055), h * u(0.07, 0.13)), 0))
+        for b in range(R.integers(9, 17)):  # jeune plant : bras montants puis arqués, de longueurs très inégales, feuillés sur leur moitié extérieure
+            y = u(0.22, 0.95) ** 0.8 * h; a = b * 2.4 + u(-1.0, 1.0); rr = h * u(0.10, 0.42) * (1.2 - 0.8 * y / h); up = u(0.25, 1.1); q = wob(min(y, h * 0.8)); g = np.linspace(0.45, 1, 7)[:, None]
+            arm = np.c_[q[0] + math.cos(a) * rr * g, y + rr * (up * g - 0.45 * g ** 2.4), q[2] + math.sin(a) * rr * g]; P.append(np.repeat(arm, 6, 0) + R.normal(size=(42, 3)) * rr * np.array([0.16, 0.13, 0.16]))
         pts = np.concatenate(P); D = 0.17; r_tr = u(0.030, 0.050)
     nb0 = len(base); base2 = base
     P, par = colonize(R, base2, pts, D, D * 12, D * 1.25, trop=A(0, 0.16, 0) if sp != 4 else A(0.18, 0.06, 0))
@@ -214,7 +215,7 @@ def tree(sp, v):
         for q in range(m):
             sdv = rdir(R, 0.0, 1.0); d = unit(g * (1.0 if tips[k] else 0.35) + sdv * (0.35 if tips[k] else 0.95) + unit(P[k] - cen) * 0.30 + b_ * 0.45 + A(0, {0: 0.15, 1: -0.02, 2: 0.2, 3: 0.1, 4: 0.1, 6: 0.0}[sp], 0)); up = unit(b_ * 0.8 + UP * 0.9 + rdir(R) * 0.35)
             if a_ < 0.10 and R.random() < 0.6: continue  # cœur sombre du houppier : peu de feuilles
-            TW.append([*(P[k] - d * 0.05), *d, *up, u(0.75, 1.2) * (0.85 + 0.25 * a_) * {0: 1.35, 1: 1.25, 2: 1.0, 3: 1.0, 4: 0.8, 6: 0.85}[sp], R.integers(4), max(0.05, a_), *b_, flex[k], limb[k]])
+            TW.append([*(P[k] - d * 0.05), *d, *up, u(0.75, 1.2) * (0.85 + 0.25 * a_) * {0: 1.35, 1: 1.25, 2: 1.0, 3: 1.0, 4: 0.8, 6: 0.55 if v in (3, 4) else 0.95}[sp], R.integers(4), max(0.05, a_), *b_, flex[k], limb[k]])
     TW = np.array(TW, np.float32)
     # branches : enchaînements du plus gros enfant ; point = position, rayon, occlusion, souplesse, phase
     chains, stack = [], [0]

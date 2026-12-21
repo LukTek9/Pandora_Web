@@ -88,7 +88,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     for (var i = 0; i < 1296; i++) { let u = (vec2f(f32(i % 48), f32(i / 48)) + j) / vec2f(48.0, 27.0); let c3 = textureLoad(tComp, vec2i(u * sz), 0).xyz; let c = lum(c3) * bs; let q = u - vec2f(0.5, 0.55); let k = exp(-dot(q, q) * 5.0); s += k * log2(clamp(c, 0.001, 6.0)); w += k; rb += k * log2(clamp((c3.z + 1e-6) / (c3.x + 1e-6), 0.25, 4.0)); rg += k * log2(clamp((c3.y + 1e-6) / (sqrt(c3.x * c3.z) + 1e-6), 0.25, 4.0)); }
     let g = bs * pow(clamp(0.18 / exp2(s / w), 0.5, 40.0), 0.86 * (1.0 - 0.6 * nt)); let p = (*o)[0].x; (*o)[0] = vec4f(select(p * pow(g / p, 1.0 - exp(-(*e)[58].y * 1.6)), g, uReset > 0.5 || p <= 0.0), 0.0, 0.0, 0.0);
     // balance des blancs partielle, sur les axes bleu-jaune et vert-magenta, comme un appareil photo réglé sur automatique
-    let wb = clamp((rb / w + 0.25) * 0.30, -0.12, 0.34) * (1.0 - nt); let gb = clamp((rg / w - 0.04) * 0.52, 0.0, 0.34) * (1.0 - nt); let ow = (*o)[1].xy; (*o)[1] = vec4f(select(mix(ow, vec2f(wb, gb), 1.0 - exp(-(*e)[58].y * 1.2)), vec2f(wb, gb), uReset > 0.5), 0.0, 0.0); }`);
+    let wb = clamp((rb / w + 0.25) * 0.30, -0.12, 0.34) * (1.0 - nt); let gb = clamp((rg / w - 0.06) * 0.42, 0.0, 0.24) * (1.0 - nt); let ow = (*o)[1].xy; (*o)[1] = vec4f(select(mix(ow, vec2f(wb, gb), 1.0 - exp(-(*e)[58].y * 1.2)), vec2f(wb, gb), uReset > 0.5), 0.0, 0.0); }`);
   const expo = Fn(() => { expoF({ o: xpW }); })().compute(1);
 
   const taaNode = wf(/* wgsl */`fn taaFS(fc: vec4<f32>, tComp: texture_2d<f32>, tComp_s: sampler, tHist: texture_2d<f32>, tHist_s: sampler, tVel: texture_2d<f32>, tD0: texture_depth_2d, tD1: texture_depth_2d, xp: ptr<storage, array<vec4<f32>>, read>, e: ptr<storage, array<vec4<f32>>, read>, uReset: f32) -> vec4<f32> {
@@ -133,12 +133,12 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     k = k / max(1.0 - lum(k), 0.012);
     { let l = clamp(log2(lum(k) + 1e-4), -7.0, 5.0); let z = clamp(l + 6.5, 0.0, 10.999); let g = clamp(uv * vec2f(64.0, 36.0) - 0.5, vec2f(0.0), vec2f(62.999, 34.999)); let g0 = vec2i(g); let f = g - vec2f(g0); var a = 0.0; var b = 0.0;
       for (var i = 0; i < 8; i++) { let o = vec3i(i & 1, (i >> 1) & 1, i >> 2); let t = textureLoad(tLoc, vec2i(g0.x + o.x + (i32(z) + o.z) * 64, g0.y + o.y), 0).xy; let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - fract(z), fract(z), o.z == 1) * (t.y + 1e-4); a += w * t.x; b += w; }
-      let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.16, 0.30, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
+      let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.16, 0.40, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
     k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
     let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
-    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + 0.30)) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, 1.22 - 0.57 * smoothstep(0.55, 1.0, L)));
+    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + 0.30)) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, 1.22 - 0.30 * smoothstep(0.60, 1.0, L)));
     t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; let fi = i32((*e)[36].z) * 37; let g0 = h2i(px + vec2i(fi, 0), 5u) + h2i(px / 2 + vec2i(0, fi), 6u) - 1.0; return vec4f(t + gr + g0 * mix(0.016, 0.040, (*e)[27].w) * (1.0 - 0.6 * lum(t)), 1.0);
   }`)({ fc }));
 
