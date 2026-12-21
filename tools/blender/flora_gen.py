@@ -174,7 +174,10 @@ def tree(sp, v):
             a = b / 8 * 6.283 + u(0, 0.9); rr = u(0.6, 2.4); P.append(ell(R, 480, (c[0] + 0.8 + math.cos(a) * rr * 1.3, th + u(0.9, 3.6), c[2] + math.sin(a) * rr), (u(0.8, 1.4), u(0.35, 0.65), u(0.8, 1.3))))
         pts = np.concatenate(P); D = 0.17; r_tr = u(0.16, 0.24)
     else:
-        h = u(2.6, 5.5); wob = lambda y: A(0.10 * y * math.sin(ph[0]) + 0.06 * math.sin(y * 1.9 + ph[1]), y, 0.10 * y * math.cos(ph[0]) + 0.06 * math.cos(y * 1.6 + ph[2])); stem(wob, -0.3, h * 0.8, 0.2); c = wob(h * 0.6); pts = ell(R, 500, (c[0], h * 0.62, c[2]), (h * 0.30, h * 0.40, h * 0.30), 0.15); D = 0.19; r_tr = u(0.030, 0.050)
+        h = u(2.6, 5.5); wob = lambda y: A(0.10 * y * math.sin(ph[0]) + 0.06 * math.sin(y * 1.9 + ph[1]), y, 0.10 * y * math.cos(ph[0]) + 0.06 * math.cos(y * 1.6 + ph[2])); stem(wob, -0.3, h * 0.8, 0.2); c = wob(h * 0.6); P = [ell(R, 60, tuple(wob(h * 0.93)), (h * 0.07, h * 0.09, h * 0.07), 0)]
+        for b in range(R.integers(8, 13)):  # jeune plant étagé : bras inégaux, vides entre les étages, cime penchée
+            y = u(0.26, 0.92) * h; a = b * 2.4 + u(-0.7, 0.7); rr = h * u(0.14, 0.40) * (1.15 - 0.75 * y / h); q = wob(y); P.append(ell(R, 55, (q[0] + math.cos(a) * rr, y + rr * u(0.1, 0.5), q[2] + math.sin(a) * rr), (h * u(0.07, 0.13), h * u(0.025, 0.055), h * u(0.07, 0.13)), 0))
+        pts = np.concatenate(P); D = 0.17; r_tr = u(0.030, 0.050)
     nb0 = len(base); base2 = base
     P, par = colonize(R, base2, pts, D, D * 12, D * 1.25, trop=A(0, 0.16, 0) if sp != 4 else A(0.18, 0.06, 0))
     n = len(P); ch = [[] for _ in range(n)]

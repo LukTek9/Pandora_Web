@@ -82,15 +82,17 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
   }`)({ fc }));
 
   // Exposition automatique : moyenne logarithmique pondérée au centre, correction partielle, adaptation en une seconde environ
-  const xpA = new THREE.StorageBufferAttribute(new Float32Array(4), 4), xpW = storage(xpA, 'vec4', 1); G.xp = storage(xpA, 'vec4', 1).toReadOnly(); G.uReset = uniform(1);
+  const xpA = new THREE.StorageBufferAttribute(new Float32Array(8), 4), xpW = storage(xpA, 'vec4', 2); G.xp = storage(xpA, 'vec4', 2).toReadOnly(); G.uReset = uniform(1);
   const expoF = wf(/* wgsl */`fn expoCS(o: ptr<storage, array<vec4<f32>>, read_write>, tComp: texture_2d<f32>, e: ptr<storage, array<vec4<f32>>, read>, uReset: f32) -> void {
-    let sz = vec2f(textureDimensions(tComp)); let bs = (*e)[36].w; let nt = (*e)[27].w; var s = 0.0; var w = 0.0; let j = vec2f(ign(vec2f(3.0), (*e)[36].z), ign(vec2f(9.0, 5.0), (*e)[36].z));
-    for (var i = 0; i < 1296; i++) { let u = (vec2f(f32(i % 48), f32(i / 48)) + j) / vec2f(48.0, 27.0); let c = lum(textureLoad(tComp, vec2i(u * sz), 0).xyz) * bs; let q = u - vec2f(0.5, 0.55); let k = exp(-dot(q, q) * 5.0); s += k * log2(clamp(c, 0.001, 1.6)); w += k; }
-    let g = bs * pow(clamp(0.15 / exp2(s / w), 0.5, 40.0), 0.86 * (1.0 - 0.6 * nt)); let p = (*o)[0].x; (*o)[0] = vec4f(select(p * pow(g / p, 1.0 - exp(-(*e)[58].y * 1.6)), g, uReset > 0.5 || p <= 0.0), 0.0, 0.0, 0.0); }`);
+    let sz = vec2f(textureDimensions(tComp)); let bs = (*e)[36].w; let nt = (*e)[27].w; var s = 0.0; var w = 0.0; var rb = 0.0; let j = vec2f(ign(vec2f(3.0), (*e)[36].z), ign(vec2f(9.0, 5.0), (*e)[36].z));
+    for (var i = 0; i < 1296; i++) { let u = (vec2f(f32(i % 48), f32(i / 48)) + j) / vec2f(48.0, 27.0); let c3 = textureLoad(tComp, vec2i(u * sz), 0).xyz; let c = lum(c3) * bs; let q = u - vec2f(0.5, 0.55); let k = exp(-dot(q, q) * 5.0); s += k * log2(clamp(c, 0.001, 6.0)); w += k; rb += k * log2(clamp((c3.z + 1e-6) / (c3.x + 1e-6), 0.25, 4.0)); }
+    let g = bs * pow(clamp(0.15 / exp2(s / w), 0.5, 40.0), 0.86 * (1.0 - 0.6 * nt)); let p = (*o)[0].x; (*o)[0] = vec4f(select(p * pow(g / p, 1.0 - exp(-(*e)[58].y * 1.6)), g, uReset > 0.5 || p <= 0.0), 0.0, 0.0, 0.0);
+    // balance des blancs partielle, sur le seul axe bleu-jaune, comme un appareil photo réglé sur automatique
+    let wb = clamp((rb / w + 0.25) * 0.30, -0.12, 0.34) * (1.0 - nt); let ow = (*o)[1].x; (*o)[1] = vec4f(select(mix(ow, wb, 1.0 - exp(-(*e)[58].y * 1.2)), wb, uReset > 0.5), 0.0, 0.0, 0.0); }`);
   const expo = Fn(() => { expoF({ o: xpW }); })().compute(1);
 
   const taaNode = wf(/* wgsl */`fn taaFS(fc: vec4<f32>, tComp: texture_2d<f32>, tComp_s: sampler, tHist: texture_2d<f32>, tHist_s: sampler, tVel: texture_2d<f32>, tD0: texture_depth_2d, tD1: texture_depth_2d, xp: ptr<storage, array<vec4<f32>>, read>, e: ptr<storage, array<vec4<f32>>, read>, uReset: f32) -> vec4<f32> {
-    let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let ex = (*xp)[0].x; var m1 = vec3f(0.0); var m2 = vec3f(0.0); var cur = vec3f(0.0); var ws = 0.0; var bd = -1.0; var bp = px; var lo = vec3f(1e9); var hi = vec3f(-1e9); let J = (*e)[36].xy;
+    let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let wb = (*xp)[1].x; let ex = (*xp)[0].x * vec3f(exp2(wb), 1.0, exp2(-wb)); var m1 = vec3f(0.0); var m2 = vec3f(0.0); var cur = vec3f(0.0); var ws = 0.0; var bd = -1.0; var bp = px; var lo = vec3f(1e9); var hi = vec3f(-1e9); let J = (*e)[36].xy;
     for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let q = clamp(px + vec2i(x, y), vec2i(0), mx); var c = textureLoad(tComp, q, 0).xyz * ex; c = c / (1.0 + lum(c)); let k = ycc(c); m1 += k; m2 += k * k; lo = min(lo, k); hi = max(hi, k); let o = vec2f(f32(x), f32(y)) - J; let w = exp(-dot(o, o) * 2.1); cur += k * w; ws += w; let d = max(textureLoad(tD0, q, 0), textureLoad(tD1, q, 0)); if (d > bd) { bd = d; bp = q; } } }
     cur /= ws; m1 /= 9.0; let sg = sqrt(max(m2 / 9.0 - m1 * m1, vec3f(0.0)));
     let P = wpos(e, vec2f(bp) + 0.5, max(bd, 1e-7)); let h = eM(e, 8u) * vec4f(P, 1.0); let h0 = eM(e, 12u) * vec4f(P, 1.0); let mv = (h.xy / h.w - h0.xy / h0.w) * vec2f(0.5, -0.5) + textureLoad(tVel, bp, 0).xy; let uv = fc.xy * R.zw + mv;
