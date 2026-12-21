@@ -133,7 +133,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     k = k / max(1.0 - lum(k), 0.012);
     { let l = clamp(log2(lum(k) + 1e-4), -7.0, 5.0); let z = clamp(l + 6.5, 0.0, 10.999); let g = clamp(uv * vec2f(64.0, 36.0) - 0.5, vec2f(0.0), vec2f(62.999, 34.999)); let g0 = vec2i(g); let f = g - vec2f(g0); var a = 0.0; var b = 0.0;
       for (var i = 0; i < 8; i++) { let o = vec3i(i & 1, (i >> 1) & 1, i >> 2); let t = textureLoad(tLoc, vec2i(g0.x + o.x + (i32(z) + o.z) * 64, g0.y + o.y), 0).xy; let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - fract(z), fract(z), o.z == 1) * (t.y + 1e-4); a += w * t.x; b += w; }
-      let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.16, 0.40, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
+      let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.16, 0.50, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
     k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
     let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
