@@ -24,3 +24,24 @@ Un critique neuf reçoit à chaque tour un lot d'images 2560 × 1440 aux noms ne
 | Nuages striés, lianes en perles, fougères trouées | bruit remplacé, planches redessinées |
 
 **FPS après corrections** (RX 9070 XT, 2560 × 1440, graine 21, 4 s par vue) : 157 à 213 images/s de moyenne, 1 % bas 89 à 122.
+
+## Tour 2 (graine 34)
+
+**Verdict** : 29 images sur 29 bien classées (16 captures, 13 photos), confiance 98 à 99,5 %. Les trois suites sont reconnues comme rendus. Images les plus proches d'une photo selon le critique : un sous-bois, une clairière à contre-jour près des îles, une lisière en forêt.
+
+Avant ce tour, deux défauts nés du tour 1 ont été corrigés : la caméra pouvait entrer dans la roche, et la texture s'étirait sur les ressauts. Le sol du joueur suit maintenant le relief affiché.
+
+| Indice relevé, du plus au moins révélateur | Correction |
+|---|---|
+| Éventails rigides, comme en carton | limbe fendu en lanières effilées et retombantes, plus de plis dans le maillage |
+| Cimes en nappes plates | rameaux ajourés, bords moins remplis au loin |
+| Sol en coussins posés | touffes aux contours irréguliers, tailles très variées, litière continue en forêt |
+| Troncs et branches en tubes | sections irrégulières, fourches élargies, plus de segments |
+| Écume en ruban, aucune vague | deux trains de vagues qui avancent, lèvent la surface et laissent une dentelle d'écume |
+| Falaises lisses comme du tissu | strates de teinte et de densité variables |
+| Mêmes modèles répétés | chaque arbre penche, s'étire et se teinte à sa façon ; écorce décalée d'un tronc à l'autre |
+| Liseré bleuté sur les troncs | reflet rasant réduit sur les matières rugueuses |
+| Trame de points sur l'eau, couture et étoiles doubles dans le ciel | reflet du ciel moyenné sur cinq directions, bruit sans raccord |
+| Netteté égale partout, pas de grain | accentuation réduite, grain de capteur plus fort la nuit |
+
+**FPS après corrections** (graine 55, mêmes conditions) : 156 à 217 images/s de moyenne, 1 % bas 90 à 120.
