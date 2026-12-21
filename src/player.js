@@ -8,7 +8,7 @@ const EYE = 2.82, RAD = 0.42, GRAV = 5.6, WALK = 3.4, RUN = 9.2, SWIM = 3.2;
 // quand elles n'entrent pas en conflit. event.code « KeyW » = touche Z d'un clavier AZERTY.
 const MAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', Space: 'up', KeyC: 'down', ControlLeft: 'down' };
 
-export function makePlayer(world, isles, hAt, wAt, inter, canvas) {
+export function makePlayer(world, isles, hAt, wAt, inter, canvas, solid) {
   const eye = new THREE.Vector3(), vel = new THREE.Vector3(), quat = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), keys = {}, feet = [new THREE.Vector3(), new THREE.Vector3()];
   const pl = { eye, vel, quat, feet, grounded: true, air: 0, contact: 3, fly: false, yaw: 0, pitch: 0, pos: new THREE.Vector3(), swim: 0, keys };
   let phase = 0, bob = 0, crouch = 0, land = 0, last = [0, 0], splash = 0, lean = 0;
@@ -19,6 +19,7 @@ export function makePlayer(world, isles, hAt, wAt, inter, canvas) {
   for (let i = 0; i < world.trees.length; i += 8) put(world.trees[i], world.trees[i + 2], TR[world.trees[i + 5]] * world.trees[i + 3], 1e9);
   for (const [x, y, z, s, , sp] of isles.plants) if (sp < 6) put(x, z, TR[sp] * s, y + 30 * s, y - 3);
   for (let i = 0; i < world.rocks.length; i += 8) if (world.rocks[i + 3] > 0.7) put(world.rocks[i], world.rocks[i + 2], world.rocks[i + 3] * 0.8, world.rocks[i + 1] + world.rocks[i + 3] * 0.75);
+  for (const q of solid) put(...q);
   const collide = (p) => { const a = Math.floor(p.x / cell), b = Math.floor(p.z / cell); for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) for (const [x, z, r, top, lo] of grid.get(key(a + u, b + v)) ?? []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + RAD; if (d < m && p.y < top && p.y > lo) { const k = d < 1e-3 ? 1 : d; p.x = x + (dx / k) * m; p.z = z + (dz / k) * m; const vn = (vel.x * dx + vel.z * dz) / k; if (vn < 0) { vel.x -= (vn * dx) / k; vel.z -= (vn * dz) / k; } } } };
   const floor = (x, z, y) => { const g = hAt(x, z), t = isles.top(x, z, y); return t > g && y > t - 1.2 ? t : g; };
   pl.floor = floor;

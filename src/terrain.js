@@ -63,7 +63,7 @@ export function makeTerrain(world) {
     let river = fl.w * smoothstep(1.6 + nz, 0.1, hw) ; let sea = smoothstep(2.5, 0.0, p.y); let under = smoothstep(0.1, -0.3, hw); let soft = 1.0 - rockK;
     { let r1 = cross(dy, N); let r2 = cross(N, dx); let dt = dot(dx, r1); let ng = normalize(abs(dt) * N - sign(dt) * (rgx * r1 + rgy * r2) * 0.4); N = normalize(N - rg + (ng - N) * 0.5 * smoothstep(40.0, 10.0, dist)); }
     var w = array<f32, 12>();
-    w[0] = A.x * soft * (0.75 + nz * 0.8); w[1] = (A.x * smoothstep(0.45, 0.8, moist + nz * 0.35) * 0.9 + A.z * 0.55 + B.z * 0.35) * soft; w[2] = (A.w * (1.0 - B.w) + A.z * 0.35 + B.x * 0.35 * smoothstep(0.35, 0.6, moist)) * soft * (0.9 + nz * 0.4);
+    w[0] = A.x * soft * (0.95 + nz * 0.8); w[1] = (A.x * smoothstep(0.55, 0.9, moist + nz * 0.45) * 0.55 + A.z * 0.55 + B.z * 0.35) * soft; w[2] = (A.w * (1.0 - B.w) + A.z * 0.35 + B.x * 0.35 * smoothstep(0.35, 0.6, moist)) * soft * (0.9 + nz * 0.4);
     w[3] = (A.y * 1.1 + under * (1.0 - river) * (1.0 - sea) * 1.5) * soft; w[4] = river * 2.2 * (0.75 + nz) + sea * B.y * steep; w[5] = max(B.y * 1.4, under * sea * 2.0 * (1.0 - A.y)) * soft;
     w[6] = (B.x * 0.75 * (0.7 + nz) + smoothstep(0.1, 0.8, wear) * 0.5 * (B.x + B.w * 0.6) + B.w * smoothstep(0.45, 0.75, n1) * 0.4) * soft * (1.0 - sea);
     let mossy = smoothstep(0.42, 0.7, moist + nz * 0.25 + N.y * 0.25 - 0.1); w[8] = rockK * max(B.z, B.y) * 1.5; w[9] = rockK * mossy * 1.3 * (1.0 - B.y); w[7] = rockK * (1.0 - mossy) * 1.35 * (1.0 - max(B.z, B.y) * 0.8);
@@ -71,19 +71,19 @@ export function makeTerrain(world) {
     const SC = array<f32, 12>(2.1, 2.7, 2.0, 2.6, 1.7, 2.6, 2.4, 7.5, 6.5, 4.6, 2.2, 2.5);
     var id = vec3i(0); var bw = vec3f(-1.0);
     for (var i = 0; i < 12; i++) { let v = w[i]; if (v > bw.x) { bw = vec3f(v, bw.xy); id = vec3i(i, id.xy); } else if (v > bw.y) { bw = vec3f(bw.x, v, bw.y); id = vec3i(id.x, i, id.y); } else if (v > bw.z) { bw.z = v; id.z = i; } }
-    bw = max(bw, vec3f(0.0)); bw /= bw.x + 1e-4; let near = smoothstep(45.0, 170.0, dist);
-    let m0 = matAt(tGA, tGB, tGA_s, id.x, SC[id.x], p, N, dx, dy, near); var M = m0;
+    bw = max(bw, vec3f(0.0)); bw /= bw.x + 1e-4; var Nt = N; if (rockM(nrmDec(nm).y, dist) > 0.0) { let c = cross(dx, dy); Nt = normalize(mix(N, c * sign(dot(c, V)) / max(length(c), 1e-12), 0.85)); } let near = smoothstep(45.0, 170.0, dist);
+    let m0 = matAt(tGA, tGB, tGA_s, id.x, SC[id.x], p, Nt, dx, dy, near); var M = m0;
     if (bw.y > 0.12) {
-      let m1 = matAt(tGA, tGB, tGA_s, id.y, SC[id.y], p, N, dx, dy, near); var m2 = m1; if (bw.z > 0.25) { m2 = matAt(tGA, tGB, tGA_s, id.z, SC[id.z], p, N, dx, dy, near); }
+      let m1 = matAt(tGA, tGB, tGA_s, id.y, SC[id.y], p, Nt, dx, dy, near); var m2 = m1; if (bw.z > 0.25) { m2 = matAt(tGA, tGB, tGA_s, id.z, SC[id.z], p, Nt, dx, dy, near); }
       var b = vec3f(m0.h * 0.55 + bw.x, m1.h * 0.55 + bw.y, select(-9.0, m2.h * 0.55 + bw.z, bw.z > 0.25)); let mx = max(b.x, max(b.y, b.z)) - 0.22; b = max(b - mx, vec3f(0.0)); b /= b.x + b.y + b.z;
       M = Mat(m0.a * b.x + m1.a * b.y + m2.a * b.z, m0.h * b.x + m1.h * b.y + m2.h * b.z, m0.n * b.x + m1.n * b.y + m2.n * b.z, dot(vec3f(m0.r, m1.r, m2.r), b), dot(vec3f(m0.o, m1.o, m2.o), b));
     }
     var alb = M.a; var rough = M.r; var ao = clamp(1.0 + rk * 0.55, 0.45, 1.1) * mix(1.0, M.o, 0.85) * (0.82 + 0.18 * clamp(1.0 + cav * 1.6, 0.0, 1.2));
-    alb *= 0.78 + 0.44 * nb + (n1 - 0.5) * 0.22; alb *= mix(vec3f(1.0), vec3f(0.80, 0.98, 0.72), soft * smoothstep(0.35, 0.75, moist) * (1.0 - sea) * (1.0 - under));
+    alb *= 0.78 + 0.44 * nb + (n1 - 0.5) * 0.22; alb *= mix(vec3f(1.0), vec3f(0.80, 0.98, 0.72), (1.0 - 0.85 * A.x) * soft * smoothstep(0.35, 0.75, moist) * (1.0 - sea) * (1.0 - under));
     { let hs = p.y + (n1 - 0.5) * 7.0 + p.x * 0.07 - p.z * 0.045; let st = vn(vec2f(hs * 0.42, 3.0)) * 0.5 + vn(vec2f(hs * 1.7, 9.0)) * 0.3 + vn(vec2f(hs * 5.1, 21.0)) * 0.2; alb *= mix(vec3f(1.0), mix(vec3f(1.12, 0.98, 0.84), vec3f(0.90, 0.98, 1.06), vn(vec2f(hs * 0.21, 40.0))) * (0.45 + 1.1 * smoothstep(0.2, 0.8, st)), rockK * (1.0 - 0.5 * mossy)); } // strates
     alb = mix(alb, alb * vec3f(0.66, 0.74, 0.80), B.z * 0.55); // basalte bleuté sous les îles
     // teinte de l'herbe au loin, là où les brins ne sont plus dessinés
-    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1), vec3f(0.020, 0.030, 0.011) * (0.5 + 1.3 * n2), smoothstep(0.25, 0.6, A.x + A.y * 0.5)); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), vec3f(0.42, 0.50, 0.36), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
+    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1), vec3f(0.020, 0.030, 0.011) * (0.5 + 1.3 * n2), smoothstep(0.25, 0.6, A.x + A.y * 0.5)); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), mix(vec3f(0.42, 0.50, 0.36), vec3f(0.78, 0.74, 0.64), A.x), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
     let wetF = max(smoothstep(0.55 + nz * 0.3 + sea * B.y * 0.7, 0.02 + sea * B.y * 0.35, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;

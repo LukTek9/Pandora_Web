@@ -12,7 +12,7 @@ from flora_gen_mesh import wood
 
 D, OUT = sys.argv[1:3]
 os.makedirs(OUT, exist_ok=True)
-Z = np.load(f'{D}/flora.npz'); NL = json.load(open(f'{D}/leaves.json'))['n']; CD = json.load(open(f'{D}/cards.json')); CI = {c['n']: i for i, c in enumerate(CD)}; NB = NL + 7
+Z = np.load(f'{D}/flora.npz'); NL = json.load(open(f'{D}/leaves.json'))['n']; CD = json.load(open(f'{D}/cards.json')); CI = {c['n']: i for i, c in enumerate(CD)}; NB = NL + 7; NS = NB + 6; SC = json.load(open(f'{D}/scans.json'))
 KIND = {0: 'pal', 1: 'jac', 2: 'per', 3: 'ovl', 4: 'wil', 6: 'isl'}; KN = ['pal', 'jac', 'per', 'wil', 'isl', 'ovl']; BK = {0: 5, 1: 4, 2: 1, 3: 2, 4: 0, 6: 1}
 
 if '--sans-textures' not in sys.argv:
@@ -31,7 +31,12 @@ if '--sans-textures' not in sys.argv:
     for k in range(6):
         a, b = np.array(Image.open(f'{D}/bark_{k}_c.png').convert('RGB')), load(f'{D}/bark_{k}_n.png'); save(NB + k, np.dstack([a, np.full(a.shape[:2], 255, 'u1')]), np.dstack([b[..., :3], b[..., 3]]))
 
-buf, off, man = [], 0, {'n': NB + 6, 'nl': NL, 'm': {}, 'tw': {}, 'cards': []}
+if '--sans-releves' not in sys.argv:
+    for k in range(SC['n']):  # couleur ; normale, rugosité, creux (écart à la luminance locale)
+        q = np.load(f'{D}/scan_{k}.npy'); c = q[..., :3].astype(np.float32); void = c.sum(2) < 6; j = nd.distance_transform_edt(void, return_distances=False, return_indices=True); q = q[j[0], j[1]]; g = q[..., :3].astype(np.float32).mean(2); h = np.clip(0.55 + 0.9 * (g / (nd.gaussian_filter(g, 9) + 4) - 1), 0, 1)
+        Image.fromarray(np.dstack([q[..., :3], np.full(g.shape, 255, 'u1')]), 'RGBA').save(f'{OUT}/a{NS + k}.avif', quality=82, speed=4); Image.fromarray(np.dstack([q[..., 3:5], q[..., 6], (h * 255).astype('u1')]), 'RGBA').save(f'{OUT}/b{NS + k}.avif', quality=82, subsampling='4:4:4', speed=4); print('relevé', k, flush=True)
+
+buf, off, man = [], 0, {'n': NS + SC['n'], 'nl': NL, 'm': {}, 'tw': {}, 'cards': []}
 
 
 def put(a):
@@ -80,6 +85,10 @@ for sp, k in KIND.items():
 for v in range(6):
     for lod in range(3): pack(f't5_{v}_{lod}', Z[f'fern_{v}_{lod}_v'], Z[f'fern_{v}_{lod}_i'])
 for n in sorted({q.rsplit('_', 1)[0] for q in Z.files if q.startswith('plant_')}): pack(n[6:], Z[n + '_v'], Z[n + '_i'])
+Q = np.load(f'{D}/scans.npz')
+for n in SC['m']:
+    k, v = n.split('_'); v = int(v); k, v = ('pierre', v - 7) if k == 'roc' and v > 6 else (k, v)
+    for q in range(3): V = Q[f'{n}_{q}_v'].copy(); V[:, 8] += NS; pack(f'{k}_{v}' + ('', '_l1', '_l2')[q], V, Q[f'{n}_{q}_i'])
 man['size'] = off; raw = b''.join(buf)
 with open(f'{OUT}/flore.bin.gz', 'wb') as f: f.write(gzip.compress(raw, 6, mtime=0))
 json.dump(man, open(f'{OUT}/flore.json', 'w'), separators=(',', ':')); print(round(off / 1e6, 1), 'Mo,', round(os.path.getsize(f'{OUT}/flore.bin.gz') / 1e6, 1), 'Mo compressés')
