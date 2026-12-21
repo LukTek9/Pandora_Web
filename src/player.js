@@ -74,7 +74,7 @@ export function makePlayer(world, isles, hAt, wAt, inter, canvas) {
   const fwd = v(), rgt = v(), wish = v();
   Object.assign(pl, {
     meshes: all, shadow: shd,
-    teleport(x, z, yaw = 0, pitch = 0, h) { pl.pos.set(x, floor(x, z, 1e4 * 0 + hAt(x, z)), z); pl.yaw = yaw; pl.pitch = pitch; vel.set(0, 0, 0); pl.fly = h !== undefined && Number.isFinite(h); if (pl.fly) pl.pos.y = Math.max(hAt(x, z), wAt(x, z)) + h - EYE; pl.grounded = true; pl.air = 0; last = [x, z]; for (const m of all) m.visible = !pl.fly; for (const m of shd) m.visible = !pl.fly; },
+    teleport(x, z, yaw = 0, pitch = 0, h) { pl.pos.set(x, floor(x, z, 1e4 * 0 + hAt(x, z)), z); pl.yaw = yaw; pl.pitch = pitch; vel.set(0, 0, 0); pl.fly = h !== undefined && Number.isFinite(h); if (pl.fly) pl.pos.y = Math.max(hAt(x, z), wAt(x, z)) + h - EYE; for (let i = 0; i < 6; i++) collide(pl.pos); pl.pos.y = pl.fly ? pl.pos.y : hAt(pl.pos.x, pl.pos.z); pl.grounded = true; pl.air = 0; last = [x, z]; for (const m of all) m.visible = !pl.fly; for (const m of shd) m.visible = !pl.fly; },
     place(x, y, z) { pl.pos.set(x, y, z); vel.set(0, 0, 0); pl.grounded = false; },
     update(dt, time) {
       fwd.set(-Math.sin(pl.yaw), 0, -Math.cos(pl.yaw)); rgt.set(-fwd.z, 0, fwd.x); wish.set(0, 0, 0).addScaledVector(fwd, (keys.f ? 1 : 0) - (keys.b ? 1 : 0)).addScaledVector(rgt, (keys.r ? 1 : 0) - (keys.l ? 1 : 0)); if (wish.lengthSq() > 1) wish.normalize();

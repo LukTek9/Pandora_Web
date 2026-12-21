@@ -63,17 +63,17 @@ async function flora() {
     }
   };
   // rameau : tige centrale (bas -> haut), feuilles alternes sur ramilles
-  const branch = (set, { len = 200, n: cnt = 9, spread = 1.05, wid = 330, jitter = 0.35, dark = 0.62 }) => ({ leaf, twig, R }) => {
+  const branch = (set, { len = 200, n: cnt = 9, spread = 1.05, wid = 330, m = 4, jitter = 0.35, dark = 0.62 }) => ({ leaf, twig, R }) => {
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < cnt; i++) {
       const t = (i + 0.4) / cnt, y = 1000 - t * 860, side = i & 1 ? 1 : -1, w = wid * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.8)) * (0.8 + 0.4 * R()), x1 = 512 + side * w * (pass ? 1 : 0.82), y1 = y - 90 - 70 * R(), k0 = pass ? 0.85 : dark;
-      twig(512, y, x1, y1, 5); const m = 4;
+      twig(512, y, x1, y1, 4);
       for (let j = 0; j <= m; j++) { const u = (j + 0.6) / m, x = 512 + (x1 - 512) * Math.min(1, u), yy = y + (y1 - y) * Math.min(1, u); leaf(set, (R() * 9) | 0, x, yy, len * (0.7 + 0.5 * R()), side * spread * (0.45 + 0.7 * R()) + (R() - 0.5) * jitter * 2 + (j & 1 ? 0.9 : -0.5) * side, k0 + 0.3 * R()); }
     }
     twig(512, 1024, 512, 120, 10); for (let i = 0; i < 4; i++) leaf(set, i, 512, 190 + i * 40, len, (i - 1.5) * 0.5, 0.95);
   };
-  layer(4, branch('LeafSet024', { len: 165, n: 11 }), 140);
-  layer(5, branch('LeafSet022', { len: 210, n: 10, spread: 0.8 }), 110);
-  layer(6, branch('LeafSet018', { len: 190, n: 9 }), 90);
+  layer(4, branch('LeafSet024', { len: 96, n: 15, m: 7, wid: 360 }), 140);
+  layer(5, branch('LeafSet022', { len: 125, n: 13, spread: 0.8, m: 6, wid: 350 }), 110);
+  layer(6, branch('LeafSet018', { len: 110, n: 13, m: 6, wid: 360 }), 90);
   layer(7, ({ leaf, R }) => { for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 * 2.4, l = 470 - i * 10; leaf('LeafSet026', (R() * 6) | 0, 512, 512, l * (0.8 + 0.25 * R()), a, 0.62 + i * 0.016); } }, 150); // rosette
   layer(8, ({ leaf, twig, R }) => { twig(512, 1024, 512, 10, 12); for (let p = 0; p < 2; p++) for (let i = 0; i < 24; i++) { const t = i / 24, y = 985 - t * 950, l = 500 * Math.pow(Math.sin(Math.PI * (0.13 + 0.85 * t)), 0.75) * (1 - t * 0.25); for (const s of [-1, 1]) leaf('LeafSet019', 1 + (i & 1), 512, y, l * (0.92 + 0.12 * R()), s * (1.32 - t * 0.55), 1.15 + 0.25 * R(), 0.72); } }, 150); // fronde
   layer(9, ({ c, g, R }) => { // membrane d'éventail : v = rayon (bas = pivot), u = angle

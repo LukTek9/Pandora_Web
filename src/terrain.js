@@ -21,7 +21,7 @@ fn matAt(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i3
   if (w.y > 0.0) { let q = gtex(tA, tB, s, l, p.xz / sc, dx.xz / sc, dy.xz / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.y; r += q[1].zw * w.y; n += w.y * vec3f(t.x, 0.0, -t.y); }
   if (w.x > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.z, -p.y) / sc, vec2f(dx.z, -dx.y) / sc, vec2f(dy.z, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.x; r += q[1].zw * w.x; n += w.x * vec3f(0.0, t.y, t.x); }
   if (w.z > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.x, -p.y) / sc, vec2f(dx.x, -dx.y) / sc, vec2f(dy.x, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.z; r += q[1].zw * w.z; n += w.z * vec3f(t.x, t.y, 0.0); }
-  const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.85, 0.95, 0.85, 1.0), vec4f(1.0, 1.0, 1.0, 0.9), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.62, 0.72, 0.60, 0.65), vec4f(1.0), vec4f(1.0));
+  const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.85, 0.95, 0.85, 1.0), vec4f(1.0, 1.0, 1.0, 0.9), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.62, 0.72, 0.60, 0.65), vec4f(0.62, 0.70, 0.46, 0.8), vec4f(1.0));
   let ti = TI[l]; return Mat(mix(vec3f(lum(c.xyz)), c.xyz, ti.w) * ti.xyz, c.w, n, r.x, r.y);
 }
 fn torus(p: vec2<f32>, c: vec2<f32>, sz: f32) -> vec3<f32> { let d = abs(p - c); return vec3f(fract(p / sz), smoothstep(sz * 0.5, sz * 0.42, max(d.x, d.y))); }
@@ -62,7 +62,7 @@ export function makeTerrain(world) {
     w[3] = (A.y * 1.1 + under * (1.0 - river) * (1.0 - sea) * 1.5) * soft; w[4] = river * 2.2 * (0.75 + nz) + sea * B.y * steep; w[5] = max(B.y * 1.4, under * sea * 2.0 * (1.0 - A.y)) * soft;
     w[6] = (B.x * 0.75 * (0.7 + nz) + smoothstep(0.1, 0.8, wear) * 0.5 * (B.x + B.w * 0.6) + B.w * smoothstep(0.45, 0.75, n1) * 0.4) * soft * (1.0 - sea);
     let mossy = smoothstep(0.42, 0.7, moist + nz * 0.25 + N.y * 0.25 - 0.1); w[8] = rockK * max(B.z, B.y) * 1.5; w[9] = rockK * mossy * 1.3 * (1.0 - B.y); w[7] = rockK * (1.0 - mossy) * 1.35 * (1.0 - max(B.z, B.y) * 0.8);
-    w[10] = (A.w * B.w * 1.2 + B.x * 0.3 * (1.0 - moist)) * soft; w[11] = A.x * soft * (0.55 - nz * 0.9) * moist * 1.1 + A.y * 0.4 * (1.0 - under);
+    w[10] = (A.w * B.w * 0.75 + B.x * 0.3 * (1.0 - moist)) * soft; w[11] = A.x * soft * (0.55 - nz * 0.9) * moist * 1.1 + A.y * 0.4 * (1.0 - under);
     const SC = array<f32, 12>(2.1, 2.7, 2.0, 2.6, 1.7, 2.6, 2.4, 7.5, 6.5, 4.6, 2.2, 2.5);
     var id = vec3i(0); var bw = vec3f(-1.0);
     for (var i = 0; i < 12; i++) { let v = w[i]; if (v > bw.x) { bw = vec3f(v, bw.xy); id = vec3i(i, id.xy); } else if (v > bw.y) { bw = vec3f(bw.x, v, bw.y); id = vec3i(id.x, i, id.y); } else if (v > bw.z) { bw.z = v; id.z = i; } }
@@ -77,7 +77,7 @@ export function makeTerrain(world) {
     alb *= 0.78 + 0.44 * nb + (n1 - 0.5) * 0.22; alb *= mix(vec3f(1.0), vec3f(0.80, 0.98, 0.72), soft * smoothstep(0.35, 0.75, moist) * (1.0 - sea) * (1.0 - under));
     alb = mix(alb, alb * vec3f(0.66, 0.74, 0.80), B.z * 0.55); // basalte bleuté sous les îles
     // teinte de l'herbe au loin, là où les brins ne sont plus dessinés
-    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(vec3f(0.050, 0.085, 0.020), vec3f(0.12, 0.125, 0.036), B.w * 0.8 + nz * 0.15) * (0.7 + 0.7 * n1); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist));
+    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist));
     let wetF = max(smoothstep(0.55 + nz * 0.3, 0.02, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;
@@ -86,7 +86,7 @@ export function makeTerrain(world) {
     // réseau de filaments lumineux, rare, dans l'humus humide
     let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.020 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
     if (under > 0.0 && p.y > -14.0) { let q = p.xz * 0.16; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.021, 1.0).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.027, 1.0).z; alb *= 1.0 + 2.6 * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * exp(p.y * 0.1) * smoothstep(0.0, 1.0, -hw); }
-    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; ao *= mix(1.0, 0.38, cano);
+    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; ao *= mix(1.0, 0.60, cano);
     return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);
   }`)({ p: vP, fc: fragCoord });
   tM.material = mat;

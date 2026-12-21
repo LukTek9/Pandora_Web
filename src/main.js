@@ -63,7 +63,7 @@ async function boot() {
 
   // --- constantes par image
   const P = new THREE.Matrix4(), V = new THREE.Matrix4(), VP = new THREE.Matrix4(), UVP = new THREE.Matrix4(), PVP = new THREE.Matrix4(), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), ty = Math.tan((FOV * Math.PI) / 360), tx = (ty * W) / H;
-  let frame = 0, time = 0, first = true; const ext = [30, 165], hal = (i, b) => { let f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i = (i / b) | 0; } return r; };
+  let frame = 0, time = 0, shade = 0, first = true; const ext = [30, 165], hal = (i, b) => { let f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i = (i / b) | 0; } return r; };
   const shadowM = (idx, r, res) => {
     const L = sky.key; X.set(L.z, 0, -L.x).normalize(); if (X.lengthSq() < 0.5) X.set(1, 0, 0); Y.crossVectors(L, X); const f = player.eye, tl = (2 * r) / res; let a = f.dot(X), b = f.dot(Y); const c = f.dot(L); a = Math.round(a / tl) * tl; b = Math.round(b / tl) * tl; const d = 260;
     M.set(X.x / r, X.y / r, X.z / r, -a / r, Y.x / r, Y.y / r, Y.z / r, -b / r, L.x / (2 * d), L.y / (2 * d), L.z / (2 * d), 0.5 - c / (2 * d), 0, 0, 0, 1); setM(idx, M);
@@ -77,7 +77,8 @@ async function boot() {
     setM(I.VP, VP); setM(I.UVP, UVP); setM(I.PVP, PVP); PVP.copy(UVP); setM(I.IVP, M.copy(VP).invert()); shadowM(I.SM0, ext[0], 2048); if (far1()) shadowM(I.SM1, ext[1], 2048);
     const e = UVP.elements, pl = (k, s, o) => { const a = e[3] * o + s * e[k], b = e[7] * o + s * e[k + 4], cc = e[11] * o + s * e[k + 8], d = e[15] * o + s * e[k + 12], l = Math.hypot(a, b, cc) || 1; return [a / l, b / l, cc / l, d / l]; };
     [pl(0, 1, 1), pl(0, -1, 1), pl(1, 1, 1), pl(1, -1, 1), pl(3, 0, 1), pl(3, 0, 1)].forEach((p, i) => setE(I.PLANES + i, ...p));
-    setE(I.CAM, c.x, c.y, c.z, time); setE(I.PLAYER, player.pos.x, player.pos.y, player.pos.z, Math.hypot(player.vel.x, player.vel.z)); setE(I.RES, W, H, 1 / W, 1 / H); setE(I.JIT, jx, jy, frame, sky.exposure); setE(I.SHP, ext[0], ext[1], 0, 0);
+    setE(I.CAM, c.x, c.y, c.z, time); setE(I.PLAYER, player.pos.x, player.pos.y, player.pos.z, Math.hypot(player.vel.x, player.vel.z)); setE(I.RES, W, H, 1 / W, 1 / H); { const a = Math.max(0, Math.min(1023, ((c.x + 2048) / 4) | 0)), b = Math.max(0, Math.min(1023, ((c.z + 2048) / 4) | 0)); let s = 0; for (let k = 0; k < 9; k++) s += world.canopy[Math.min(1023, Math.max(0, b + ((k / 3) | 0) * 3 - 3)) * 1024 + Math.min(1023, Math.max(0, a + (k % 3) * 3 - 3))] > c.y - hAt(c.x, c.z) + 1.5 ? 1 / 9 : 0; shade += (s - shade) * (jump ? 1 : Math.min(1, dt * 0.8)); } // l'œil s'adapte au sous-bois
+    setE(I.JIT, jx, jy, frame, sky.exposure * (1 + 0.75 * shade)); setE(I.SHP, ext[0], ext[1], 0, 0);
     const gust = 0.6 + 0.4 * Math.sin(time * 0.13); setE(I.WIND, 0.83, 0.56, gust, 0); setE(I.PCAM, Math.max(0, c.y - Math.max(hAt(c.x, c.z), wAt(c.x, c.z))), dt, 0, 0);
     const dawn = Math.exp(-Math.pow((sky.hour - 6.6) / 1.6, 2)); setE(I.FOG, 0.00026, 0.0022 + 0.010 * dawn + 0.003 * sky.night, 0.0024 + 0.003 * dawn, 0); setE(I.CLOUD, 0.53 + 0.06 * Math.sin(time * 0.004 + seed), 0, 0, 0);
     const wl = wAt(c.x, c.z), wet = wl > hAt(c.x, c.z); setE(I.WATER, wet && c.y < wl - 0.02 ? 1 : 0, wl, wl < 0.02 ? 0.75 : 1.5, 0);
@@ -93,12 +94,13 @@ async function boot() {
     post.fog(); post.comp(); post.resolve(); post.final(); renderer.setRenderTarget(null); frame++;
   }
 
+  const passes = { calcul: () => { terrain.update(renderer, player.eye); flora.cull(true); }, ombre0: () => { renderer.setRenderTarget(S0); renderer.render(sh0, dummy); }, ombre1: () => { renderer.setRenderTarget(S1); renderer.render(sh1, dummy); }, opaque: () => { renderer.setRenderTarget(post.R0); renderer.render(scene, dummy); }, ao: () => post.ao(), base: () => post.base(), eau: () => { renderer.autoClear = false; renderer.setRenderTarget(post.R1); renderer.clearDepth(); renderer.render(scW, dummy); renderer.autoClear = true; }, brume: () => post.fog(), comp: () => post.comp(), taa_bloom: () => post.resolve(), final: () => { post.final(); renderer.setRenderTarget(null); } };
   const setHour = (h) => { sky.hour = ((h % 24) + 24) % 24; };
   const spawn = q.has('at') ? q.get('at').split(',').map(Number) : world.pois.ripisylve; player.teleport(spawn[0], spawn[1], spawn[2] ?? 0.6); if (q.has('hour')) setHour(+q.get('hour'));
   sky.settle(0); constants(0); terrain.settle(renderer);
 
   // Interface de mesure et de capture (tools/shot.mjs)
-  window.V = { world, player, sky, renderer, terrain, flora, fauna, inter, G, E, W, H, draw, auto: true, setHour,
+  window.V = { world, player, sky, renderer, terrain, flora, fauna, inter, G, E, W, H, draw, passes, scene, isles, auto: true, setHour,
     settle(n = 40, dt = 1 / 60) { G.uReset.value = 1; const h = sky.speed; sky.speed = 0; sky.settle(time); jump = true; constants(0); terrain.settle(renderer); for (let i = 0; i < n; i++) draw(dt); sky.speed = h; },
     async gpu(fns) { const t = new THREE.GPUTimer(renderer); const out = {}; for (const [k, f] of Object.entries(fns)) { t.begin(); f(); const r = await t.end(); out[k] = r?.delta; } return out; } };
   for (let i = 0; i < 3; i++) draw(1 / 60);
