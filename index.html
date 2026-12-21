@@ -16,6 +16,9 @@
   #keys { position: fixed; left: 28px; bottom: 24px; margin: 0; display: grid; grid-template-columns: auto auto; gap: 3px 16px; background: rgba(8, 14, 12, .62); padding: 14px 18px; transition: opacity .5s; }
   #keys dt { color: #d8a657; } #keys dd { margin: 0; }
   #hud { position: fixed; right: 20px; top: 16px; text-align: right; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre; text-shadow: 0 1px 3px #000; }
+  #err { max-width: min(760px, 90vw); border: 0; padding: 24px 28px; background: #141d19; color: inherit; font: inherit; } #err::backdrop { background: rgba(4, 8, 7, .7); }
+  #err h2 { margin: 0 0 12px; font-size: 24px; font-weight: 400; } #err pre { max-height: 40vh; overflow: auto; margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Consolas, monospace; user-select: text; }
+  #err button { font: inherit; padding: 6px 14px; margin-right: 8px; border: 1px solid #d8a657; background: none; color: #d8a657; cursor: pointer; } #err button:hover, #err button:focus-visible { background: #d8a657; color: #141d19; }
   .off { opacity: 0; pointer-events: none; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.webgpu.js", "three/webgpu": "./vendor/three/three.webgpu.js", "three/tsl": "./vendor/three/three.tsl.js" } }</script>
@@ -34,6 +37,7 @@
 </dl>
 <div id="hud" hidden></div>
 <div id="load" role="status"><h1>Velunor</h1><div id="bar"><i></i></div><div id="msg">Préparation</div></div>
+<dialog id="err" aria-labelledby="errt"><h2 id="errt"></h2><pre tabindex="0"></pre><button class="copy">Copier les erreurs</button><button class="reload">Recharger</button><button class="go">Fermer</button></dialog>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

@@ -1,6 +1,8 @@
 // Velunor : démarrage, boucle d'image, interface.
 import * as THREE from 'three';
 import { G, T, wf, rt, fragCoord } from './gpu.js';
+import { checkGPU, report, watchDevice, watchLoad } from './diag.js';
+import { globals } from './wgsl.js';
 import { E, eAttr, I, setE, setM } from './common.js';
 import { makeSky } from './sky.js';
 import { makeTerrain } from './terrain.js';
@@ -37,13 +39,14 @@ async function cached(key, make) {
 }
 
 async function boot() {
-  if (!navigator.gpu) throw new Error('WebGPU est nécessaire : Chrome ou Edge récent, sur http://localhost.');
+  await checkGPU();
   const prog = { world: 0, tex: 0, flore: 0, t: 'Préparation' }, show = () => { $('#bar i').style.width = `${(prog.world * 0.70 + prog.tex * 0.15 + prog.flore * 0.12) * 100}%`; $('#msg').textContent = prog.t; };
+  const pct = (k) => `${Math.round(k * 100)} %`, loaded = watchLoad(() => (prog.world === 1 && prog.tex === 1 ? prog.t : `île ${pct(prog.world)} (${prog.t}), textures ${pct(prog.tex)}, bibliothèque de plantes ${pct(prog.flore)}`));
   const run = (url, msg, on) => new Promise((ok, ko) => { const w = new Worker(new URL(url, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { if (d.error) ko(new Error(d.error)); else if (d.p !== undefined) on(d); else { ok(d); w.terminate(); } show(); }; w.onerror = (e) => ko(new Error(e.message)); w.postMessage(msg); });
   const pw = cached('w' + seed, () => run('./gen/worker.js', { seed }, (d) => { prog.world = d.p; prog.t = d.t; })), pt = cached('tex', () => run('./texworker.js', {}, (d) => { prog.tex = d.p; }));
   const canvas = $('#c'), renderer = new THREE.WebGPURenderer({ canvas, antialias: false, reversedDepthBuffer: true, powerPreference: 'high-performance', requiredLimits: { maxStorageBufferBindingSize: 268435456, maxBufferSize: 1073741824 } });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.sortObjects = false;
-  await renderer.init(); renderer.setClearColor(0, 0);
+  await renderer.init(); watchDevice(renderer.backend.device, globals); renderer.setClearColor(0, 0);
   const [{ w: world }, tex, flore] = await Promise.all([pw, pt, loadFlore(renderer, (k) => { prog.flore = k; show(); })]); prog.t = 'Mise en place de la forêt'; prog.world = 1; prog.tex = 1; show(); await new Promise((r) => setTimeout(r, 30));
 
   // Cartes du monde
@@ -134,7 +137,7 @@ async function boot() {
     if (aim.v !== null) { const d = aim.v - sky.hour; if (Math.abs(d) < 0.02) aim.v = null; else { const s = Math.sign(d) * Math.min(Math.abs(d), dt * (0.6 + Math.abs(d) * 2)); if (sky.hour + s >= 24) aim.v -= 24; if (sky.hour + s < 0) aim.v += 24; setHour(sky.hour + s); } }
     draw(dt); if (acc > 0.5) { if (!hud.hidden) hud.textContent = `${(n / acc).toFixed(0)} i/s\n${String(sky.hour | 0).padStart(2, '0')} h ${String(((sky.hour % 1) * 60) | 0).padStart(2, '0')}\ngraine ${seed}`; acc = n = 0; }
   };
-  requestAnimationFrame(loop); window.ready = true;
+  requestAnimationFrame(loop); window.ready = true; loaded();
   $('#load').classList.add('off'); $('#keys').classList.remove('off'); canvas.addEventListener('click', () => { canvas.requestPointerLock?.(); $('#keys').classList.add('off'); });
 }
-boot().catch((e) => { console.error(e.stack || e); $('#msg').textContent = e.message; window.failed = String(e.stack || e); });
+boot().catch((e) => { console.error(e.stack || e); $('#msg').textContent = e.message; report('Velunor ne peut pas démarrer', e.message); window.failed = String(e.stack || e); });

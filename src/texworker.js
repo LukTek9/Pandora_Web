@@ -47,8 +47,8 @@ async function flora() {
     // chaque feuille est préparée une fois par nuance : le filtre par dessin coûtait des dizaines de secondes
     const cache = new Map(), sprite = (set, k, len, shade) => {
       const s = SPR[set][k % SPR[set].length], q = Math.round(shade * 10), z = Math.min(1, (len * 1.5) / (s[4] ? s[2] : s[3])), key = [set, k % SPR[set].length, q, Math.round(z * 8)].join(); let v = cache.get(key); if (v) return v;
-      const w = Math.ceil(s[2] * z), h = Math.ceil(s[3] * z), mk = (f) => { const o = new OffscreenCanvas(w, h), x = o.getContext('2d'); x.filter = f; x.drawImage(img[set], s[0], s[1], s[2], s[3], 0, 0, w, h); return o; }; v = [mk(`brightness(${q / 10})`), mk('brightness(0.08)')];
-      for (let e = 0; e < 9; e++) { const o = mk('none'), x = o.getContext('2d'), a = e * 2.4, m = 26 + 9 * e; x.filter = 'none'; x.globalCompositeOperation = 'source-in'; x.fillStyle = `rgb(${128 + Math.cos(a) * m * 0.9 | 0},${128 + Math.sin(a) * m * 0.9 | 0},0)`; x.fillRect(0, 0, w, h); v.push(o); } cache.set(key, v); return v;
+      const w = Math.ceil(s[2] * z), h = Math.ceil(s[3] * z), mk = (f) => { const o = new OffscreenCanvas(w, h), x = o.getContext('2d', { willReadFrequently: true }); x.filter = f; x.drawImage(img[set], s[0], s[1], s[2], s[3], 0, 0, w, h); return o; }; v = [mk(`brightness(${q / 10})`), mk('brightness(0.08)')];
+      for (let e = 0; e < 9; e++) { const o = mk('none'), x = o.getContext('2d', { willReadFrequently: true }), a = e * 2.4, m = 26 + 9 * e; x.filter = 'none'; x.globalCompositeOperation = 'source-in'; x.fillStyle = `rgb(${128 + Math.cos(a) * m * 0.9 | 0},${128 + Math.sin(a) * m * 0.9 | 0},0)`; x.fillRect(0, 0, w, h); v.push(o); } cache.set(key, v); return v;
     };
     const leaf = (set, k, x, y, len, ang, shade = 1, sx = 1) => {
       const s = SPR[set][k % SPR[set].length], rot = (s[4] * Math.PI) / 180, z = len / (s[4] ? s[2] : s[3]), w = s[2] * z, h = s[3] * z, dx = s[4] === 90 ? -w : s[4] === -90 ? 0 : -w / 2, dy = s[4] ? -h / 2 : -h, [im, dk] = sprite(set, k, len, shade);

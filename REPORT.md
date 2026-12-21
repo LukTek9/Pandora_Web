@@ -78,6 +78,12 @@ Ryzen 7 7800X3D, Radeon RX 9070 XT, Chrome sans fenêtre, 2560 × 1440, sans syn
 
 Pour relancer ces outils : `npm install`, `node serve.mjs 3123`, puis `node tools/bench.mjs` ou `node tools/marche.mjs`.
 
+## Navigateurs
+
+- Chrome : fonctionne, essayé par l'utilisateur.
+- Firefox 162 : écran noir corrigé, à confirmer. Son validateur WGSL refuse les pointeurs `storage` en argument de fonction ; `src/wgsl.js` les remplace par les variables globales avant compilation, dans tous les navigateurs. Pas vu dans un vrai Firefox : lancé ici sans fenêtre visible, il ne donne aucun adaptateur WebGPU. D'autres refus peuvent apparaître.
+- Accélération graphique désactivée, nuanceur refusé, périphérique perdu ou chargement immobile depuis 30 s : un panneau l'indique, avec copie des erreurs et rechargement (`src/diag.js`). Tous vérifiés dans Chrome, sauf la perte du périphérique.
+
 ## Défauts restants
 
 - Le réalisme n'atteint pas celui d'une photo : les couronnes d'arbres se répètent, la roche des hautes terres est uniforme, la plage est assez nue.
