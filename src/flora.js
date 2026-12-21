@@ -37,7 +37,7 @@ export function makeFlora(renderer, world, isles, hAt, wAt) {
     const d0 = tree ? [46, 30, 26, 30, 22, 30][sp] : 18, d1 = tree ? [170, 110, 90, 100, 70, 100][sp] : 90; if (tree) imp.push({ m: m0, r: rad, H });
     kd.set([l0, l1, tree ? impList : -1, s0, d0, d1, tree ? 5200 : d1, H, rad, s1, k, 0], k * 12);
   }
-  for (let v = 0; v < 5; v++) { const k = 16 + v, m0 = buildRock(v, 10), m1 = buildRock(v, 3), l0 = addList(m0, 300, 'rk'), l1 = addList(m1, 2500, 'rk'), s0 = addList(m1, 300, 'rk', 0), s1 = addList(m1, 1200, 'rk', 1); kd.set([l0, l1, -1, s0, 14, 330, 330, 1, 1.4, s1, k, 0], k * 12); }
+  for (let v = 0; v < 5; v++) { const k = 16 + v, m0 = buildRock(v, 13), m1 = buildRock(v, 5), l0 = addList(m0, 300, 'rk'), l1 = addList(m1, 2500, 'rk'), s0 = addList(m1, 300, 'rk', 0), s1 = addList(m1, 1200, 'rk', 1); kd.set([l0, l1, -1, s0, 14, 330, 330, 1, 1.4, s1, k, 0], k * 12); }
 
   // ---------------------------------------------------------------- objets fixes : arbres, rochers, bulbes, éventails
   const push = (x, y, z, s, a, sp, t, v) => stat.push(x, y, z, s, a, sp, t, v), tr = world.trees, rk = world.rocks;
@@ -133,7 +133,7 @@ export function makeFlora(renderer, world, isles, hAt, wAt) {
     let p = a.xyz; let dx = dpdx(p); let dy = dpdy(p); let g = ign(fc.xy, (*e)[36].z); if (select(g >= a.w, g < -a.w, a.w < 0.0)) { discard; } var N = normalize(n.xyz); let cam = (*e)[24].xyz; let dist = distance(cam, p); let V = (cam - p) / dist; let so = textureSampleLevel(tSoil, tFar_s, muv(p.xz), 0.0); let bi = textureSampleLevel(tBioB, tFar_s, muv(p.xz), 0.0);
     let dk = bi.z + bi.y > 0.5; let near = smoothstep(45.0, 170.0, dist); var M = matAt(tGA, tGB, tGA_s, select(7, 8, dk), 3.4, p, N, dx, dy, near); let mo = smoothstep(0.55, 0.85, so.x * 0.8 + N.y * 0.35 + (fb(p.xz * 1.1, 3) - 0.5) * 0.7) * (1.0 - bi.y);
     if (mo > 0.02) { let m = matAt(tGA, tGB, tGA_s, 9, 2.6, p, N, dx, dy, near); M = Mat(mix(M.a, m.a, mo), M.h, mix(M.n, m.n, mo), mix(M.r, m.r, mo), mix(M.o, m.o, mo)); }
-    var alb = M.a * (0.75 + 0.5 * n.w); let wt = smoothstep(0.35, 0.0, p.y - hAt(tW, p.xz)); alb *= mix(1.0, 0.45, wt); let rough = mix(M.r, 0.2, wt * 0.8); N = normalize(N + M.n * 1.1); let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, normalize(n.xyz), fc.xy); return shade(e, alb, N, V, rough, 0.04, x.x * M.o * mix(1.0, 0.62, canoAt(tFar, tFar_s, p)), 0.0, sh, vec3f(0.0)); }`);
+    var alb = M.a * (0.75 + 0.5 * n.w) * mix(vec3f(1.0), vec3f(1.9, 1.75, 1.5), bi.y); let wt = smoothstep(0.35, 0.0, p.y - hAt(tW, p.xz)); alb *= mix(1.0, 0.45, wt); let rough = mix(M.r, 0.2, wt * 0.8); N = normalize(N + M.n * 1.1); let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, normalize(n.xyz), fc.xy); return shade(e, alb, N, V, rough, 0.04, x.x * M.o * mix(1.0, 0.62, canoAt(tFar, tFar_s, p)), 0.0, sh, vec3f(0.0)); }`);
   const mkR = () => { const m = new THREE.NodeMaterial(), P = varyingProperty('vec4', 'fP'), N = varyingProperty('vec4', 'fN'), X = varyingProperty('vec4', 'fX'); m.vertexNode = Fn(() => { const M = vtx({ ...geoArgs, ii: instanceIndex, inst: rInst }).toVar(); P.assign(M.element(0)); N.assign(M.element(1)); X.assign(M.element(3)); return G.vp({ p: M.element(0).xyz }); })(); m.fragmentNode = fsR({ a: P, n: N, x: X, fc: fragCoord }); return m; };
   const mkRS = (sh) => { const m = new THREE.NodeMaterial(); m.vertexNode = Fn(() => { const M = vtx({ ...geoArgs, ii: instanceIndex, inst: rInst }).toVar(); return G.svp[sh]({ p: M.element(0).xyz }); })(); m.fragmentNode = vec4(1); return m; };
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Fn, instanceIndex, storageTexture, uniform, texture, texture3D } from 'three/tsl';
 import { G, T, wf, lib } from './gpu.js';
-import { E, I, setE } from './common.js';
+import { E, I, setE, eAttr } from './common.js';
 
 const PW = 4096, PH = 1024, SLICES = 64;
 const RAY = [5.0e-6, 12.2e-6, 27e-6], MIE = 9e-6, HR = 8500, HM = 1700, RP = 5.2e6, RA = 5.27e6;
@@ -99,7 +99,7 @@ export function makeSky(renderer) {
       for (var j = 0; j < n; j++) {
         let p = d * t; let h = (p.y - 1300.0) / 1400.0; let dn = cloudD(n3, n3_s, p, h, cov, ct);
         if (dn > 0.002) { var od = 0.0; for (var q = 1; q < 6; q++) { let s = p + L * (45.0 * f32(q * q) * 0.55); od += cloudD(n3, n3_s, s, (s.y - 1300.0) / 1400.0, cov, ct) * 45.0 * f32(q) * 0.75; }
-          let li = max(exp(-od * 0.055), exp(-od * 0.012) * 0.28); let a = 1.0 - exp(-dn * st * 0.05); let c = keyC * li * hg * 3.6 + aC * (0.35 + 0.65 * sat(h)) * 0.32; C += T1 * a * c; T1 *= 1.0 - a; if (T1 < 0.01) { break; } }
+          let li = max(exp(-od * 0.055), exp(-od * 0.012) * 0.28); let a = 1.0 - exp(-dn * st * 0.05); let c = keyC * li * hg * 3.6 + aC * (0.45 + 0.55 * sat(h)) * 0.50; C += T1 * a * c; T1 *= 1.0 - a; if (T1 < 0.01) { break; } }
         t += st;
       }
       let ap = exp(-t0 * 0.00006); C *= ap; T1 = mix(1.0, T1, ap); C = mix(C, C + col * (1.0 - T1) * (1.0 - ap), 1.0);
@@ -127,7 +127,7 @@ export function makeSky(renderer) {
     const l = 0.21 * (kc[0] * (0.25 + ky) + up[0] * 3) + 0.72 * (kc[1] * (0.25 + ky) + up[1] * 3) + 0.07 * (kc[2] * (0.25 + ky) + up[2] * 3);
     state.exposure = 1.05 * Math.pow(Math.max(l, 0.0009), -0.8) * 2.45; state.night = night; state.key = key.clone();
     // panorama : une tranche par image, puis échange avec fondu
-    ct = time; u.value = slice; if (slice === 0) { uCT.value = ct; uSeq.value = (uSeq.value + 1) % 64; pn.value = pano[b]; }
+    eAttr.needsUpdate = true; ct = time; u.value = slice; if (slice === 0) { uCT.value = ct; uSeq.value = (uSeq.value + 1) % 64; pn.value = pano[b]; }
     renderer.compute(passes[write]);
     G.uPanoK.value = Math.min(1, (slice + 1) / SLICES); G.tPanoA.value = pano[a]; G.tPanoB.value = pano[b];
     if (++slice === SLICES) { slice = 0; const old = a; a = b; b = write; write = old; }

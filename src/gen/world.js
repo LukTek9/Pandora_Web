@@ -116,7 +116,7 @@ export function generate(seed = 7, progress = () => {}) {
   mark('hydro'); progress(0.7, 'Rivières, chutes et berges');
   const riv = rivers(hyd, lakes, hardness, nz, seed, mouths);
   H = upsample2(H, M);
-  const water = carve(H, riv, lakes, nz2);
+  const water = carve(H, riv, lakes, nz2); fracture(H, water.W, nz2);
   mark('rivieres'); progress(0.82, 'Humidité et biomes');
 
   // --- 6. Climat, sols, biomes, forêts
@@ -128,6 +128,18 @@ export function generate(seed = 7, progress = () => {}) {
   world.pois = pickPois(world);
   mark('arbres'); progress(0.96, 'Transfert');
   return world;
+}
+
+// Roche : gradins de strates et fissures, là où la pente est forte et loin de l'eau.
+function fracture(H, W, nz) {
+  const src = H.slice();
+  for (let y = 3; y < F - 3; y++) for (let x = 3; x < F - 3; x++) {
+    const k = y * F + x, a = src[k]; if (a - W[k] < 0.8 || a < 1) continue;
+    const s = Math.hypot(src[k + 3] - src[k - 3], src[k + 3 * F] - src[k - 3 * F]) / 6; if (s < 0.5) continue;
+    const m = smooth(0.5, 1.0, s) * smooth(0.8, 3.5, a - W[k]), b = nz.fbm(x / 47, y / 47, 3), T = 5.2, t = a / T + b * 1.7, f = t - Math.floor(t), t2 = a / 1.7 + b * 3 + 0.4 * nz.noise(x / 9, y / 9), f2 = t2 - Math.floor(t2);
+    const n1 = Math.abs(nz.noise(x / 8.5 + 40, y / 8.5)), n2 = Math.abs(nz.noise(x / 3.7, y / 3.7 + 90)), join = 1 - smooth(0, 0.16, n1), j2 = 1 - smooth(0, 0.2, n2);
+    H[k] = a + m * ((smooth(0.18, 0.62, f) - f) * T * 0.55 + (smooth(0.2, 0.7, f2) - f2) * 0.75 - join * 1.25 - j2 * 0.35);
+  }
 }
 
 function digBasins(h, seed, R, nz) { // surcreusement sur des replats bien alimentés
@@ -296,7 +308,7 @@ function plantTrees(w, nz) {
     const sl = Math.hypot(hAt(x + 1.5, z) - hAt(x - 1.5, z), hAt(x, z + 1.5) - hAt(x, z - 1.5)) / 3, gap = smooth(0.3, 0.55, 0.5 + 0.5 * nz.fbm(x / 60, z / 60, 3));
     const put = (s, sp) => out.push(x, y - 0.15 - Math.min(sl, 1) * 0.4, z, s, r5 * 6.283, sp, (r5 * 7.13) % 1, (r5 * 3.71) % 1 < 0.5 ? 0 : 1);
     if (dep > -0.15) { if (we > 0.35 && dep < 0.9 && r3 < we * 0.2 * gap) put(0.65 + 0.7 * r4, 2); continue; } // eau : palétuviers seulement
-    if (sl > 0.95) { if (r3 < 0.05 && sl < 2.2) rocks.push(x, y, z, 0.8 + 3.4 * r4 * r4, r5 * 6.283, (r5 * 5) | 0, r4, 0); continue; }
+    if (sl > 0.95) { if (r3 < 0.012 && sl < 1.6) rocks.push(x, y, z, 0.8 + 3.4 * r4 * r4, r5 * 6.283, (r5 * 5) | 0, r4, 0); continue; }
     const pG = fo * 0.17 * (0.55 + 0.6 * gap) * (1 - 0.6 * il) + ri * 0.05;
     const P = [pG, me * 0.032 * gap * gap + fo * 0.045 + hi * 0.004, we * 0.16 * gap, ri * 0.17 + fo * 0.07 + we * 0.03, hi * 0.05 * smooth(0.8, 0.3, sl) * gap + me * 0.004, co * 0.055 * smooth(1.2, 2.4, y) * gap];
     let sp = -1, t = r3; for (let i = 0; i < 6; i++) { t -= P[i]; if (t < 0) { sp = i; break; } }

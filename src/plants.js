@@ -34,14 +34,14 @@ function limb(m, pts, seg, layer, H, { b = 0.35, bump, v = 0.35, rep = 1, ao } =
 }
 // Courbe de o vers e, avec flèche s vers le haut et bruit
 function curve(o, e, r0, r1, n, sag, R0, wob = 0.06) {
-  const R = rng((R0() * 1e9) | 0);
-  const L = o.distanceTo(e), out = []; for (let i = 0; i <= n; i++) { const t = i / n, p = o.clone().lerp(e, t).addScaledVector(UP, sag * L * 4 * t * (1 - t) * 0.5), w = wob * L * Math.sin(Math.PI * t); out.push([p.x + (R() - 0.5) * w, p.y + (R() - 0.5) * w, p.z + (R() - 0.5) * w, lerp(r0, r1, Math.pow(t, 0.8))]); } return out;
+  const R = rng((R0() * 1e9) | 0), a1 = R() * 6.3, a2 = R() * 6.3, a3 = R() * 6.3, fq = 2.5 + R() * 3;
+  const L = o.distanceTo(e), out = []; for (let i = 0; i <= n; i++) { const t = i / n, p = o.clone().lerp(e, t).addScaledVector(UP, sag * L * 4 * t * (1 - t) * 0.5), w = wob * L * Math.sin(Math.PI * t); out.push([p.x + Math.sin(t * fq * 1.7 + a1) * w * 0.6, p.y + Math.sin(t * fq + a2) * w * 0.3, p.z + Math.sin(t * fq * 1.4 + a3) * w * 0.6, lerp(r0, r1, Math.pow(t, 0.8))]); } return out;
 }
 const at = (p) => V(p[0], p[1], p[2]), rdir = (R, up = 0) => { const a = R() * 6.283, y = up + (R() - 0.5) * 0.9; return V(Math.cos(a), y, Math.sin(a)).normalize(); };
 
 // Bouquet de cartes autour d'un bout de branche
 function tuft(m, R, p, dir, k, L, W, layer, center, crad, lod, H, o = {}) {
-  const keep = lod ? 0.36 : 1, big = lod ? 1.62 : 1;
+  const keep = lod ? 0.42 : 1, big = lod ? 1.5 : 1; k = Math.round(k * 1.75);
   for (let i = 0; i < k; i++) { const d = dir.clone().multiplyScalar(0.55).add(rdir(R, o.up ?? 0.15)).normalize(), n = V(R() - 0.5, 0.6 + R(), R() - 0.5), s = 0.75 + 0.5 * R(), f = R(), ph = R() * 6; if (f > keep) continue;
     card(m, p.clone().addScaledVector(d, -0.25 * L), d, n, L * s * big, W * s * big, layer, { seg: lod ? 1 : 2, droop: o.droop ?? 0.2, bend: 0.35 * Math.pow(p.y / H, 1.3) + 0.05, flut: 0.07, center, crad, phase: ph, flat: !!lod }); }
 }
@@ -62,7 +62,7 @@ function giant(m, R, v, lod) { // fût à contreforts, étages de plateaux feuil
   }
 }
 function parasol(m, R, v, lod) { // disque mince porté par des rayons
-  const H = 17, h0 = v ? 8.5 : 10.5, lean = V((R() - 0.5) * 3.2, h0, (R() - 0.5) * 3.2), tr = curve(V(0, -0.6, 0), lean, 0.52, 0.27, lod ? 4 : 9, 0, R, 0.10), rays = v ? 6 : 8, rad = v ? 6.2 : 7.4;
+  const H = 17, h0 = v ? 8.5 : 10.5, lean = V((R() - 0.5) * 3.2, h0, (R() - 0.5) * 3.2), tr = curve(V(0, -0.6, 0), lean, 0.52, 0.27, lod ? 6 : 14, 0, R, 0.10), rays = v ? 6 : 8, rad = v ? 6.2 : 7.4;
   limb(m, tr, lod ? 6 : 14, 1, H, { v: 0.3, rep: 2, bump: (g, t) => 1 + 0.5 * Math.pow(Math.max(0, Math.cos(g * 2)), 3) * Math.exp(-t * 9) + 0.13 * Math.sin(g * 2 + t * 9) }); const top = at(tr.at(-1)), cen = V(top.x, H - 5.5, top.z);
   for (let b = 0; b < rays; b++) { const a = (b / rays) * 6.283 + R() * 0.4, e = V(top.x + Math.cos(a) * rad * 0.72, H - 2.1 + R() * 0.7, top.z + Math.sin(a) * rad * 0.72), c = curve(top, e, 0.2, 0.07, lod ? 2 : 6, -0.16, R, 0.05); limb(m, c, lod ? 4 : 7, 1, H, { v: 0.5 });
     for (let k = 0; k < 7; k++) { const t = 0.35 + R() * 0.75, aa = a + (R() - 0.5) * 1.1, p = V(top.x + Math.cos(aa) * rad * t, H - 1.7 - 1.4 * t * t + R() * 0.5, top.z + Math.sin(aa) * rad * t); const tw = curve(at(c[Math.min(c.length - 1, 4)]), p, 0.06, 0.02, 3, 0.05, R); if (!lod && k < 4) limb(m, tw, 4, 1, H, { v: 0.6 }); tuft(m, R, p, V(Math.cos(aa), 0.05, Math.sin(aa)), 6, 1.7, 1.35, 6, cen, 7, lod, H, { up: 0.05, droop: 0.12 }); } }
@@ -118,8 +118,8 @@ export const buildPlant = (sp, v, lod) => build((m) => TREE[sp](m, rng(100 + sp 
 
 // ---------------------------------------------------------------- rochers : sphère déformée, clivée par des plans
 export function buildRock(seed, detail) {
-  const R = rng(500 + seed), nz = makeNoise(77 + seed), g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, m = new Mesher(), map = new Map(), planes = []; for (let i = 0; i < 9; i++) { const d = rdir(R, 0.1); planes.push([d, 0.55 + R() * 0.38]); } const sc = V(1.0 + R() * 0.35, 0.62 + R() * 0.3, 0.85 + R() * 0.3);
-  for (let i = 0; i < P.count; i++) { const p = V().fromBufferAttribute(P, i), k = p.toArray().map((x) => x.toFixed(4)).join(); let id = map.get(k); if (id === undefined) { const d = p.clone().normalize(); let r = 1; for (const [n, o] of planes) { const c = d.dot(n); if (c > 0.05) r = Math.min(r, o / c + 0.02 * nz.fbm(d.x * 4 + o * 9, d.z * 4 + d.y * 3, 3)); } r += 0.07 * nz.fbm(d.x * 2.2 + d.y * 1.7, d.z * 2.2 - d.y, 4) + 0.02 * nz.fbm(d.x * 9 + d.y * 7, d.z * 9 - d.y * 5, 3); const q = d.multiplyScalar(r).multiply(sc); id = m.v(arr(q), [0, 1, 0], [0, 0], [0, 0, 0, clamp(0.45 + 0.6 * smooth(-0.35, 0.35, q.y))]); map.set(k, id); } m.i.push(id); }
+  const R = rng(500 + seed), nz = makeNoise(77 + seed), g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, m = new Mesher(), map = new Map(), planes = []; for (let i = 0; i < 15; i++) { const d = rdir(R, 0.1); planes.push([d, 0.50 + R() * 0.40]); } const sc = V(1.0 + R() * 0.35, 0.62 + R() * 0.3, 0.85 + R() * 0.3);
+  for (let i = 0; i < P.count; i++) { const p = V().fromBufferAttribute(P, i), k = p.toArray().map((x) => x.toFixed(4)).join(); let id = map.get(k); if (id === undefined) { const d = p.clone().normalize(); let r = 1; for (const [n, o] of planes) { const c = d.dot(n); if (c > 0.05) r = Math.min(r, o / c + 0.035 * nz.fbm(d.x * 4 + o * 9, d.z * 4 + d.y * 3, 3)); } r += 0.07 * nz.fbm(d.x * 2.2 + d.y * 1.7, d.z * 2.2 - d.y, 4) + 0.02 * nz.fbm(d.x * 9 + d.y * 7, d.z * 9 - d.y * 5, 3); const q = d.multiplyScalar(r).multiply(sc); id = m.v(arr(q), [0, 1, 0], [0, 0], [0, 0, 0, clamp(0.45 + 0.6 * smooth(-0.35, 0.35, q.y))]); map.set(k, id); } m.i.push(id); }
   return m.smoothNormals();
 }
 export { HT };

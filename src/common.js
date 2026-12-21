@@ -77,6 +77,6 @@ fn touchWave(e: Env, p: vec2<f32>, lag: f32) -> f32 {
 }
 fn wind(e: Env, p: vec2<f32>, ph: f32) -> vec3<f32> { // déplacement (x, z) et rafale
   let w = (*e)[33]; let t = (*e)[24].w; let g = fb(p * 0.02 - w.xy * t * 0.22, 2); let k = w.z * (0.35 + 1.3 * g);
-  return vec3f(w.xy * k * (0.6 + 0.4 * sin(t * 1.7 + ph)) + vec2f(-w.y, w.x) * k * 0.3 * sin(t * 2.3 + ph * 1.7), k);
+  return vec3f(w.xy * k * (0.36 + 0.5 * sin(t * 1.7 + ph)) + vec2f(-w.y, w.x) * k * 0.3 * sin(t * 2.3 + ph * 1.7), k);
 }
 `);
