@@ -1,4 +1,4 @@
-"""Maillage du bois d'un arbre à partir de son squelette (même calcul que src/trees.js)."""
+"""Maillage du bois (colonne « feuille » : 0 tronc, 0,1 branches et racines, dont l'écorce suit l'axe) d'un arbre à partir de son squelette (même calcul que src/trees.js)."""
 import numpy as np
 
 SEG = [lambda r: 20 if r > 0.4 else 14 if r > 0.15 else 9 if r > 0.05 else 5 if r > 0.02 else 4, lambda r: 12 if r > 0.4 else 8 if r > 0.15 else 5 if r > 0.05 else 3, lambda r: 7 if r > 0.4 else 5 if r > 0.15 else 3]
@@ -28,7 +28,7 @@ def wood(ch, cn, ring, hs, layer, lod):
                 f = ring[::(1, 1, 2)[lod]][k][::(1, 2, 4)[lod]]; f = np.concatenate([f, f[:1]]); q = np.cos(f[:, :1]) * N + np.sin(f[:, :1]) * B; rr = f[:, 1]
             elif base:
                 rr = r[k] * (1 + 0.05 * np.sin(ang * 3 + P[k][1] * 0.5) + 0.035 * np.sin(ang * 7 - P[k][1] * 0.9))
-            rows.append(np.c_[P[k] + q * rr[:, None], q, ang / (2 * np.pi) * (rep if not base else max(1, round(2 * np.pi * np.interp(hs[-1], P[:, 1], r) * 0.4 * 2) / 2)), np.full(seg + 1, L * vs), np.full(seg + 1, layer), np.zeros(seg + 1), np.full(seg + 1, c[k, 5]), np.full(seg + 1, c[k, 4])])
+            rows.append(np.c_[P[k] + q * rr[:, None], q, ang / (2 * np.pi) * (rep if not base else max(1, round(2 * np.pi * np.interp(hs[-1], P[:, 1], r) * 0.4 * 2) / 2)), np.full(seg + 1, L * vs), np.full(seg + 1, layer), np.full(seg + 1, 0.1 if ci else 0.0), np.full(seg + 1, c[k, 5]), np.full(seg + 1, c[k, 4])])
         A = np.concatenate(rows); a = (np.arange(n - 1)[:, None] * (seg + 1) + np.arange(seg)).ravel(); F = np.stack([a, a + 1, a + seg + 1, a + 1, a + seg + 2, a + seg + 1], 1)
         if base: F = F[:, [0, 2, 1, 3, 5, 4]] 
         G = A[:, :3].reshape(n, seg + 1, 3)

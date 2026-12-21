@@ -140,12 +140,14 @@ def ell(R, n, c, r, shell=0.35):
     q = R.normal(size=(n * 2, 3)); q = unit(q) * (shell + (1 - shell) * R.random((n * 2, 1)) ** 0.6); return (np.array(c) + q * np.array(r))[:n]
 
 
-def crown(R, n, c, r, wl, cut):
+def crown(R, n, c, r, wl, cut, dif=0.0):
     # houppier : vingt à trente touffes inégales, portées par autant de branches ; les vides entre elles laissent voir le ciel et le bois
     r = np.array(r); k = int(R.integers(20, 30)); a0 = R.random() * 6.283; o = []; E = R.uniform(0.12, 0.29, k); m = E ** 2 / (E ** 2).sum()
     for i in range(k):
         t = (i + R.random()) / k; h = -0.80 + 1.70 * t; w = max(0.2, 1 - max(0, h) ** 2 * 0.85 - max(0, -h) ** 2 * 0.35) ** 0.5; a = a0 + i * 2.4 + R.uniform(-0.6, 0.6); q = w * R.uniform(0.40, 1.0) if i < k - 1 else 0.1; e = E[i]
         o.append(ell(R, int(n * 1.7 * m[i]), np.array([math.cos(a) * q, h, math.sin(a) * q]) * r, np.array([e * R.uniform(0.8, 1.3), e * R.uniform(0.55, 0.85), e * R.uniform(0.8, 1.3)]) * r * np.array([1, r[0] / r[1], 1]), 0.3))
+    if dif:  # part de feuillage diffus, au contour irrégulier : sans elle le houppier se lit comme des boules empilées
+        q = ell(R, int(n * 1.7), (0, 0, 0), (1, 1, 1), 0.2); W = unit(R.normal(size=(6, 3))) * 3.1; q = q * (0.80 + 0.42 * np.sin(unit(q) @ W.T + R.random(6) * 6.283).sum(1, keepdims=True) / 6 ** 0.5) * r; o = np.concatenate(o); o = [o[R.random(len(o)) > dif], q[R.random(len(q)) < dif]]
     p = np.concatenate(o); p[:, 1] -= 0.10 * np.hypot(p[:, 0], p[:, 2]) ** 1.3; K, F = unit(R.normal(size=(7, 3))) * 6.283, R.random(7) * 6.283
     f = np.sin((p / wl * 1.6) @ K.T + F).sum(1) / 7 ** 0.5; p = p[f > cut - 0.35]; R.shuffle(p); return (np.array(c) + p)[:n]
 
@@ -167,18 +169,18 @@ def tree(sp, v):
         pts = np.concatenate([crown(R, 6200, (c[0], th + 6.0, c[2]), (u(7.0, 9.0), u(6.0, 8.0), u(7.0, 9.0)), 4.6, 0.10), *[ell(R, 90, (c[0] + math.cos(a) * u(2.5, 5), th - u(0, 5), c[2] + math.sin(a) * u(2.5, 5)), (1.6, 0.8, 1.6)) for a in R.random(3) * 6.283]]); D = 0.44; r_tr = u(0.75, 0.95)
     elif sp == 1:
         th = u(4.0, 6.5); lx, lz = u(-1.6, 1.6), u(-1.6, 1.6); wob = lambda y: A(lx * (max(y, 0) / 7) ** 1.5 + 0.18 * math.sin(y * 0.7 + ph[0]), y, lz * (max(y, 0) / 7) ** 1.5 + 0.18 * math.cos(y * 0.6 + ph[1])); stem(wob, -0.8, th + u(0, 3.5), 0.35); c = wob(th)
-        pts = crown(R, 6600, (c[0] + u(-1.2, 1.2), u(9.6, 11.0), c[2] + u(-1.2, 1.2)), (u(4.8, 6.4), u(3.6, 5.2), u(4.8, 6.4)), 3.3, 0.12); r_tr = u(0.27, 0.38)
+        pts = crown(R, 6600, (c[0] + u(-1.2, 1.2), u(9.6, 11.0), c[2] + u(-1.2, 1.2)), (u(4.8, 6.4), u(3.6, 5.2), u(4.8, 6.4)), 3.3, 0.60, 0.45); r_tr = u(0.27, 0.38)
     elif sp in (2, 3):
         th = u(4.5, 6.5) if sp == 2 else u(2.6, 4.6); lx, lz = u(-1.2, 1.2), u(-1.2, 1.2); wob = lambda y: A(lx * (y / 6) + 0.15 * math.sin(y * 0.9 + ph[0]), y, lz * (y / 6) + 0.15 * math.cos(y * 0.8 + ph[1])); stem(wob, 2.2 if sp == 2 else -0.7, th + (1.5 if sp == 2 else u(2.0, 5.0)), 0.3); c = wob(th)
-        pts = crown(R, 4400, (c[0] + u(-0.6, 0.6), u(8.2, 9.0) if sp == 2 else u(7.0, 8.2), c[2] + u(-0.6, 0.6)), (u(3.0, 4.2), u(2.2, 3.0) if sp == 2 else u(3.6, 5.0), u(3.0, 4.2)), 2.1, 0.10); D = 0.27; r_tr = u(0.22, 0.30) if sp == 2 else u(0.17, 0.25)
+        pts = crown(R, 4400, (c[0] + u(-0.6, 0.6), u(8.2, 9.0) if sp == 2 else u(7.0, 8.2), c[2] + u(-0.6, 0.6)), (u(3.0, 4.2), u(2.2, 3.0) if sp == 2 else u(3.6, 5.0), u(3.0, 4.2)), 2.1, 0.80, 0.60); D = 0.27; r_tr = u(0.22, 0.30) if sp == 2 else u(0.17, 0.25)
     elif sp == 4:
         th = u(1.8, 3.0); w = u(0.5, 1.1); wob = lambda y: A(w * 0.35 * y + 0.22 * math.sin(y * 1.7 + ph[0]), y, 0.25 * math.sin(y * 1.4 + ph[1])); stem(wob, -0.6, th, 0.2); c = wob(th)
-        pts = crown(R, 3400, (c[0] + 0.8, th + u(1.6, 2.2), c[2]), (u(2.6, 3.5), u(1.3, 2.0), u(2.2, 3.0)), 1.5, 0.12); D = 0.17; r_tr = u(0.16, 0.24)
+        pts = crown(R, 3400, (c[0] + 0.8, th + u(1.6, 2.2), c[2]), (u(2.6, 3.5), u(1.3, 2.0), u(2.2, 3.0)), 1.5, 0.80, 0.60); D = 0.17; r_tr = u(0.16, 0.24)
     else:
-        h = u(2.6, 5.5); wob = lambda y: A(0.10 * y * math.sin(ph[0]) + 0.06 * math.sin(y * 1.9 + ph[1]), y, 0.10 * y * math.cos(ph[0]) + 0.06 * math.cos(y * 1.6 + ph[2])); stem(wob, -0.3, h * 0.8, 0.2); c = wob(h * 0.6); P = [ell(R, 60, tuple(wob(h * 0.93)), (h * 0.07, h * 0.09, h * 0.07), 0)]
-        for b in range(R.integers(9, 17)):  # jeune plant : bras montants puis arqués, de longueurs très inégales, feuillés sur leur moitié extérieure
-            y = u(0.22, 0.95) ** 0.8 * h; a = b * 2.4 + u(-1.0, 1.0); rr = h * u(0.10, 0.42) * (1.2 - 0.8 * y / h); up = u(0.25, 1.1); q = wob(min(y, h * 0.8)); g = np.linspace(0.45, 1, 7)[:, None]
-            arm = np.c_[q[0] + math.cos(a) * rr * g, y + rr * (up * g - 0.45 * g ** 2.4), q[2] + math.sin(a) * rr * g]; P.append(np.repeat(arm, 6, 0) + R.normal(size=(42, 3)) * rr * np.array([0.16, 0.13, 0.16]))
+        h = u(1.7, 5.2); wob = lambda y: A(0.16 * y * math.sin(ph[0]) + 0.06 * math.sin(y * 1.9 + ph[1]), y, 0.10 * y * math.cos(ph[0]) + 0.06 * math.cos(y * 1.6 + ph[2])); stem(wob, -0.3, h * 0.8, 0.2); c = wob(h * 0.6); P = [ell(R, 14, tuple(wob(h * 0.93)), (h * 0.09, h * 0.08, h * 0.09), 0)]
+        for b in range(R.integers(8, 14)):  # jeune plant à l'ombre : clairsemé, bras longs presque horizontaux, chacun feuillé dans un plan
+            y = u(0.18, 0.95) * h; a = b * 2.4 + u(-1.0, 1.0); rr = h * u(0.14, 0.50) * (1.15 - 0.75 * y / h); up = u(0.25, 0.8); q = wob(min(y, h * 0.8)); g = np.linspace(0.35, 1, 7)[:, None]
+            arm = np.c_[q[0] + math.cos(a) * rr * g, y + rr * (up * g - 0.45 * g ** 2.4), q[2] + math.sin(a) * rr * g]; P.append(np.repeat(arm, 2, 0) + R.normal(size=(14, 3)) * rr * np.array([0.20, 0.05, 0.20]))
         pts = np.concatenate(P); D = 0.17; r_tr = u(0.030, 0.050)
     nb0 = len(base); base2 = base
     P, par = colonize(R, base2, pts, D, D * 12, D * 1.25, trop=A(0, 0.16, 0) if sp != 4 else A(0.18, 0.06, 0))
@@ -197,7 +199,7 @@ def tree(sp, v):
             dist[k] = dist[par[k]] + (0 if k < nb0 else np.linalg.norm(P[k] - P[par[k]])); limb[k] = limb[par[k]] if (k < nb0 or par[k] >= nb0) else (len(set(limb)) * 0.618) % 1
     flex = 0.35 * (hgt / S['H']) ** 1.6 + 0.035 * dist
     # occlusion : densité de feuillage en voxels, rayons vers le ciel
-    tw = [k for k in range(nb0, n) if tips[k] or (r[k] < S['r0'] * 2.6 and R.random() < {0: 0.55, 1: 0.60, 2: 0.75, 3: 0.75, 4: 0.8, 6: 0.8}[sp])]; tw = np.array(tw); vx = {0: 0.9, 1: 0.7, 2: 0.55, 3: 0.55, 4: 0.4, 6: 0.35}[sp]; lo = P.min(0) - 3; hi = P.max(0) + 3; sh = np.ceil((hi - lo) / vx).astype(int) + 1; V = np.zeros(sh); np.add.at(V, tuple(((P[tw] - lo) / vx).astype(int).T), 1.0)
+    tw = [k for k in range(nb0, n) if tips[k] or (r[k] < S['r0'] * 2.6 and R.random() < {0: 0.55, 1: 0.50, 2: 0.75, 3: 0.55, 4: 0.6, 6: 0.55}[sp])]; tw = np.array(tw); vx = {0: 0.9, 1: 0.7, 2: 0.55, 3: 0.55, 4: 0.4, 6: 0.35}[sp]; lo = P.min(0) - 3; hi = P.max(0) + 3; sh = np.ceil((hi - lo) / vx).astype(int) + 1; V = np.zeros(sh); np.add.at(V, tuple(((P[tw] - lo) / vx).astype(int).T), 1.0)
     dirs = unit(np.array([rot(rot(A(0, 1, 0), A(1, 0, 0), th), UP, ph_) for th, m in ((0.25, 4), (0.8, 7), (1.3, 9)) for ph_ in np.arange(m) / m * 6.283 + th])); wd = np.array([max(0.15, d[1]) for d in dirs]); dens = {0: 0.30, 1: 0.26, 2: 0.26, 3: 0.26, 4: 0.28, 6: 0.22}[sp]
     def light(Q):
         T = np.ones((len(Q), len(dirs)))
@@ -208,12 +210,13 @@ def tree(sp, v):
         a = (T * wd).sum(1) / wd.sum(); b = unit((T[:, :, None] * wd[None, :, None] * dirs[None]).sum(1) + A(0, 1e-3, 0)); return a, b
     aoP, _ = light(P); aoP = np.clip(aoP, 0.05, 1)
     # rameaux : position, direction, face, échelle, modèle, occlusion, normale moyenne, souplesse, phase
-    TW = []; cen = P[tw].mean(0)
+    TW = []; cen = P[tw].mean(0); nu = {q for q in set(limb) if R.random() < {0: 0.10, 1: 0.14, 2: 0.08, 3: 0.14, 4: 0.12, 6: 0.16}[sp]}  # branches mortes
     aT, bT = light(P[tw])
     for a_, b_, k in zip(aT, bT, tw):
         g = unit(P[k] - P[par[k]]); m = 1 if tips[k] else 2 if R.random() < 0.3 else 1
         for q in range(m):
             sdv = rdir(R, 0.0, 1.0); d = unit(g * (1.0 if tips[k] else 0.35) + sdv * (0.35 if tips[k] else 0.95) + unit(P[k] - cen) * 0.30 + b_ * 0.45 + A(0, {0: 0.15, 1: -0.02, 2: 0.2, 3: 0.1, 4: 0.1, 6: 0.0}[sp], 0)); up = unit(b_ * 0.8 + UP * 0.9 + rdir(R) * 0.35)
+            if limb[k] and limb[k] in nu and R.random() < 0.9: continue
             if a_ < 0.10 and R.random() < 0.6: continue  # cœur sombre du houppier : peu de feuilles
             TW.append([*(P[k] - d * 0.05), *d, *up, u(0.75, 1.2) * (0.85 + 0.25 * a_) * {0: 1.35, 1: 1.25, 2: 1.0, 3: 1.0, 4: 0.8, 6: 0.55 if v in (3, 4) else 0.95}[sp], R.integers(4), max(0.05, a_), *b_, flex[k], limb[k]])
     TW = np.array(TW, np.float32)
@@ -250,10 +253,10 @@ def tree(sp, v):
             for q in range(nr):
                 a0, a1 = tip[q], tip[(q + 1) % nr] + (6.283185 if q == nr - 1 else 0); t = np.arange(cnt[q]) / cnt[q]; L0, L1 = np.interp([a0, a1], f3, l3); an[(i0[q] + np.arange(cnt[q])) % na] = np.interp(L0 + (L1 - L0) * t, l3, f3) * (1 - up) + (i0[q] + np.arange(cnt[q])) / na * 6.283185 * up
             ring[i] = np.c_[an, np.interp(an % 6.283185, fa, rr, period=6.283185)]
-        for q in range(nr):  # racines de surface, à demi enterrées, parfois fourchues
+        for q in range(nr):  # racines de surface, enterrées par endroits, noueuses, parfois fourchues ; le nuanceur les couche sur le relief
             for fk in range(1 + (R.random() < 0.6)):
-                Lr = dr * u(0.8, 2.0) * (0.5 + amp[q]); t = np.linspace(0, 1, 22); r0 = np.interp(0.1, trunk[:, 1], trunk[:, 3]) + reach * amp[q] * 0.45; a = ra[q] + (u(-0.7, 0.7) if fk else u(-0.15, 0.15)); s1, s2, p1, p2 = u(2.5, 5), u(6, 11), u(0, 6.28), u(0, 6.28); rd = r0 + Lr * t; th = a + (0.22 * np.sin(t * s1 + p1) + 0.07 * np.sin(t * s2 + p2)) * np.minimum(t * 4, 1)
-                th0 = min(0.22 * trunk[2, 3] + 0.03, 0.17) * u(0.7, 1.2); w = th0 * (1 - t) ** 0.7 + 0.008; yy = w * (0.35 + 0.35 * np.sin(t * s2 + p1)) - 0.10 * t ** 3 + 0.12 * np.exp(-t * 9) * (sp == 0)
+                Lr = dr * u(0.6, 1.5) * (0.5 + amp[q]); t = np.linspace(0, 1, 22); r0 = np.interp(0.1, trunk[:, 1], trunk[:, 3]) + reach * amp[q] * 0.45; a = ra[q] + (u(-0.7, 0.7) if fk else u(-0.15, 0.15)); s1, s2, p1, p2 = u(2.5, 5), u(6, 11), u(0, 6.28), u(0, 6.28); rd = r0 + Lr * t; th = a + (0.22 * np.sin(t * s1 + p1) + 0.07 * np.sin(t * s2 + p2)) * np.minimum(t * 4, 1)
+                th0 = min(0.22 * trunk[2, 3] + 0.03, 0.17) * u(0.7, 1.2); w = (th0 * (1 - t) ** 0.7 + 0.012) * (1 + 0.14 * np.sin(t * 1.7 * s2 + p2) + 0.09 * np.sin(t * 7.3 * s1 + p1)); yy = w * (0.05 + 0.55 * np.sin(t * s2 + p1)) - 0.16 * t ** 2 + 0.12 * np.exp(-t * 9) * (sp == 0)
                 CH.append(np.c_[trunk[2, 0] + np.cos(th) * rd, yy, trunk[2, 2] + np.sin(th) * rd, w, np.full(22, 0.5), np.zeros(22), np.zeros(22)].astype(np.float32))
     return dict(tw=TW, ch=CH, hs=hs.astype(np.float32), ring=ring, n=n)
 

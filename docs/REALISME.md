@@ -73,6 +73,7 @@ Nouvelle méthode, après le tour 3 : la flore et les roches sont fabriquées ho
 | 2 | 16 images | 16/16 | 95 à 99 % | houppiers en plateaux ; lumière fausse dans les feuilles ; contacts au sol ; textures étirées ; soleil laiteux et rosé |
 | 3 | 10 rendus, 9 photos | 19/19 | 94 à 99 % | feuillage en boules et en disques ; taches de soleil roses, ombres mauves ; écorce peinte sur un cône ; roche étirée en marches ; feuilles flottantes |
 | 4 | 12 rendus, 9 photos | 21/21 | 95 à 99 % | feuillage cloné ; écorce étirée, floue et partout la même ; soleil délavé au sol ; roches molles ; litière posée, non accumulée ; troncs sans racines |
+| 5 | 12 rendus, 9 photos | 21/21 | 93 à 99 % | racines « en corne » suspendues ; jeunes arbres en boules ou plateaux sur tige nue ; roche étirée sans fractures ; noirs délavés, peu d'ombre de contact ; litière semée |
 
 Le critique 4 conclut qu'aucun rendu ne trompe un œil averti en pleine taille ; trois (vues f, i et g) pourraient passer en vignette.
 
@@ -81,3 +82,5 @@ Le critique 4 conclut qu'aucun rendu ne trompe un œil averti en pleine taille ;
 **Corrigé après le critique 4** : six écorces relevées en plus, une par variante d'arbre (l'écorce étirée venait d'une planche de modèle, non raccordable) ; projection sur quatre plans ; contreforts arrondis et inégaux ; racines de surface. Îles refaites en blocs érodés continus, au lieu de prismes.
 
 **Lumière et bois (avant le critique 5)** : la météo peut maintenant voiler le soleil (`state.voile` dans `src/sky.js` ; sinon elle varie avec la graine et l'heure du jeu), car les photos de forêt ont presque toutes une lumière douce. Troncs assombris et creusés, houppiers plus ajourés, feuillage recalé vers le jaune. Comparaison : `renders/temoin/4_ecorces_voile_avant_apres.jpg`. Reste visible à l'œil : taches de soleil encore dures par temps clair, grands pans de falaise lisses au fond.
+
+Le critique 5 estime que deux vues (b et h) passent en vignette et une (d) en recadrage ; les textures sont jugées correctes, ce sont les formes qui trahissent.

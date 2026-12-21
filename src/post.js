@@ -41,7 +41,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
       let T1 = normalize(cross(cross(V, wpos(e, vec2f(px) + 0.5 + dir * 9.0, d) - P), V)); let pn = Nn - cross(V, T1) * dot(Nn, cross(V, T1)); let ln = max(length(pn), 1e-3); let ga = sign(dot(pn, T1)) * acos(clamp(dot(pn / ln, V), -1.0, 1.0));
       let h1a = ga + clamp(acos(clamp(hz.y, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let h0a = ga + clamp(-acos(clamp(hz.x, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let cg = cos(ga); let sg = sin(ga);
       occ += ln * 0.25 * ((-cos(2.0 * h1a - ga) + cg + 2.0 * h1a * sg) + (-cos(2.0 * h0a - ga) + cg + 2.0 * h0a * sg)); }
-    return vec4f(rt * clamp(occ / 3.0, 0.0, 1.0), z);
+    return vec4f(rt * pow(clamp(occ / 3.0, 0.0, 1.0), 1.45), z);
   }`)({ fc }));
 
   // Opaque + occlusion + ciel -> base sur laquelle l'eau est dessinée
@@ -86,7 +86,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
   const expoF = wf(/* wgsl */`fn expoCS(o: ptr<storage, array<vec4<f32>>, read_write>, tComp: texture_2d<f32>, e: ptr<storage, array<vec4<f32>>, read>, uReset: f32) -> void {
     let sz = vec2f(textureDimensions(tComp)); let bs = (*e)[36].w; let nt = (*e)[27].w; var s = 0.0; var w = 0.0; var rb = 0.0; var rg = 0.0; let j = vec2f(ign(vec2f(3.0), (*e)[36].z), ign(vec2f(9.0, 5.0), (*e)[36].z));
     for (var i = 0; i < 1296; i++) { let u = (vec2f(f32(i % 48), f32(i / 48)) + j) / vec2f(48.0, 27.0); let c3 = textureLoad(tComp, vec2i(u * sz), 0).xyz; let c = lum(c3) * bs; let q = u - vec2f(0.5, 0.55); let k = exp(-dot(q, q) * 5.0); s += k * log2(clamp(c, 0.001, 6.0)); w += k; rb += k * log2(clamp((c3.z + 1e-6) / (c3.x + 1e-6), 0.25, 4.0)); rg += k * log2(clamp((c3.y + 1e-6) / (sqrt(c3.x * c3.z) + 1e-6), 0.25, 4.0)); }
-    let g = bs * pow(clamp(0.18 / exp2(s / w), 0.5, 40.0), 0.86 * (1.0 - 0.6 * nt)); let p = (*o)[0].x; (*o)[0] = vec4f(select(p * pow(g / p, 1.0 - exp(-(*e)[58].y * 1.6)), g, uReset > 0.5 || p <= 0.0), 0.0, 0.0, 0.0);
+    let g = bs * pow(clamp(mix(0.135, 0.18, nt) / exp2(s / w), 0.4, 40.0), 0.86 * (1.0 - 0.6 * nt)); let p = (*o)[0].x; (*o)[0] = vec4f(select(p * pow(g / p, 1.0 - exp(-(*e)[58].y * 1.6)), g, uReset > 0.5 || p <= 0.0), 0.0, 0.0, 0.0);
     // balance des blancs partielle, sur les axes bleu-jaune et vert-magenta, comme un appareil photo réglé sur automatique
     let wb = clamp((rb / w + 0.25) * 0.30, -0.12, 0.34) * (1.0 - nt); let gb = clamp((rg / w - 0.08) * 0.22, 0.0, 0.10) * (1.0 - nt); let ow = (*o)[1].xy; (*o)[1] = vec4f(select(mix(ow, vec2f(wb, gb), 1.0 - exp(-(*e)[58].y * 1.2)), vec2f(wb, gb), uReset > 0.5), 0.0, 0.0); }`);
   const expo = Fn(() => { expoF({ o: xpW }); })().compute(1);
@@ -138,7 +138,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
-    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + 0.30)) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, 1.22 - 0.30 * smoothstep(0.60, 1.0, L)));
+    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + mix(0.15, 0.30, (*e)[27].w))) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, 1.34 - 0.40 * smoothstep(0.60, 1.0, L)));
     t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; let fi = i32((*e)[36].z) * 37; let g0 = h2i(px + vec2i(fi, 0), 5u) + h2i(px / 2 + vec2i(0, fi), 6u) - 1.0; return vec4f(t + gr + g0 * mix(0.016, 0.040, (*e)[27].w) * (1.0 - 0.6 * lum(t)), 1.0);
   }`)({ fc }));
 

@@ -26,5 +26,5 @@ export async function loadFlore(renderer, on = () => {}) {
     g = new THREE.BufferGeometry(); g.setAttribute('position', at(Float32Array, THREE.BufferAttribute, 3)); g.setAttribute('normal', at(Int8Array, THREE.BufferAttribute, 4, true)); g.setAttribute('uv', at(Float16Array, THREE.BufferAttribute, 2)); g.setAttribute('a0', at(Uint8Array, THREE.BufferAttribute, 4, true)); g.setIndex(new THREE.BufferAttribute(new (m.s ? Uint16Array : Uint32Array)(bin, m.i, m.k), 1)); memo.set(name, g); return g; };
   // table unique des rameaux : 3 vec4 chacun
   const keys = Object.keys(man.tw), tot = keys.reduce((s, k) => s + man.tw[k].n, 0), tab = new Float32Array(tot * 12), first = {}; let c = 0; for (const k of keys) { const q = man.tw[k]; tab.set(new Float32Array(bin, q.o, q.n * 12), c * 12); first[k] = [c, q.n]; c += q.n; }
-  return { geometry, bounds: (n) => man.m[n].b, count: (n) => man.m[n].k, twigs: tab, first, max: Math.max(...keys.map((k) => man.tw[k].n)), layers: man.n, leaf: man.nl + 7 };
+  return { geometry, twig: (n) => man.tw[n]?.k, bounds: (n) => man.m[n].b, count: (n) => man.m[n].k, twigs: tab, first, max: Math.max(...keys.map((k) => man.tw[k].n)), layers: man.n, leaf: man.nl + 7 };
 }

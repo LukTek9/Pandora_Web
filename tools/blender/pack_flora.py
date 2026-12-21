@@ -13,7 +13,7 @@ from flora_gen_mesh import wood
 D, OUT = sys.argv[1:3]
 os.makedirs(OUT, exist_ok=True)
 Z = np.load(f'{D}/flora.npz'); NL = json.load(open(f'{D}/leaves.json'))['n']; CD = json.load(open(f'{D}/cards.json')); CI = {c['n']: i for i, c in enumerate(CD)}; NB = NL + 7; NS = NB + 10; SC = json.load(open(f'{D}/scans.json'))
-KIND = {0: 'pal', 1: 'jac', 2: 'per', 3: 'ovl', 4: 'wil', 6: 'isl'}; KN = ['pal', 'jac', 'per', 'wil', 'isl', 'ovl']; BK = {0: (4, 6, 2, 8, 4, 0), 1: (8, 4, 5, 6, 8, 4), 2: (1, 0, 1, 7, 1, 0), 3: (2, 9, 2, 7, 5, 2), 4: (0, 0, 4, 0, 8, 0), 6: (1, 7, 5, 1, 9, 7)}  # écorces, une par variante
+KIND = {0: ['pal', 'pal', 'isl', 'pal', 'isl', 'pal'], 1: ['jac', 'ovl', 'isl', 'ovl', 'jac', 'per'], 2: ['per'] * 6, 3: ['ovl', 'per', 'ovl', 'isl', 'ovl', 'wil'], 4: ['wil', 'wil', 'per', 'wil', 'ovl', 'wil'], 6: ['isl', 'ovl', 'per', 'pal', 'jac', 'isl']}; KN = ['pal', 'jac', 'per', 'wil', 'isl', 'ovl']; BK = {0: (4, 6, 2, 8, 4, 0), 1: (8, 4, 5, 6, 8, 4), 2: (1, 0, 1, 7, 1, 0), 3: (2, 9, 2, 7, 5, 2), 4: (0, 0, 4, 0, 8, 0), 6: (1, 7, 5, 1, 9, 7)}  # écorces, une par variante
 
 if '--sans-textures' not in sys.argv:
     def save(k, a, b):
@@ -65,10 +65,9 @@ def card(name, fold=0.30, flat=False):
 
 for k in KN:
     for v in range(4): pack(f'tw_{k}_{v}', Z[f'twig_{k}_{v}_v'], Z[f'twig_{k}_{v}_i']); pack(f'cd_{k}_{v}', *card(f'twig_{k}_{v}'))
-JEUNE = ['isl', 'ovl', 'per', 'pal', 'jac', 'isl']  # même ordre que JEUNE dans src/flora.js
 for sp, kd in KIND.items():
     for v in range(6):
-        k = JEUNE[v] if sp == 6 else kd; C, F = [card(f'twig_{k}_{w}') for w in range(4)], [card(f'twig_{k}_{w}', flat=True) for w in range(4)]
+        k = kd[v]; C, F = [card(f'twig_{k}_{w}') for w in range(4)], [card(f'twig_{k}_{w}', flat=True) for w in range(4)]
         T = Z[f'tree_{sp}_{v}_tw']; key = f'tree_{sp}_{v}_'; ring, hs = (Z[key + 'ring'], Z[key + 'hs']) if key + 'ring' in Z else (None, None)
         for lod in range(3):
             V, I = wood(Z[key + 'ch'], Z[key + 'cn'], ring, hs, NB + BK[sp][v], lod); W0 = len(I) // 3; P, J, b, ph = [V], [I], len(V), [np.zeros(len(V))]
@@ -81,7 +80,7 @@ for sp, kd in KIND.items():
             V, I = np.concatenate(P), np.concatenate(J); pack(f't{sp}_{v}_{lod}', V, I, np.concatenate(ph) % 1)
         # table des rameaux : (position, échelle), quaternion, (occlusion, souplesse, modèle + phase, normale moyenne codée)
         X = frame(T); B = T[:, 12:15]; ob = B[:, [0, 2]] / np.abs(B).sum(1, keepdims=True); code = np.floor((ob[:, 0] * 0.5 + 0.5) * 255) * 256 + np.floor((ob[:, 1] * 0.5 + 0.5) * 255)
-        man['tw'][f'{sp}_{v}'] = dict(o=put(np.c_[T[:, :3], T[:, 9], X, T[:, 11], T[:, 15], T[:, 10] + np.clip(T[:, 16] % 1, 0, 0.99), code].astype('<f4')), n=len(T))
+        man['tw'][f'{sp}_{v}'] = dict(o=put(np.c_[T[:, :3], T[:, 9], X, T[:, 11], T[:, 15], T[:, 10] + np.clip(T[:, 16] % 1, 0, 0.99), code].astype('<f4')), n=len(T), k=k)
     print('espèce', sp, [man['m'][f't{sp}_0_{q}']['k'] // 3 for q in range(3)], 'triangles, dont bois', W0, flush=True)
 for v in range(6):
     for lod in range(3): pack(f't5_{v}_{lod}', Z[f'fern_{v}_{lod}_v'], Z[f'fern_{v}_{lod}_i'])
