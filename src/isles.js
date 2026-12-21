@@ -1,23 +1,24 @@
 // Îles suspendues : faisceaux d'orgues basaltiques brisés, dessus herbeux, lianes pendantes.
 import * as THREE from 'three';
 import { Fn, attribute, varyingProperty, vec4 } from 'three/tsl';
-import { G, fragCoord, wf } from './gpu.js';
+import { G, T, fragCoord, wf } from './gpu.js';
+import { I, setE } from './common.js';
 import { Mesher } from './shapes.js';
 import { rng, makeNoise, clamp, smooth } from './gen/noise.js';
 
 export function makeIsles(world) {
   const { list } = world.isles, isles = [], plants = [], S3 = Math.sqrt(3);
   const near = [new Mesher(), new Mesher()]; // prismes fins, prismes simplifiés pour l'ombre
-  for (const I of list) {
-    const R = rng(I.seed), nz = makeNoise(I.seed), c = clamp(I.r / 17, 1.0, 2.6), n = Math.ceil(I.r / (c * 1.5)) + 1, cols = new Map(), O = { ...I, c, cols }; isles.push(O);
+  for (const L of list) {
+    const R = rng(L.seed), nz = makeNoise(L.seed), c = clamp(L.r / 17, 1.0, 2.6), n = Math.ceil(L.r / (c * 1.5)) + 1, cols = new Map(), O = { ...L, c, cols }; isles.push(O);
     const lob = (a) => 1 + 0.22 * nz.fbm(Math.cos(a) * 1.3 + 5, Math.sin(a) * 1.3, 3) + 0.10 * nz.noise(Math.cos(a) * 4, Math.sin(a) * 4 + 9);
     for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) {
-      const x = c * 1.5 * q, z = c * S3 * (r + q / 2), d = Math.hypot(x, z) / (I.r * lob(Math.atan2(z, x))); if (d > 1) continue;
-      const e = 1 - d, h1 = R(), h2 = R(), step = Math.floor((nz.fbm(x / 13, z / 13, 2) * 0.5 + 0.5) * 5) * 0.55, top = I.y + step + (h1 - 0.5) * 0.28 - 2.6 * smooth(0.84, 1, d) * h2, dep = I.depth * Math.pow(e, 0.62) * (0.62 + 0.38 * (0.5 + 0.5 * nz.fbm(x / 9 + 40, z / 9, 3))) + 1.5 + h2 * c * 2.2;
+      const x = c * 1.5 * q, z = c * S3 * (r + q / 2), d = Math.hypot(x, z) / (L.r * lob(Math.atan2(z, x))); if (d > 1) continue;
+      const e = 1 - d, h1 = R(), h2 = R(), step = Math.floor((nz.fbm(x / 13, z / 13, 2) * 0.5 + 0.5) * 5) * 0.55, top = L.y + step + (h1 - 0.5) * 0.28 - 2.6 * smooth(0.84, 1, d) * h2, dep = L.depth * Math.pow(e, 0.62) * (0.62 + 0.38 * (0.5 + 0.5 * nz.fbm(x / 9 + 40, z / 9, 3))) + 1.5 + h2 * c * 2.2;
       cols.set(q * 1000 + r, [top, top - dep, h1, d]);
     }
     for (const [k, [top, bot, h1, d]] of cols) {
-      const q = Math.round(k / 1000), r = k - q * 1000, x = I.x + c * 1.5 * q, z = I.z + c * S3 * (r + q / 2), NB = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], tint = [h1, d, 0, 0];
+      const q = Math.round(k / 1000), r = k - q * 1000, x = L.x + c * 1.5 * q, z = L.z + c * S3 * (r + q / 2), NB = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], tint = [h1, d, 0, 0];
       const P = (i, s = 1) => { const a = (i * Math.PI) / 3; return [Math.cos(a) * c * s, Math.sin(a) * c * s]; };
       for (let lv = 0; lv < 2; lv++) {
         const m = near[lv], bv = lv ? 0 : 0.10; // chanfrein : accroche la lumière sur l'arête
@@ -31,12 +32,15 @@ export function makeIsles(world) {
         }
       }
       void tint; const r1 = R(), r2 = R(), r3 = R(), jx = (R() - 0.5) * c, jz = (R() - 0.5) * c, s = 0.4 + 0.45 * r3; // végétation du dessus
-      const put = (sp, sc) => plants.push([x + jx, top - 0.1, z + jz, sc, r2 * 6.283, sp, r3, r1 * 97 % 1 < 0.5 ? 0 : 1]); if (d < 0.8) { if (r1 < 0.022 * c && I.r > 20) put(0, s * 0.9); else if (r1 < 0.075 * c) put(1, s + 0.15); else if (r1 < 0.16 * c) put(4, s + 0.3); else if (r1 < 0.27 * c) put(3, s + 0.1); else if (r1 < 0.55) put(7, 0.8 + r3); else if (r1 < 0.62) put(6, 0.9 + r3 * 0.5); }
+      const put = (sp, sc) => plants.push([x + jx, top - 0.1, z + jz, sc, r2 * 6.283, sp, r3, r1 * 97 % 1 < 0.5 ? 0 : 1]); if (d < 0.8) { if (r1 < 0.022 * c && L.r > 20) put(0, s * 0.9); else if (r1 < 0.075 * c) put(1, s + 0.15); else if (r1 < 0.16 * c) put(4, s + 0.3); else if (r1 < 0.27 * c) put(3, s + 0.1); else if (r1 < 0.55) put(7, 0.8 + r3); else if (r1 < 0.62) put(6, 0.9 + r3 * 0.5); }
     }
   }
   const top = (x, z, y = 1e9) => { // hauteur du dessus sous (x, z), si l'on n'est pas en dessous
-    for (const I of isles) { const dx = x - I.x, dz = z - I.z; if (dx * dx + dz * dz > I.r * I.r * 2) continue; const qf = dx / (I.c * 1.5), rf = dz / (I.c * S3) - qf / 2; let q = Math.round(qf), r = Math.round(rf); const s = Math.round(-qf - rf), a = Math.abs(q - qf), b = Math.abs(r - rf), g = Math.abs(s + qf + rf); if (a > b && a > g) q = -r - s; else if (b > g) r = -q - s; const k = I.cols.get(q * 1000 + r); if (k && y > k[0] - 1.3) return k[0]; } return -1e4;
+    for (const L of isles) { const dx = x - L.x, dz = z - L.z; if (dx * dx + dz * dz > L.r * L.r * 2) continue; const qf = dx / (L.c * 1.5), rf = dz / (L.c * S3) - qf / 2; let q = Math.round(qf), r = Math.round(rf); const s = Math.round(-qf - rf), a = Math.abs(q - qf), b = Math.abs(r - rf), g = Math.abs(s + qf + rf); if (a > b && a > g) q = -r - s; else if (b > g) r = -q - s; const k = L.cols.get(q * 1000 + r); if (k && y > k[0] - 1.3) return k[0]; } return -1e4;
   };
+  // carte des dessus, pour le couvre-sol calculé sur GPU
+  const IS = 1024, span = 900, map = new Float32Array(IS * IS).fill(-1e4), F0 = world.isles; for (let j = 0; j < IS; j++) for (let i = 0; i < IS; i++) { const x = F0.x + ((i + 0.5) / IS - 0.5) * span, z = F0.z + ((j + 0.5) / IS - 0.5) * span; map[j * IS + i] = top(x, z); }
+  const tx = new THREE.DataTexture(map, IS, IS, THREE.RedFormat, THREE.FloatType); tx.needsUpdate = true; T('tIsl', tx); setE(I.ISLE, F0.x, F0.z, span, 0);
   if (!list.length) return { meshes: [], shadow: [[], []], top, plants };
 
   const mat = new THREE.NodeMaterial(), P = varyingProperty('vec3', 'oP'), N = varyingProperty('vec3', 'oN'), A = varyingProperty('vec4', 'oA'), U = varyingProperty('vec2', 'oU');

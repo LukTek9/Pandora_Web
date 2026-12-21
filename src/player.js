@@ -15,10 +15,11 @@ export function makePlayer(world, isles, hAt, wAt, inter, canvas) {
 
   // Troncs et rochers : grille de collision de 8 m
   const cell = 8, grid = new Map(), key = (a, b) => (a + 4096) * 8192 + b + 4096, TR = [1.15, 0.5, 0.42, 0.28, 0.32, 0.3];
-  const put = (x, z, r, y) => { const k = key(Math.floor(x / cell), Math.floor(z / cell)); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push([x, z, r, y]); };
+  const put = (x, z, r, y, lo = -1e9) => { const k = key(Math.floor(x / cell), Math.floor(z / cell)); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push([x, z, r, y, lo]); };
   for (let i = 0; i < world.trees.length; i += 8) put(world.trees[i], world.trees[i + 2], TR[world.trees[i + 5]] * world.trees[i + 3], 1e9);
+  for (const [x, y, z, s, , sp] of isles.plants) if (sp < 6) put(x, z, TR[sp] * s, y + 30 * s, y - 3);
   for (let i = 0; i < world.rocks.length; i += 8) if (world.rocks[i + 3] > 0.7) put(world.rocks[i], world.rocks[i + 2], world.rocks[i + 3] * 0.8, world.rocks[i + 1] + world.rocks[i + 3] * 0.75);
-  const collide = (p) => { const a = Math.floor(p.x / cell), b = Math.floor(p.z / cell); for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) for (const [x, z, r, top] of grid.get(key(a + u, b + v)) ?? []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + RAD; if (d < m && p.y < top) { const k = d < 1e-3 ? 1 : d; p.x = x + (dx / k) * m; p.z = z + (dz / k) * m; const vn = (vel.x * dx + vel.z * dz) / k; if (vn < 0) { vel.x -= (vn * dx) / k; vel.z -= (vn * dz) / k; } } } };
+  const collide = (p) => { const a = Math.floor(p.x / cell), b = Math.floor(p.z / cell); for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) for (const [x, z, r, top, lo] of grid.get(key(a + u, b + v)) ?? []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + RAD; if (d < m && p.y < top && p.y > lo) { const k = d < 1e-3 ? 1 : d; p.x = x + (dx / k) * m; p.z = z + (dz / k) * m; const vn = (vel.x * dx + vel.z * dz) / k; if (vn < 0) { vel.x -= (vn * dx) / k; vel.z -= (vn * dz) / k; } } } };
   const floor = (x, z, y) => { const g = hAt(x, z), t = isles.top(x, z, y); return t > g && y > t - 1.2 ? t : g; };
   pl.floor = floor;
 

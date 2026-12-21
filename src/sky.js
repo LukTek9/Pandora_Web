@@ -67,7 +67,7 @@ fn giant(d: vec3<f32>, g: vec3<f32>, sun: vec3<f32>, R: f32) -> vec4<f32> {
   if (abs(ax.z) > 0.01) { // plan des anneaux
     let z = -(p.x * ax.x + p.y * ax.y) / ax.z; let q = vec3f(p, z); let rr = length(q);
     if (rr > 1.3 && rr < 2.35 && (r2 > 1.0 || z > 0.0)) {
-      let dn = (0.25 + 0.75 * vn(vec2f(rr * 34.0, 1.0))) * (0.4 + 0.6 * vn(vec2f(rr * 120.0, 5.0))) * smoothstep(1.3, 1.42, rr) * smoothstep(2.35, 2.2, rr) * (1.0 - 0.9 * smoothstep(0.025, 0.012, abs(rr - 1.93)));
+      let dn = (0.25 + 0.75 * vn(vec2f(rr * 17.0, 1.0))) * (0.55 + 0.45 * vn(vec2f(rr * 46.0, 5.0))) * smoothstep(1.3, 1.42, rr) * smoothstep(2.35, 2.2, rr) * (1.0 - 0.9 * smoothstep(0.025, 0.012, abs(rr - 1.93)));
       let sp2 = q - toS * dot(q, toS); let inSh = select(1.0, smoothstep(0.96, 1.03, length(sp2)), dot(q, toS) < 0.0); let rc = mix(vec3f(0.72, 0.62, 0.46), vec3f(0.45, 0.58, 0.52), vn(vec2f(rr * 9.0, 2.0))) * 0.75 * inSh;
       let ra = dn * 0.85; c = mix(c, rc, ra * select(1.0, 0.9, r2 < 1.0)); a = max(a, ra);
     }
@@ -118,14 +118,14 @@ export function makeSky(renderer) {
     const st = sunTrans(sy), up = [0, 0, 0], hz = [0, 0, 0], sun = [s.x, s.y, s.z], g = [giantDir.x, giantDir.y, giantDir.z], EG = [0.055 * night, 0.075 * night, 0.07 * night];
     const add = (o, d, w) => { const c = atmo(d, sun, E0), c2 = night > 0.001 ? atmo(d, g, EG) : [0, 0, 0]; for (let k = 0; k < 3; k++) o[k] += (c[k] + c2[k]) * w; };
     add(up, [0, 1, 0], 0.4); for (let k = 0; k < 4; k++) { const t = k * 1.5708 + 0.4; add(up, [Math.cos(t) * 0.7, 0.714, Math.sin(t) * 0.7], 0.15); add(hz, [Math.cos(t) * 0.97, 0.243, Math.sin(t) * 0.97], 0.25); }
-    const day = THREE.MathUtils.smoothstep(sy, -0.03, 0.05), key = day > 0.02 ? s : giantDir, amb = 1.25, nf = [0.0035 * night, 0.0058 * night, 0.0068 * night];
-    const kc = day > 0.02 ? st.map((t, k) => E0[k] * t * 0.86 * day) : [0.105 * night, 0.115 * night, 0.1 * night];
+    const day = THREE.MathUtils.smoothstep(sy, -0.03, 0.05), key = day > 0.02 ? s : giantDir, amb = 1.25, nf = [0.0028 * night, 0.0058 * night, 0.0088 * night];
+    const kc = day > 0.02 ? st.map((t, k) => E0[k] * t * 0.86 * day) : [0.080 * night, 0.108 * night, 0.125 * night];
     setE(I.SUND, s.x, s.y, s.z, night); setE(I.SUNC, ...E0, 1); setE(I.KEYD, key.x, key.y, key.z, day); setE(I.KEYC, ...kc, 1);
     setE(I.AUP, ...up.map((c, k) => c * amb + nf[k]), 1); setE(I.AHZ, ...hz.map((c, k) => c * amb * 0.8 + nf[k]), 1);
     const ky = Math.max(0, key.y); setE(I.ADN, ...[0.11, 0.115, 0.06].map((r, k) => r * (kc[k] * ky * 0.32 + (up[k] + hz[k]) * 0.6) + nf[k] * 0.3), 1);
     setE(I.GIANT, giantDir.x, giantDir.y, giantDir.z, GIANT_R);
     const l = 0.21 * (kc[0] * (0.25 + ky) + up[0] * 3) + 0.72 * (kc[1] * (0.25 + ky) + up[1] * 3) + 0.07 * (kc[2] * (0.25 + ky) + up[2] * 3);
-    state.exposure = 1.05 * Math.pow(Math.max(l, 0.0009), -0.8) * 2.45; state.night = night; state.key = key.clone();
+    state.exposure = 1.05 * Math.pow(Math.max(l, 0.0009), -0.8) * 2.45; state.exposure *= 1 - 0.4 * night; state.night = night; state.key = key.clone();
     // panorama : une tranche par image, puis échange avec fondu
     eAttr.needsUpdate = true; ct = time; u.value = slice; if (slice === 0) { uCT.value = ct; uSeq.value = (uSeq.value + 1) % 64; pn.value = pano[b]; }
     renderer.compute(passes[write]);
@@ -150,7 +150,7 @@ fn cloudD(t: texture_3d<f32>, s: sampler, p: vec3<f32>, h: f32, cov: f32, ct: f3
 fn skyCol(e: Env, d: vec3<f32>, pa: texture_2d<f32>, pa_s: sampler, pb: texture_2d<f32>, k: f32) -> vec4<f32> { let u = panoUV(d); return mix(textureSampleLevel(pa, pa_s, u, 0.0), textureSampleLevel(pb, pa_s, u, 0.0), k); }
 fn skyFull(e: Env, d: vec3<f32>, pa: texture_2d<f32>, pa_s: sampler, pb: texture_2d<f32>, k: f32) -> vec3<f32> {
   let P = skyCol(e, d, pa, pa_s, pb, k); let S = (*e)[27]; let g = (*e)[35]; let G1 = giant(d, g.xyz, S.xyz, g.w);
-  var sp = stars(d) * 0.05 * S.w; let sd = dot(d, S.xyz); sp += vec3f(1.0, 0.9, 0.75) * smoothstep(0.99994, 0.99997, sd) * 900.0 * atmoT(max(S.y, 0.0), 0.0);
-  sp = mix(sp, G1.xyz * mix(1.7, 0.42, S.w), G1.w); return P.xyz + sp * P.w;
+  var sp = stars(d) * 0.13 * S.w; let sd = dot(d, S.xyz); sp += vec3f(1.0, 0.9, 0.75) * smoothstep(0.99994, 0.99997, sd) * 900.0 * atmoT(max(S.y, 0.0), 0.0);
+  sp = mix(sp, G1.xyz * mix(4.2, 0.26, S.w), G1.w); return P.xyz + sp * P.w;
 }
 `);

@@ -21,7 +21,7 @@ fn matAt(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i3
   if (w.y > 0.0) { let q = gtex(tA, tB, s, l, p.xz / sc, dx.xz / sc, dy.xz / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.y; r += q[1].zw * w.y; n += w.y * vec3f(t.x, 0.0, -t.y); }
   if (w.x > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.z, -p.y) / sc, vec2f(dx.z, -dx.y) / sc, vec2f(dy.z, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.x; r += q[1].zw * w.x; n += w.x * vec3f(0.0, t.y, t.x); }
   if (w.z > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.x, -p.y) / sc, vec2f(dx.x, -dx.y) / sc, vec2f(dy.x, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.z; r += q[1].zw * w.z; n += w.z * vec3f(t.x, t.y, 0.0); }
-  const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.85, 0.95, 0.85, 1.0), vec4f(1.0, 1.0, 1.0, 0.9), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.62, 0.72, 0.60, 0.65), vec4f(0.62, 0.70, 0.46, 0.8), vec4f(1.0));
+  const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.85, 0.95, 0.85, 1.0), vec4f(0.74, 0.90, 0.62, 0.95), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.62, 0.72, 0.60, 0.65), vec4f(0.62, 0.70, 0.46, 0.8), vec4f(1.0));
   let ti = TI[l]; return Mat(mix(vec3f(lum(c.xyz)), c.xyz, ti.w) * ti.xyz, c.w, n, r.x, r.y);
 }
 fn torus(p: vec2<f32>, c: vec2<f32>, sz: f32) -> vec3<f32> { let d = abs(p - c); return vec3f(fract(p / sz), smoothstep(sz * 0.5, sz * 0.42, max(d.x, d.y))); }
@@ -82,9 +82,9 @@ export function makeTerrain(world) {
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;
     let tr = torus(p.xz, (*e)[34].xz, 64.0); let tk = textureSampleLevel(tTrail, tTrail_s, tr.xy, 0.0); let mossK = (w[1] + w[11] + w[0] * 0.5 + w[2] * 0.4) * step(0.0, hw);
-    let cell = smoothstep(0.35, 0.8, M.h) * (0.5 + 0.5 * vn(p.xz * 23.0)); em += vec3f(0.10, 0.95, 0.62) * tk.y * tr.z * mossK * (0.25 + 1.3 * cell) * mix(0.35, 0.16, nt) * (0.25 + nt);
+    let cell = smoothstep(0.35, 0.8, M.h) * (0.5 + 0.5 * vn(p.xz * 23.0)); em += vec3f(0.10, 0.95, 0.62) * tk.y * tr.z * mossK * (0.25 + 1.3 * cell) * mix(0.35, 0.40, nt) * (0.25 + nt);
     // réseau de filaments lumineux, rare, dans l'humus humide
-    let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.020 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
+    let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.050 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
     if (under > 0.0 && p.y > -14.0) { let q = p.xz * 0.16; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.021, 1.0).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.027, 1.0).z; alb *= 1.0 + 2.6 * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * exp(p.y * 0.1) * smoothstep(0.0, 1.0, -hw); }
     let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; ao *= mix(1.0, 0.60, cano);
     return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);
