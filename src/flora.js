@@ -77,7 +77,7 @@ export function makeFlora(renderer, world, isles, hAt, wAt) {
   const cStat = Fn(() => { statCS({ i: instanceIndex, st: rStat, kd: rKd, o: wInst, s1: uS1, ...args }); })().compute(NS);
 
   const dens = [
-    'let pt = fb(p * 0.09, 3); de = (A.w * 1.25 + A.x * 0.26 * smoothstep(0.35, 0.6, pt) + A.z * 0.85 + A.y * 0.12 + B.x * 0.35 * smoothstep(0.25, 0.5, S.x) + B.z * 0.3 + B.y * 0.55 * smoothstep(2.2, 3.6, y) * smoothstep(0.35, 0.55, pt)) * smoothstep(0.75, 0.50, sl) * step(0.10, hw) * (0.65 + 0.8 * pt); s = (0.62 + 0.62 * r1) * mix(0.62, 1.25, pt) * mix(1.0, 0.72, A.x); tint = sat(B.w * 0.30 + (pt - 0.5) * 1.1 + (r2 - 0.5) * 0.3);',
+    'let pt = fb(p * 0.09, 3); de = (A.w * 1.25 + A.x * 0.26 * smoothstep(0.35, 0.6, pt) + A.z * 0.85 + A.y * 0.12 + B.x * 0.35 * smoothstep(0.25, 0.5, S.x) + B.z * 0.3 + B.y * 0.55 * smoothstep(2.2, 3.6, y) * smoothstep(0.35, 0.55, pt)) * smoothstep(0.95, 0.62, sl) * step(0.10, hw) * (0.95 + 0.6 * pt); s = (0.62 + 0.62 * r1) * mix(0.62, 1.25, pt) * mix(1.0, 0.72, A.x); tint = sat(B.w * 0.30 + (pt - 0.5) * 1.1 + (r2 - 0.5) * 0.3);',
     null,
     'let pt = fb(p * 0.05 + 7.0, 3); de = (A.x * 0.62 + A.z * 0.55 + A.y * 0.10 + B.x * 0.05) * smoothstep(0.38, 0.62, pt) * smoothstep(0.75, 0.5, sl) * step(0.2, hw); s = 0.6 + 0.85 * r1 * r1 + 0.25 * pt; tint = r2;',
     'let pt = fb(p * 0.07 + 31.0, 3); de = (A.x * 0.75 + A.z * 0.6 + A.y * 0.2) * smoothstep(0.62, 0.40, pt) * smoothstep(0.8, 0.5, sl) * step(0.15, hw); s = 0.6 + 0.7 * r1; tint = r2;',
