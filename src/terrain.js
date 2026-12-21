@@ -25,13 +25,13 @@ fn matAt(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i3
   let ti = TI[l]; return Mat(mix(vec3f(lum(c.xyz)), c.xyz, ti.w) * ti.xyz, c.w, n, r.x, r.y);
 }
 // Relief fin de la roche, absent de la carte de hauteur : blocs découpés par des bancs et deux familles de joints, à deux échelles
-fn rockB(q0: vec2<f32>, bed: i32, w: f32) -> vec2<f32> { let k = vec2i(bed * 57, bed * 113); let q = q0 + vec2f(h2i(k, 1u), h2i(k + 7, 1u)) * 3.0; let i = vec2i(floor(q)) + k; let f = fract(q); let u = smoothstep(vec2f(0.5 - w), vec2f(0.5 + w), f);
-  let a = h2i(i, 1u); let b = h2i(i + vec2i(1, 0), 1u); let c = h2i(i + vec2i(0, 1), 1u); let d = h2i(i + vec2i(1, 1), 1u); let t = (f.x - f.y) * 0.45;
-  let g = max(vec2f(0.0), 1.0 - abs(f - 0.5) / w); return vec2f(mix(mix(a + (a - 0.5) * t, b + (b - 0.5) * t, u.x), mix(c + (c - 0.5) * t, d + (d - 0.5) * t, u.x), u.y), max(g.x, g.y)); }
-fn rockJ(j: vec3<f32>, w: f32) -> vec2<f32> { let b = i32(floor(j.x)); let f = fract(j.x); let u = smoothstep(0.5 - w, 0.5 + w, f); let r = mix(rockB(j.yz, b, w), rockB(j.yz, b + 1, w), u); return vec2f(r.x, max(r.y, max(0.0, 1.0 - abs(f - 0.5) / w))); }
+fn rockB(q0: vec2<f32>, bed: i32, w: f32) -> vec2<f32> { let k = vec2i(bed * 57, bed * 113); let q1 = q0 + vec2f(h2i(k, 1u), h2i(k + 7, 1u)) * 3.0; let q = q1 + (vec2f(vn(q1 * 0.43), vn(q1.yx * 0.43 + 9.0)) - 0.5) * 1.5; let i = vec2i(floor(q)) + k; let f = fract(q); let u = smoothstep(vec2f(0.5 - w), vec2f(0.5 + w), f);
+  let a = h2i(i, 1u); let b = h2i(i + vec2i(1, 0), 1u); let c = h2i(i + vec2i(0, 1), 1u); let d = h2i(i + vec2i(1, 1), 1u); let t = (f.x - f.y) * 0.45; let s = floor(vec4f(a, b, c, d) * 3.0) * 0.5 + (vec4f(a, b, c, d) - 0.5) * t;
+  let g = max(vec2f(0.0), 1.0 - abs(f - 0.5) / w) * min(vec2f(1.0), 1.4 * abs(vec2f(mix(s.x - s.y, s.z - s.w, u.y), mix(s.x - s.z, s.y - s.w, u.x)))); return vec2f(mix(mix(s.x, s.y, u.x), mix(s.z, s.w, u.x), u.y), max(g.x, g.y)); } // deux blocs de même saillie se soudent : le joint disparaît
+fn rockJ(j: vec3<f32>, w: f32) -> vec2<f32> { let b = i32(floor(j.x)); let f = fract(j.x); let u = smoothstep(0.5 - w, 0.5 + w, f); let m = rockB(j.yz, b, w); let n = rockB(j.yz, b + 1, w); let r = mix(m, n, u); return vec2f(r.x, max(r.y, max(0.0, 1.0 - abs(f - 0.5) / w) * min(1.0, 1.4 * abs(m.x - n.x)))); }
 // x : saillie, y : fissure, z : ton du bloc
 fn rockF(p: vec3<f32>, d: f32) -> vec3<f32> { let q = vec2f(p.x + p.y * 0.62, p.z - p.y * 0.71); let a = fb(q * 0.15, 3); let j = vec3f(p.x * 0.09 + p.y * 0.57 - p.z * 0.06 + a * 2.2, p.x * 0.30 + p.y * 0.04 + p.z * 0.17 + a * 1.6, p.z * 0.37 - p.x * 0.20 - p.y * 0.09 - a * 1.3);
-  let m = 0.2 + 0.8 * smoothstep(0.30, 0.62, vn(q * 0.06 + 5.0)); let n = smoothstep(0.30, 0.68, vn(q * 0.23 + 41.0)); let b = rockJ(j, 0.11); var c = vec2f(0.5, 0.0); if (d < 160.0 && n > 0.0) { c = mix(rockJ(j * 3.3 + 0.37, 0.17), c, smoothstep(110.0, 160.0, d)); }
+  let m = 0.2 + 0.8 * smoothstep(0.30, 0.62, vn(q * 0.06 + 5.0)); let n = smoothstep(0.30, 0.68, vn(q * 0.23 + 41.0)); let b = rockJ(j, 0.09); var c = vec2f(0.5, 0.0); if (d < 160.0 && n > 0.0) { c = mix(rockJ(j * 3.3 + 0.37, 0.14), c, smoothstep(110.0, 160.0, d)); }
   return vec3f((a - 0.5) * 2.6 + (b.x - 0.5) * 1.15 * m + (c.x - 0.5) * 0.28 * n - b.y * b.y * 0.16 * m - c.y * c.y * 0.05 * n, max(b.y * b.y * m, c.y * c.y * n * 0.6), mix(0.5, b.x * 0.65 + c.x * 0.35, m)); }
 fn rockD(p: vec3<f32>) -> f32 { return rockF(p, 0.0).x; }
 // éclats et fissures fines, de près seulement (normale et couleur, pas de déplacement)

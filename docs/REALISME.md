@@ -74,6 +74,7 @@ Nouvelle méthode, après le tour 3 : la flore et les roches sont fabriquées ho
 | 3 | 10 rendus, 9 photos | 19/19 | 94 à 99 % | feuillage en boules et en disques ; taches de soleil roses, ombres mauves ; écorce peinte sur un cône ; roche étirée en marches ; feuilles flottantes |
 | 4 | 12 rendus, 9 photos | 21/21 | 95 à 99 % | feuillage cloné ; écorce étirée, floue et partout la même ; soleil délavé au sol ; roches molles ; litière posée, non accumulée ; troncs sans racines |
 | 5 | 12 rendus, 9 photos | 21/21 | 93 à 99 % | racines « en corne » suspendues ; jeunes arbres en boules ou plateaux sur tige nue ; roche étirée sans fractures ; noirs délavés, peu d'ombre de contact ; litière semée |
+| 6 | 12 rendus, 9 photos | 21/21 | 90 à 99 % | troncs trop gros pour leur houppier, branches droites sans ramilles intermédiaires ; roche en vannerie régulière, sans arête vive ; racines en tubes coupés ; feuilles mortes posées une à une ; objets fautifs isolés |
 
 Le critique 4 conclut qu'aucun rendu ne trompe un œil averti en pleine taille ; trois (vues f, i et g) pourraient passer en vignette.
 
