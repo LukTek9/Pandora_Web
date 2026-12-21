@@ -39,7 +39,7 @@ export function makeWater(renderer, terrain, world) {
     let scat = mix(mix(vec3f(0.012, 0.042, 0.036), vec3f(0.006, 0.060, 0.070), sea), vec3f(0.050, 0.052, 0.022), murk) * (K * max(L.y, 0.0) * 0.55 + A1 * 1.1); var body = textureSampleLevel(tC0, tC0_s, ru, 0.0).xyz * ab + scat * (1.0 - ab);
     let F = 0.02 + 0.98 * pow(1.0 - sat(dot(Nv, V)), 5.0); var rough = mix(0.05, 0.16, smoothstep(40.0, 900.0, dist));
     // reflets : marche dans la profondeur de l'image, sinon ciel masqué par la canopée
-    var Rr = reflect(-V, Nv); Rr.y = abs(Rr.y) + 0.004; Rr = normalize(Rr); let sk = mix(textureSampleLevel(tPanoA, tPanoA_s, panoUV(Rr), 0.0), textureSampleLevel(tPanoB, tPanoA_s, panoUV(Rr), 0.0), uPanoK); let G1 = giant(Rr, (*e)[35].xyz, (*e)[27].xyz, (*e)[35].w); var refl = sk.xyz + G1.xyz * G1.w * sk.w * mix(4.2, 0.26, (*e)[27].w);
+    var Rr = reflect(-V, Nv); Rr.y = abs(Rr.y) + 0.004; Rr = normalize(Rr); let sk = mix(textureSampleLevel(tPanoA, tPanoA_s, panoUV(Rr), 0.0), textureSampleLevel(tPanoB, tPanoA_s, panoUV(Rr), 0.0), uPanoK); let G1 = giant(Rr, (*e)[35].xyz, (*e)[27].xyz, (*e)[35].w); var refl = sk.xyz + G1.xyz * G1.w * sk.w * mix(1.5, 0.26, (*e)[27].w);
     refl = mix(refl, amb(e, vec3f(0.0, 1.0, 0.0)) * vec3f(0.05, 0.07, 0.03) * 1.6, cano * (1.0 - sea) * 0.8);
     if (dist < 900.0 && F > 0.025 && V.y > 0.0) { let mxT = min(12.0 + dist * 1.6, 420.0); var s = 0.0; let j = ign(fc.xy, (*e)[36].z); let n = 22;
       for (var i = 0; i < n; i++) { let s1 = mxT * pow((f32(i) + j + 0.35) / f32(n), 1.9); let q = p + Rr * s1; let c = eM(e, 0u) * vec4f(q, 1.0); if (c.w <= 0.0) { break; } let u = vec2f(c.x / c.w * 0.5 + 0.5, 0.5 - c.y / c.w * 0.5); if (any(u < vec2f(0.0)) || any(u > vec2f(1.0))) { break; }

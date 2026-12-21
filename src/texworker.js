@@ -71,11 +71,11 @@ async function flora() {
   };
   // rameau : tige centrale (bas -> haut), feuilles alternes sur ramilles
   // trois ordres de ramification : tige, ramilles, brindilles ; feuilles de taille réelle, donc nombreuses
-  const branch = (set, { len = 50, n: cnt = 17, wid = 420, sub = 5, m = 5, open = 0.95, droop = 0.12, dark = 0.5 }) => ({ leaf, twig, R }) => {
+  const branch = (set, { len = 50, n: cnt = 17, wid = 420, sub = 4, m = 4, open = 0.95, droop = 0.12, dark = 0.5 }) => ({ leaf, twig, R }) => {
     const bend = (x, y, a, l) => [x + Math.sin(a) * l, y - Math.cos(a) * l + droop * l * Math.abs(Math.sin(a))];
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < cnt; i++) {
       const t = (i + 0.3 + 0.5 * R()) / cnt, y0 = 1015 - t * 900, side = (i + pass) & 1 ? 1 : -1, L = wid * Math.pow(Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.78)), 0.7) * (0.7 + 0.45 * R()), a0 = side * (open + (R() - 0.5) * 0.5) * (1 - 0.35 * t), k0 = pass ? 0.78 : dark;
-      if (R() < 0.10) continue; const [x1, y1] = bend(512, y0, a0, L); twig(512, y0, x1, y1, 3.2);
+      if (R() < 0.20) continue; const [x1, y1] = bend(512, y0, a0, L); twig(512, y0, x1, y1, 3.2);
       for (let b = 0; b <= sub; b++) {
         const u = 0.18 + 0.82 * (b / sub), bx = 512 + (x1 - 512) * u, by = y0 + (y1 - y0) * u, s2 = b & 1 ? 1 : -1, a1 = b === sub ? a0 : a0 + s2 * (0.65 + 0.4 * R()), l2 = L * (0.42 - 0.2 * u) * (0.7 + 0.6 * R()) + len * 0.5, [ex, ey] = bend(bx, by, a1, l2); twig(bx, by, ex, ey, 1.6);
         for (let j = 0; j <= m; j++) { const w = (j + 0.4) / (m + 0.4), end = j === m; leaf(set, (R() * 9) | 0, bx + (ex - bx) * w, by + (ey - by) * w, len * (0.62 + 0.6 * R()), a1 + (end ? 0 : (j & 1 ? 1 : -1) * (0.75 + 0.5 * R())) + (R() - 0.5) * 0.5, k0 + 0.34 * R(), 0.6 + 0.4 * R()); }
@@ -83,9 +83,9 @@ async function flora() {
     }
     twig(512, 1024, 512, 90, 7); for (let i = 0; i < 7; i++) leaf(set, i, 512, 100 + i * 24, len, (i & 1 ? 1 : -1) * 0.5 * (i / 3), 0.9);
   };
-  layer(4, branch('LeafSet024', { len: 50, n: 18 }), 140);
-  layer(5, branch('LeafSet022', { len: 62, n: 16, m: 6, open: 0.8 }), 120);
-  layer(6, branch('LeafSet018', { len: 56, n: 17, wid: 400 }), 110);
+  layer(4, branch('LeafSet024', { len: 48, n: 14 }), 140);
+  layer(5, branch('LeafSet022', { len: 58, n: 13, m: 5, open: 0.8 }), 120);
+  layer(6, branch('LeafSet018', { len: 52, n: 13, wid: 430 }), 110);
   layer(7, ({ leaf, R }) => { for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 * 2.4, l = 470 - i * 10; leaf('LeafSet026', (R() * 6) | 0, 512, 512, l * (0.8 + 0.25 * R()), a, 0.62 + i * 0.016); } }, 150); // rosette
   layer(8, ({ leaf, twig, R }) => { // fronde deux fois divisée
     for (let p = 0; p < 2; p++) for (let i = 0; i < 27; i++) { const t = (i + 0.5 * p) / 27, y = 990 - t * 960, L = 470 * Math.pow(Math.sin(Math.PI * (0.16 + 0.83 * t)), 0.8) * (1 - t * 0.28);
@@ -98,8 +98,8 @@ async function flora() {
     for (let i = 0; i < 260; i++) { const x = R() * 1024, y = R() * R() * 900 + 30, r = 3 + R() * R() * 46; c.fillStyle = R() < 0.6 ? 'rgba(92,70,34,.16)' : 'rgba(150,150,70,.10)'; c.beginPath(); c.ellipse(x, y, r * 0.5, r * 1.6, 0, 0, 7); c.fill(); }
     for (let i = 0; i < 420; i++) { const x = R() * 1024, y = 40 + R() * 960, l = 10 + R() * 30; c.strokeStyle = 'rgba(30,44,18,.16)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l * 0.7); c.stroke(); }
     c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { const x = R() * 1024, y = R() * 90, w = 3 + R() * 9; c.beginPath(); c.moveTo(x - w, -5); c.lineTo(x + (R() - 0.5) * 10, y + 40 + R() * 170); c.lineTo(x + w, -5); c.fill(); } for (let i = 0; i < 22; i++) { c.beginPath(); c.ellipse(R() * 1024, 80 + R() * 520, 3 + R() * 7, 5 + R() * 14, 0, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over';
-    for (let i = 0; i <= 32; i++) { const x = i * 32, m = i % 4 === 0; c.strokeStyle = m ? 'rgba(196,190,110,.75)' : 'rgba(170,180,100,.35)'; c.lineWidth = m ? 5 : 2; c.beginPath(); c.moveTo(x, 1024); c.lineTo(x + (R() - 0.5) * 6, 40); c.stroke(); if (m) { const q = g.createLinearGradient(0, 1024, 0, 0); q.addColorStop(0, '#111'); q.addColorStop(0.5, '#555'); q.addColorStop(0.93, '#fff'); g.strokeStyle = q; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 1024); g.lineTo(x, 40); g.stroke(); } }
-    for (let k = 0; k < 60; k++) { const x = ((k * 7) % 32) * 32 + 16, y = 110 + R() * 620, r = 3 + R() * 7; g.fillStyle = '#ddd'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); c.fillStyle = 'rgba(210,215,150,.6)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    for (let i = 0; i <= 32; i++) { const x = i * 32, m = i % 4 === 0; c.strokeStyle = m ? 'rgba(196,190,110,.75)' : 'rgba(170,180,100,.35)'; c.lineWidth = m ? 5 : 2; c.beginPath(); c.moveTo(x, 1024); c.lineTo(x + (R() - 0.5) * 6, 40); c.stroke(); if (m) { const q = g.createLinearGradient(0, 1024, 0, 0); q.addColorStop(0, '#111'); q.addColorStop(0.5, '#222'); q.addColorStop(0.93, '#999'); g.strokeStyle = q; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 1024); g.lineTo(x, 40); g.stroke(); } }
+    for (let k = 0; k < 60; k++) { const x = ((k * 7) % 32) * 32 + 16, y = 110 + R() * 620, r = 3 + R() * 7; g.fillStyle = '#777'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   }, 120);
   layer(10, ({ leaf }) => leaf('LeafSet025', 4, 512, 1000, 980, 0, 0.9), 110);
   layer(11, ({ c, R }) => { c.fillStyle = '#55702f'; c.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 900; i++) { c.fillStyle = R() < 0.5 ? 'rgba(30,50,12,.18)' : 'rgba(175,190,95,.16)'; c.fillRect(R() * 1024, 0, 1 + R() * 7, 1024); } const q = c.createLinearGradient(0, 0, 0, 1024); q.addColorStop(0, 'rgba(178,168,92,.55)'); q.addColorStop(0.35, 'rgba(120,140,60,0)'); q.addColorStop(1, 'rgba(24,34,12,.75)'); c.fillStyle = q; c.fillRect(0, 0, 1024, 1024); }, 150);

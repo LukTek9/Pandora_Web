@@ -47,7 +47,7 @@ fn shade(e: Env, alb: vec3<f32>, N: vec3<f32>, V: vec3<f32>, rough: f32, f0: f32
   var dir = alb / PI * K * wrap;
   let back = pow(sat(dot(V, -normalize(L + N * 0.35))), 5.0) * 1.3 + sat(-nl) * 0.38;
   dir += alb * vec3f(0.95, 1.0, 0.50) * trans * back * K / PI;
-  dir += K * ggx(N, V, L, rough, f0);
+  dir += K * ggx(N, V, L, max(rough, 0.45 * trans), f0) * (1.0 - 0.55 * trans);
   let R = reflect(-V, N); let fr = f0 + (1.0 - f0) * pow(1.0 - sat(dot(N, V)), 5.0) * (1.0 - rough);
   let am = (alb * amb(e, N) + amb(e, R) * fr * 0.9 * mix(1.0, 0.30 * ao, trans)) * ao + alb * trans * amb(e, -N) * 0.35 * ao + alb * (*e)[26].xyz * max(L.y, 0.0) * vec3f(0.030, 0.036, 0.018) * ao;
   let c = dir + am + emis; return vec4f(c, sat(lum(am) / max(lum(c), 1e-5)));

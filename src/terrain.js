@@ -25,7 +25,7 @@ fn matAt(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i3
   let ti = TI[l]; return Mat(mix(vec3f(lum(c.xyz)), c.xyz, ti.w) * ti.xyz, c.w, n, r.x, r.y);
 }
 // Relief fin de la roche, absent de la carte de hauteur : bancs, ressauts, éclats
-fn rockD(p: vec3<f32>) -> f32 { let q = vec2f(p.x + p.y * 0.62, p.z - p.y * 0.71); let a = fb(q * 0.15, 3); let b = 1.0 - abs(2.0 * fb(q * 0.52 + 3.0, 3) - 1.0); let c = 1.0 - abs(2.0 * vn(q * 1.9 + a * 3.0) - 1.0); let h = p.y * 0.17 + a * 4.0 + (p.x - p.z * 0.6) * 0.035; let f = fract(h); let l = smoothstep(0.0, 0.18, f) * (1.0 - f) * smoothstep(0.40, 0.62, vn(q * 0.09 + floor(h) * 3.7)); let g = q * 0.31 + a * 1.5; let e = abs(fract(g.x + 0.3 * g.y) - 0.5) + abs(fract(g.y - 0.4 * g.x) - 0.5); return (a - 0.5) * 2.8 + (b - 0.65) * 0.34 + l * 1.1 - 0.2 + (smoothstep(0.12, 0.5, e) - 0.7) * 0.30 + (c - 0.5) * 0.08; }
+fn rockD(p: vec3<f32>) -> f32 { let q = vec2f(p.x + p.y * 0.62, p.z - p.y * 0.71); let a = fb(q * 0.15, 3); let b = 1.0 - abs(2.0 * fb(q * 0.52 + 3.0, 3) - 1.0); let c = 1.0 - abs(2.0 * vn(q * 1.9 + a * 3.0) - 1.0); let h = p.y * 0.17 + a * 4.0 + (p.x - p.z * 0.6) * 0.035; let f = fract(h); let l = smoothstep(0.0, 0.30, f) * (1.0 - f) * smoothstep(0.40, 0.62, vn(q * 0.09 + floor(h) * 3.7)); let g = q * 0.31 + a * 1.5; let e = abs(fract(g.x + 0.3 * g.y) - 0.5) + abs(fract(g.y - 0.4 * g.x) - 0.5); return (a - 0.5) * 2.8 + (b - 0.65) * 0.34 + l * 1.1 - 0.2 + (smoothstep(0.12, 0.5, e) - 0.7) * 0.30 + (c - 0.5) * 0.08; }
 fn rockM(ny: f32, d: f32) -> f32 { return smoothstep(0.13, 0.32, 1.0 - ny) * smoothstep(135.0, 95.0, d); }
 fn torus(p: vec2<f32>, c: vec2<f32>, sz: f32) -> vec3<f32> { let d = abs(p - c); return vec3f(fract(p / sz), smoothstep(sz * 0.5, sz * 0.42, max(d.x, d.y))); }
 `);
@@ -48,10 +48,11 @@ export function makeTerrain(world) {
     let st = nd.z / ${GRID}.0; let p = nd.xy + gp * st; let c = (*e)[24].xyz; let d = length(vec3f(p - c.xz, (*e)[58].x));
     let m = smoothstep(0.72, 0.95, d / (nd.z * ${RK})); return p - fract(gp * 0.5) * 2.0 * st * m; }`);
   G.gridPos = grid;
-  const h2 = wf(`fn hNode(tH: texture_2d<f32>, tNrm: texture_2d<f32>, tNrm_s: sampler, p: vec2<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> vec3<f32> { let q = vec3f(p.x, hAt(tH, p), p.y); let N = nrmDec(textureSampleLevel(tNrm, tNrm_s, muv(p), 0.0)); let k = rockM(N.y, distance(q, (*e)[24].xyz)); if (k <= 0.0) { return q; } return q + N * rockD(q) * k * 0.8; }`);
-  const mat = new THREE.NodeMaterial(), vP = varyingProperty('vec3', 'vP');
-  mat.vertexNode = Fn(() => { const xz = grid({ gp: attribute('gp', 'vec2'), nd: nodes.element(instanceIndex) }).toVar(); vP.assign(h2({ p: xz })); return G.vp({ p: vP }); })();
-  mat.fragmentNode = wf(/* wgsl */`fn terrainFS(p: vec3<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tNrm: texture_2d<f32>, tNrm_s: sampler, tBioA: texture_2d<f32>, tBioA_s: sampler, tBioB: texture_2d<f32>, tSoil: texture_2d<f32>, tFlow: texture_2d<f32>,
+  const h2 = wf(`fn hNode(tH: texture_2d<f32>, tNrm: texture_2d<f32>, tNrm_s: sampler, p: vec2<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> mat4x4<f32> { let q = vec3f(p.x, hAt(tH, p), p.y); let N = nrmDec(textureSampleLevel(tNrm, tNrm_s, muv(p), 0.0)); let k = rockM(N.y, distance(q, (*e)[24].xyz)) * 0.8; if (k <= 0.0) { return mat4x4<f32>(vec4f(q, 1.0), vec4f(0.0), vec4f(0.0), vec4f(0.0)); }
+    let T = normalize(cross(N, vec3f(0.0, 0.0, 1.0))); let B = cross(N, T); let d = rockD(q); let gT = (rockD(q + T * 0.7) - rockD(q - T * 0.7)) / 1.4; let gB = (rockD(q + B * 0.7) - rockD(q - B * 0.7)) / 1.4; return mat4x4<f32>(vec4f(q + N * d * k, 1.0), vec4f((T * gT + B * gB) * k, 0.0), vec4f(0.0), vec4f(0.0)); }`);
+  const mat = new THREE.NodeMaterial(), vP = varyingProperty('vec3', 'vP'), vG = varyingProperty('vec3', 'vG');
+  mat.vertexNode = Fn(() => { const xz = grid({ gp: attribute('gp', 'vec2'), nd: nodes.element(instanceIndex) }).toVar(); const M = h2({ p: xz }).toVar(); vP.assign(M.element(0).xyz); vG.assign(M.element(1).xyz); return G.vp({ p: vP }); })();
+  mat.fragmentNode = wf(/* wgsl */`fn terrainFS(p: vec3<f32>, rg: vec3<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tNrm: texture_2d<f32>, tNrm_s: sampler, tBioA: texture_2d<f32>, tBioA_s: sampler, tBioB: texture_2d<f32>, tSoil: texture_2d<f32>, tFlow: texture_2d<f32>,
     tGA: texture_2d_array<f32>, tGB: texture_2d_array<f32>, tGA_s: sampler, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler, tTrail: texture_2d<f32>, tTrail_s: sampler, tWave: texture_2d<f32>, tWave_s: sampler) -> vec4<f32> {
     let dx = dpdx(p); let dy = dpdy(p); let cam = (*e)[24].xyz; let dist = distance(cam, p); let V = (cam - p) / dist; let time = (*e)[24].w; let uv = muv(p.xz);
     let nm = textureSample(tNrm, tNrm_s, uv); var N = nrmDec(nm); let rk = rockD(p) * rockM(N.y, dist) * 0.8; let rgx = dpdx(rk); let rgy = dpdy(rk); let cav = (nm.z - 0.5) * 2.0; let hw = (nm.w * 255.0 - 127.5) / 21.0;
@@ -60,7 +61,7 @@ export function makeTerrain(world) {
     let sl = 1.0 - N.y; let nz = (n1 - 0.5) * 1.2 + (n2 - 0.5) * 0.7; let wear = (S.y - 0.5) * 2.0; let moist = S.x;
     let steep = smoothstep(0.17, 0.33, sl + nz * 0.10 - wear * 0.05); let rockK = max(steep, B.x * smoothstep(0.08, 0.24, sl + nz * 0.16));
     let river = fl.w * smoothstep(1.6 + nz, 0.1, hw) ; let sea = smoothstep(2.5, 0.0, p.y); let under = smoothstep(0.1, -0.3, hw); let soft = 1.0 - rockK;
-    { let r1 = cross(dy, N); let r2 = cross(N, dx); let dt = dot(dx, r1); N = normalize(abs(dt) * N - sign(dt) * (rgx * r1 + rgy * r2) * 0.85); }
+    { let r1 = cross(dy, N); let r2 = cross(N, dx); let dt = dot(dx, r1); let ng = normalize(abs(dt) * N - sign(dt) * (rgx * r1 + rgy * r2) * 0.4); N = normalize(N - rg + (ng - N) * 0.5 * smoothstep(40.0, 10.0, dist)); }
     var w = array<f32, 12>();
     w[0] = A.x * soft * (0.75 + nz * 0.8); w[1] = (A.x * smoothstep(0.45, 0.8, moist + nz * 0.35) * 0.9 + A.z * 0.55 + B.z * 0.35) * soft; w[2] = (A.w * (1.0 - B.w) + A.z * 0.35 + B.x * 0.35 * smoothstep(0.35, 0.6, moist)) * soft * (0.9 + nz * 0.4);
     w[3] = (A.y * 1.1 + under * (1.0 - river) * (1.0 - sea) * 1.5) * soft; w[4] = river * 2.2 * (0.75 + nz) + sea * B.y * steep; w[5] = max(B.y * 1.4, under * sea * 2.0 * (1.0 - A.y)) * soft;
@@ -92,7 +93,7 @@ export function makeTerrain(world) {
     if (under > 0.0 && hw > -5.9) { let q = p.xz * 0.42; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.045, 1.5).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.053, 1.5).z; alb *= 1.0 + 1.6 * smoothstep(70.0, 25.0, dist) * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * smoothstep(-6.0, -2.0, hw) * smoothstep(0.0, 0.8, -hw); }
     let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; alb *= mix(vec3f(1.0), vec3f(1.06, 1.0, 0.80), cano); alb *= mix(1.0, 0.38, sat(cano * 1.6) * soft * smoothstep(60.0, 220.0, dist)); ao *= mix(1.0, 0.60, cano);
     return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);
-  }`)({ p: vP, fc: fragCoord });
+  }`)({ p: vP, rg: vG, fc: fragCoord });
   tM.material = mat;
 
   // --- ombre lointaine : marche vers l'astre dans la carte de hauteur

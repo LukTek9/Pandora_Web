@@ -151,6 +151,6 @@ fn skyCol(e: Env, d: vec3<f32>, pa: texture_2d<f32>, pa_s: sampler, pb: texture_
 fn skyFull(e: Env, d: vec3<f32>, pa: texture_2d<f32>, pa_s: sampler, pb: texture_2d<f32>, k: f32) -> vec3<f32> {
   let P = skyCol(e, d, pa, pa_s, pb, k); let S = (*e)[27]; let g = (*e)[35]; let G1 = giant(d, g.xyz, S.xyz, g.w);
   var sp = stars(d) * 0.13 * S.w; let sd = dot(d, S.xyz); sp += vec3f(1.0, 0.9, 0.75) * smoothstep(0.99994, 0.99997, sd) * 900.0 * atmoT(max(S.y, 0.0), 0.0);
-  sp = mix(sp, G1.xyz * mix(4.2, 0.26, S.w), G1.w); return P.xyz + sp * P.w;
+  sp = mix(sp, G1.xyz * mix(1.5, 0.26, S.w), G1.w); return P.xyz + sp * P.w;
 }
 `);
