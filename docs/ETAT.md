@@ -8,7 +8,8 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Relevés (Poly Haven) avec niveaux de détail : roches, troncs, souches, débris, pans de falaise (`scans.py`).
 - Image : balance des blancs automatique sur deux axes, courbe et exposition calées sur 12 photos de forêt (`scratch/stat.py`).
 - Îles en blocs érodés continus (`src/isles.js`) ; dix écorces, contreforts et racines ; soleil voilé selon la météo (`sky.voile` : null, ou 0 à 1 pour forcer).
-- Quatre critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
+- Roche en blocs fracturés à deux échelles (`rockF` dans `src/terrain.js`, copie `rockD` dans `src/gen/world.js`), éclats de près (`rockE`) ; noirs et saturation calés sur les photos ; écorce sans motif répété.
+- Cinq critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
 
 ## À faire, dans l'ordre
 1. Lieu témoin : corriger les indices du dernier critique jusqu'à ce qu'il hésite.
@@ -26,7 +27,7 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 
 ## Pièges
 - Pas de commentaire `//` au milieu d'une ligne WGSL : image noire.
-- FPS à mesurer machine au repos seulement (vérifier qu’aucun jeu ne tourne) : non mesurés depuis les nouvelles écorces.
+- FPS à mesurer machine au repos seulement (vérifier qu’aucun jeu ne tourne). Le 21 décembre 2026, après la roche fracturée : moyenne 121, 1 % bas 55 à 79 ; plus lents : ripisylve 106, hautes-terres 107, forêt 117.
 - `rocky` (JS) et `rockD`/`rockM` (WGSL) doivent rester accordés.
 - Les `.blend` téléchargés s'ouvrent sans script (`--disable-autoexec`).
 - Pans de falaise (espèce 12) : la teinte de l'instance porte l'angle de basculement.
