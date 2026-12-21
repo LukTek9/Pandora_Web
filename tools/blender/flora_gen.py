@@ -120,7 +120,7 @@ def grow(R, base, nT, c, rad, G, D):
     """Ramification par ordres (charpentières, branches, rameaux) : chaque axe ondule, ploie sous son poids puis se redresse, et porte ses latéraux en alternance."""
     P = [np.array(p, float) for p, _ in base]; par = [q for _, q in base]; W = unit(R.normal(size=(6, 3))) * 2.6; F = R.random(6) * 6.283; occ = {}; vx = D * 1.25; todo = []; c, rad = np.array(c), np.array(rad)
     def env(p):  # 1 au contour irrégulier du houppier
-        q = (p - c) / rad; return np.linalg.norm(q) / (0.92 + 0.30 * np.sin(unit(q) @ W.T + F).sum() / 6 ** 0.5)
+        q = (p - c) / rad; return np.linalg.norm(q) / (0.90 + 0.44 * np.sin(unit(q) @ W.T + F).sum() / 6 ** 0.5)
     def side(g, az, an):
         a = unit(np.cross(g, UP) + 1e-6); return unit(g * math.cos(an) + rot(a, g, az) * math.sin(an))
     y0, y1 = G['y']; top = P[nT - 1][1]; ks = [k for k in range(nT) if y0 <= P[k][1] <= top - 0.2]; n1 = G['n']; az = R.random() * 6.283
@@ -188,7 +188,7 @@ def tree(sp, v):
             dist[k] = dist[par[k]] + (0 if k < nb0 else np.linalg.norm(P[k] - P[par[k]])); limb[k] = limb[par[k]] if (k < nb0 or par[k] >= nb0) else (len(set(limb)) * 0.618) % 1
     flex = 0.35 * (hgt / S['H']) ** 1.6 + 0.035 * dist
     # occlusion : densité de feuillage en voxels, rayons vers le ciel
-    tw = [k for k in range(nb0, n) if tips[k] or (r[k] < S['r0'] * 2.6 and R.random() < {0: 0.55, 1: 0.50, 2: 0.75, 3: 0.55, 4: 0.6, 6: 0.55}[sp])]; tw = np.array(tw); vx = {0: 0.9, 1: 0.7, 2: 0.55, 3: 0.55, 4: 0.4, 6: 0.35}[sp]; lo = P.min(0) - 3; hi = P.max(0) + 3; sh = np.ceil((hi - lo) / vx).astype(int) + 1; V = np.zeros(sh); np.add.at(V, tuple(((P[tw] - lo) / vx).astype(int).T), 1.0)
+    tw = [k for k in range(nb0, n) if tips[k] or (r[k] < S['r0'] * 2.6 and R.random() < {0: 0.42, 1: 0.36, 2: 0.60, 3: 0.40, 4: 0.45, 6: 0.38}[sp])]; tw = np.array(tw); vx = {0: 0.9, 1: 0.7, 2: 0.55, 3: 0.55, 4: 0.4, 6: 0.35}[sp]; lo = P.min(0) - 3; hi = P.max(0) + 3; sh = np.ceil((hi - lo) / vx).astype(int) + 1; V = np.zeros(sh); np.add.at(V, tuple(((P[tw] - lo) / vx).astype(int).T), 1.0)
     dirs = unit(np.array([rot(rot(A(0, 1, 0), A(1, 0, 0), th), UP, ph_) for th, m in ((0.25, 4), (0.8, 7), (1.3, 9)) for ph_ in np.arange(m) / m * 6.283 + th])); wd = np.array([max(0.15, d[1]) for d in dirs]); dens = {0: 0.30, 1: 0.26, 2: 0.26, 3: 0.26, 4: 0.28, 6: 0.22}[sp]
     def light(Q):
         T = np.ones((len(Q), len(dirs)))
@@ -199,14 +199,14 @@ def tree(sp, v):
         a = (T * wd).sum(1) / wd.sum(); b = unit((T[:, :, None] * wd[None, :, None] * dirs[None]).sum(1) + A(0, 1e-3, 0)); return a, b
     aoP, _ = light(P); aoP = np.clip(aoP, 0.05, 1)
     # rameaux : position, direction, face, échelle, modèle, occlusion, normale moyenne, souplesse, phase
-    TW = []; cen = P[tw].mean(0); nu = {q for q in set(limb) if R.random() < {0: 0.10, 1: 0.14, 2: 0.08, 3: 0.14, 4: 0.12, 6: 0.16}[sp]}  # branches mortes
+    TW = []; cen = P[tw].mean(0); nu = {q for q in set(limb) if R.random() < {0: 0.18, 1: 0.24, 2: 0.14, 3: 0.24, 4: 0.20, 6: 0.90 if v == 5 else 0.22}[sp]}  # branches mortes ; la sixième variante d'arbuste est presque sèche
     aT, bT = light(P[tw])
     for a_, b_, k in zip(aT, bT, tw):
         g = unit(P[k] - P[par[k]]); m = 1 if tips[k] else 2 if R.random() < 0.3 else 1
         for q in range(m):
             sdv = rdir(R, 0.0, 1.0); d = unit(g * (1.0 if tips[k] else 0.35) + sdv * (0.35 if tips[k] else 0.95) + unit(P[k] - cen) * 0.30 + b_ * 0.45 + A(0, {0: 0.15, 1: -0.02, 2: 0.2, 3: 0.1, 4: 0.1, 6: 0.0}[sp], 0)); up = unit(b_ * 0.8 + UP * 0.9 + rdir(R) * 0.35)
             if limb[k] and limb[k] in nu and R.random() < 0.9: continue
-            if a_ < 0.10 and R.random() < 0.6: continue  # cœur sombre du houppier : peu de feuilles
+            if R.random() < 0.92 * np.clip((0.34 - a_) / 0.24, 0, 1): continue  # cœur sombre du houppier : rameaux nus
             TW.append([*(P[k] - d * 0.05), *d, *up, u(0.75, 1.2) * (0.85 + 0.25 * a_) * {0: 1.35, 1: 1.25, 2: 1.0, 3: 1.0, 4: 0.8, 6: 0.55 if v in (3, 4) else 0.95}[sp], R.integers(4), max(0.05, a_), *b_, flex[k], limb[k]])
     TW = np.array(TW, np.float32)
     # branches : enchaînements du plus gros enfant ; point = position, rayon, occlusion, souplesse, phase
@@ -221,6 +221,16 @@ def tree(sp, v):
         c = np.array(c); rr = r[c].copy()
         if par[c[0]] >= 0 or len(CH): rr[0] = min(rr[0], rr[1] * 1.7)  # collet de la fourche
         CH.append(np.c_[P[c], rr, aoP[c], flex[c], limb[c]].astype(np.float32))
+    if sp in (0, 1, 3):  # chicots et branches sèches le long du fût, sous le houppier
+        y1 = {0: th * 0.95, 1: th * 1.1, 3: th * 1.1}[sp]; az = u(0, 6.28)
+        for i in range(R.integers(*{0: (12, 24), 1: (7, 15), 3: (6, 13)}[sp])):
+            y = y1 * (0.12 + 0.88 * R.random() ** 0.6); az += 2.4 + u(-0.8, 0.8); L = {0: 2.6, 1: 1.7, 3: 1.2}[sp] * R.random() ** 1.6 + 0.12; el = u(-0.35, 0.6); g = A(math.cos(az) * math.cos(el), math.sin(el), math.sin(az) * math.cos(el)); q = [wob(y)]; rb = np.interp(y, CH[0][:, 1], CH[0][:, 3]); r1 = min(0.35 * rb, 0.005 + 0.011 * L); st = [(q[0], g, L + rb, r1, 0)]
+            while st:
+                o, g, l, r1, od = st.pop(); ns = max(3, int(l / 0.16)); q = [o]; b = rdir(R)
+                for k in range(ns):
+                    g = unit(g + rdir(R) * 0.20 + b * 0.05 - UP * 0.05); q.append(q[-1] + g * l / ns)
+                    if od < 2 and k > ns * 0.35 and R.random() < 0.34: st.append((q[-1], unit(g + rdir(R) * 0.9), l * u(0.2, 0.5), r1 * 0.55, od + 1))
+                q = np.array(q); s = len(q); CH.append(np.c_[q, np.linspace(r1, max(0.0025, r1 * 0.35), s), np.full(s, 0.6), np.full(s, 0.02) + 0.03 * np.linspace(0, l, s), np.full(s, u(0, 1))].astype(np.float32))
     if sp == 2:  # échasses ; le bas du tronc s'effile
         CH[0][:5, 3] *= (0.25, 0.55, 0.8, 0.93, 1)
         o = P[0]
@@ -286,11 +296,11 @@ def plant(kind, v, lod=0):
                 t = 0.18 + 0.82 * i / max(1, n - 1); p = o + lean * t * t + A(0, h * t - 0.03, 0)
                 for k in (0, 1): m.leaf('net' if v % 2 else 'shr', j(), p, G(a0 + i * 1.57 + k * 3.14, 0.35 + 0.5 * t), unit(A(0, 1, 0) + rdir(R) * 0.2), u(0.08, 0.14) * (1.25 - 0.7 * t), curl=u(0.5, 1.0), fold=0.25, seg=2, flex=(0.07 * t, 0.07 * t + 0.02), ao=0.6 + 0.4 * t)
     elif kind == 'litiere':  # feuilles mortes posées, recourbées, sur 1,3 m
-        for i in range(46):
-            f = ['dry', 'dry', 'dr2', 'dr3', 'dr4', 'dr5', 'dry'][R.integers(7)]; r = 0.75 * math.sqrt(R.random()); a = R.random() * 6.283; L = u(0.07, 0.17) if f != 'dr2' else u(0.10, 0.2); c = u(-0.9, 1.3); m.leaf(f, j(), A(math.cos(a) * r, 0.006 + 0.018 * R.random(), math.sin(a) * r), G(R.random() * 6.283, u(-0.05, 0.25)), unit(A(0, 1, 0) + rdir(R) * 0.35), L, curl=c, fold=u(-0.35, 0.5), twist=u(-0.5, 0.5), seg=3, flex=(0, 0), ao=0.8)
+        for i in range(84):
+            f = ['dry', 'dry', 'dr2', 'dr3', 'dr4', 'dr5', 'dry'][R.integers(7)]; r = 0.75 * math.sqrt(R.random()); a = R.random() * 6.283; L = 0.028 + 0.115 * R.random() ** 1.8; c = u(-0.9, 1.3); m.leaf(f, j(), A(math.cos(a) * r, 0.006 + 0.018 * R.random(), math.sin(a) * r), G(R.random() * 6.283, u(-0.05, 0.25)), unit(A(0, 1, 0) + rdir(R) * 0.35), L, w=u(0.35, 1.1), curl=c, fold=u(-0.35, 0.5), twist=u(-0.5, 0.5), seg=3 if L > 0.07 else 1, flex=(0, 0), ao=0.8)
     elif kind == 'brindilles':  # bois mort tombé
-        for i in range(R.integers(7, 12)):
-            b = bark(['brun', 'gris', 'fendu'][R.integers(3)]); L = u(0.15, 0.9); a = R.random() * 6.283; o = G(R.random() * 6.283, 0) * 0.55 * R.random(); r0 = 0.004 + 0.010 * L * R.random(); d = G(a, 0); s2 = A(-d[2], 0, d[0]); P = np.array([o + d * L * t + s2 * 0.05 * L * math.sin(t * 5 + i) + A(0, r0 + 0.02 * L * abs(math.sin(t * 4 + i)), 0) for t in np.linspace(0, 1, 6)]); m.tube(P, np.linspace(r0, r0 * 0.45, 6), 5, b, vs=2.5, ao=0.8)
+        for i in range(R.integers(16, 26)):
+            b = bark(['brun', 'gris', 'fendu'][R.integers(3)]); L = 0.10 + 0.85 * R.random() ** 1.7; a = R.random() * 6.283; o = G(R.random() * 6.283, 0) * 0.55 * R.random(); r0 = 0.0024 + 0.009 * L * R.random() + 0.006 * (i < 4); d = G(a, 0); s2 = A(-d[2], 0, d[0]); P = np.array([o + d * L * t + s2 * L * (0.07 * math.sin(t * 5 + i) + 0.03 * math.sin(t * 13 + 2 * i)) + A(0, r0 + 0.02 * L * abs(math.sin(t * 4 + i)), 0) for t in np.linspace(0, 1, 6)]); m.tube(P, np.linspace(r0, r0 * 0.45, 6), 5, b, vs=2.5, ao=0.8)
             if L > 0.4:
                 for q in (2, 3): e = P[q] + (d + s2 * (1 if q & 1 else -1)) * L * 0.18 + A(0, 0.02, 0); m.tube([P[q], (P[q] + e) / 2, e], [r0 * 0.6, r0 * 0.45, r0 * 0.3], 4, b, vs=2.5, ao=0.8)
     elif kind == 'buisson':  # arbuste : tiges ligneuses garnies de feuilles

@@ -10,12 +10,12 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Îles en blocs érodés continus (`src/isles.js`) ; dix écorces, contreforts et racines ; soleil voilé selon la météo (`sky.voile` : null, ou 0 à 1 pour forcer).
 - Roche en blocs fracturés à deux échelles (`rockF` dans `src/terrain.js`, copie `rockD` dans `src/gen/world.js`), éclats de près (`rockE`) ; noirs et saturation calés sur les photos ; écorce sans motif répété.
 - Litière plus dense et fondue dans l'humus ; joints de roche irréguliers (blocs voisins soudés).
-- Six critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
+- Roche à facettes et joints fins ; bois mort, chicots, houppiers ajourés, litière fragmentée.
+- Sept critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
 
 - Lot navigateur : WGSL réécrit sans pointeur `storage` (`src/wgsl.js`), panneau d'erreurs (`src/diag.js`). Firefox : corrigé, à confirmer par l'utilisateur.
 
 ## À faire, dans l'ordre
-1. Vitesse : le 22 décembre 2026, forêt 102, ripisylve 89, hautes-terres 88 après cette étape (117, 106, 107 avant). Regagner le coût de la déformation des joints (`rockB`) et de la litière.
 1. Lieu témoin : corriger les indices du dernier critique jusqu'à ce qu'il hésite.
 2. Défauts francs du tour 3 (`docs/REALISME.md`, point 1).
 3. Bord des îles (végétation et racines qui débordent), eau et écume, nuit, faune, mains.
