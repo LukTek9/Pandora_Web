@@ -45,3 +45,20 @@ Avant ce tour, deux défauts nés du tour 1 ont été corrigés : la caméra pou
 | Netteté égale partout, pas de grain | accentuation réduite, grain de capteur plus fort la nuit |
 
 **FPS après corrections** (graine 55, mêmes conditions) : 156 à 217 images/s de moyenne, 1 % bas 90 à 120.
+
+## Tour 3 (graine 55)
+
+**Verdict** : 29 images sur 29 bien classées (15 captures, 14 photos). Confiance sur les captures : 95 à 99 %, contre 98 à 99,5 % au tour 2. Les trois suites sont reconnues comme rendus. Une vue d'animal, tombée face à une paroi, a été écartée avant l'envoi : la faune n'a donc pas été jugée à ce tour.
+
+Le critique juge le ciel et la lumière générale « proches du but ». La végétation, le contact au sol et l'écume ne le sont pas.
+
+**Corrections : aucune encore.** Travail interrompu ici. À reprendre dans cet ordre :
+
+1. Défauts francs : bord de terrain en escalier et texture en lamelles près des îles, feuille d'éventail détachée de sa tige, écume en festons triangulaires dans la mangrove, racines coupées à plat au-dessus des talus, tache d'ombre isolée en prairie.
+2. Feuillage en touffes d'un seul ton, vert-jaune trop saturé.
+3. Arbres trop semblables, pas de sous-étage ni d'arbres morts.
+4. Écume en ruban : rouleau irrégulier, dentelle, traces sur le sable.
+5. Plaques de matière au sol, collet des troncs sans terre ni litière.
+6. Texture d'écorce étirée sur les contreforts, relief en pâte lissée.
+
+**État de la boucle** : la condition de fin (deux critiques de suite trompés) n'est pas atteinte. La règle d'arrêt (trois tours sans progrès visible) ne l'est pas non plus.

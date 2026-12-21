@@ -64,6 +64,7 @@ Ryzen 7 7800X3D, Radeon RX 9070 XT, Chrome sans fenêtre, 2560 × 1440, sans syn
 | Îles suspendues | 228 | 127 | 8 |
 | Vue aérienne | 211 | 113 | 13 |
 
+- Ces mesures datent de la première livraison. Depuis les corrections de réalisme : 156 à 217 images/s de moyenne et 1 % bas de 90 à 120 (graine 55). Le réalisme n'est pas validé : trois critiques sur trois reconnaissent tous les rendus. Détail et suite dans `docs/REALISME.md`.
 - L'objectif de 120 images/s est tenu en moyenne partout. Le 1 % bas passe sous 120 dans six vues sur huit.
 - Course de 45 s depuis le point de départ : 8 620 images, dont 7 de plus de 11 ms ; la pire dure 17 ms. Cause : le ramasse-miettes de Chrome, qui libère les objets WebGPU.
 - Une vue bouchée par du feuillage tout proche a coûté 8,3 ms par image (mesure faite avant le regroupement des passes, non refaite).
