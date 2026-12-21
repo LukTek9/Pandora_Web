@@ -71,7 +71,7 @@ export function makeTerrain(world) {
     const SC = array<f32, 12>(2.1, 2.7, 2.0, 2.6, 1.7, 2.6, 2.4, 7.5, 6.5, 4.6, 2.2, 2.5);
     var id = vec3i(0); var bw = vec3f(-1.0);
     for (var i = 0; i < 12; i++) { let v = w[i]; if (v > bw.x) { bw = vec3f(v, bw.xy); id = vec3i(i, id.xy); } else if (v > bw.y) { bw = vec3f(bw.x, v, bw.y); id = vec3i(id.x, i, id.y); } else if (v > bw.z) { bw.z = v; id.z = i; } }
-    bw = max(bw, vec3f(0.0)); bw /= bw.x + 1e-4; var Nt = N; if (rockM(nrmDec(nm).y, dist) > 0.0) { let c = cross(dx, dy); Nt = normalize(mix(N, c * sign(dot(c, V)) / max(length(c), 1e-12), 0.85)); } let near = smoothstep(45.0, 170.0, dist);
+    bw = max(bw, vec3f(0.0)); bw /= bw.x + 1e-4; var Nt = N; if (rockM(nrmDec(nm).y, dist) > 0.0) { let r1 = cross(dy, N); let r2 = cross(N, dx); let dt = dot(dx, r1); Nt = normalize(abs(dt) * N - sign(dt) * (rgx * r1 + rgy * r2)); } let near = smoothstep(45.0, 170.0, dist);
     let m0 = matAt(tGA, tGB, tGA_s, id.x, SC[id.x], p, Nt, dx, dy, near); var M = m0;
     if (bw.y > 0.12) {
       let m1 = matAt(tGA, tGB, tGA_s, id.y, SC[id.y], p, Nt, dx, dy, near); var m2 = m1; if (bw.z > 0.25) { m2 = matAt(tGA, tGB, tGA_s, id.z, SC[id.z], p, Nt, dx, dy, near); }

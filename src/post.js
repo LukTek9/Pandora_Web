@@ -119,11 +119,22 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
   const up = chain.slice(1).map((c) => { const s = tex(c); return quad(upSrc({ fc, tx: s, sm: samplerOf(s) }), { blending: THREE.AdditiveBlending, transparent: true }); });
   T('tBloom', chain[0].texture);
 
-  const final = quad(wf(/* wgsl */`fn finFS(fc: vec4<f32>, tFinal: texture_2d<f32>, tBloom: texture_2d<f32>, tBloom_s: sampler, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
+  // Exposition locale : grille bilatérale 64 x 36 x 12 de la luminance, un pas par diaphragme ; elle rapproche le soleil et l'ombre sans aplatir le détail ni laisser de halo
+  const LOC = rt(768, 36), loc = quad(wf(/* wgsl */`fn locFS(fc: vec4<f32>, tFinal: texture_2d<f32>) -> vec4<f32> {
+    let sz = vec2f(textureDimensions(tFinal)); let z = floor(fc.x / 64.0); let u = vec2f(fc.x - z * 64.0, fc.y); var s = 0.0; var w = 0.0; let lz = z - 6.5;
+    for (var i = 0; i < 81; i++) { let o = (vec2f(f32(i % 9), f32(i / 9)) - 4.0) * 0.375; let q = clamp((u + o) / vec2f(64.0, 36.0), vec2f(0.0), vec2f(0.9999)); let c = lum(textureLoad(tFinal, vec2i(q * sz), 0).xyz); let l = clamp(log2(c / max(1.0 - c, 0.012) + 1e-4), -7.0, 5.0); let d = l - lz; let k = exp(-d * d * 0.45 - dot(o, o) * 0.55) + 1e-6; s += k * l; w += k; }
+    return vec4f(s / w, w, 0.0, 1.0); }`)({ fc }));
+  T('tLoc', LOC.texture);
+
+  const final = quad(wf(/* wgsl */`fn finFS(fc: vec4<f32>, tFinal: texture_2d<f32>, tBloom: texture_2d<f32>, tBloom_s: sampler, tLoc: texture_2d<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
     let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let uv = fc.xy * R.zw; let c = textureLoad(tFinal, px, 0).xyz;
     let n = textureLoad(tFinal, max(px - vec2i(0, 1), vec2i(0)), 0).xyz; let s = textureLoad(tFinal, min(px + vec2i(0, 1), mx), 0).xyz; let w = textureLoad(tFinal, max(px - vec2i(1, 0), vec2i(0)), 0).xyz; let o = textureLoad(tFinal, min(px + vec2i(1, 0), mx), 0).xyz;
     let mn = min(c, min(min(n, s), min(w, o))); let mxx = max(c, max(max(n, s), max(w, o))); let am = sqrt(sat(min(mn.y, 1.0 - mxx.y) / max(mxx.y, 1e-4))); let sk = -am * 0.12; var k = max((c + (n + s + w + o) * sk) / (1.0 + 4.0 * sk), vec3f(0.0));
-    k = k / max(1.0 - lum(k), 0.012); k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
+    k = k / max(1.0 - lum(k), 0.012);
+    { let l = clamp(log2(lum(k) + 1e-4), -7.0, 5.0); let z = clamp(l + 6.5, 0.0, 10.999); let g = clamp(uv * vec2f(64.0, 36.0) - 0.5, vec2f(0.0), vec2f(62.999, 34.999)); let g0 = vec2i(g); let f = g - vec2f(g0); var a = 0.0; var b = 0.0;
+      for (var i = 0; i < 8; i++) { let o = vec3i(i & 1, (i >> 1) & 1, i >> 2); let t = textureLoad(tLoc, vec2i(g0.x + o.x + (i32(z) + o.z) * 64, g0.y + o.y), 0).xy; let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - fract(z), fract(z), o.z == 1) * (t.y + 1e-4); a += w * t.x; b += w; }
+      let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.16, 0.30, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
+    k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
     let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
@@ -136,7 +147,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     R0, R1, sky, ao: () => ao(AO), base: () => sky(R1), fog: () => fog(FOG), comp: () => comp(COMP),
     resolve() {
       renderer.compute(expo); const src = HIST[ping], dst = HIST[1 - ping]; G.tHist.value = src.texture; taa(dst); G.uReset.value = 0; G.tFinal.value = dst.texture; ping = 1 - ping;
-      dn.forEach((p, i) => p(chain[i])); renderer.autoClear = false; for (let i = up.length - 1; i >= 0; i--) up[i](chain[i]); renderer.autoClear = true;
+      loc(LOC); dn.forEach((p, i) => p(chain[i])); renderer.autoClear = false; for (let i = up.length - 1; i >= 0; i--) up[i](chain[i]); renderer.autoClear = true;
     },
     final: (target = null) => final(target),
   };
