@@ -70,7 +70,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     let px = vec2i(fc.xy); let c = textureLoad(tC1, px, 0).xyz; let d = max(textureLoad(tD0, px, 0), textureLoad(tD1, px, 0)); let z = linZ(d); let b = (px - 1) / 2; let mx = vec2i(textureDimensions(tFog)) - 1; var s = vec4f(0.0); var w = 1e-5; let f = (vec2f(px) - 0.5) * 0.5 - vec2f(b);
     for (var i = 0; i < 4; i++) { let o = vec2i(i & 1, i >> 1); let q = clamp(b + o, vec2i(0), mx); let qz = linZ(max(textureLoad(tD0, q * 2, 0), textureLoad(tD1, q * 2, 0))); let bw = mix(1.0 - f.x, f.x, f32(o.x)) * mix(1.0 - f.y, f.y, f32(o.y)); let k = (bw + 0.02) * exp(-abs(qz - z) / z * 12.0) + 1e-5; s += textureLoad(tFog, q, 0) * k; w += k; }
     s /= w; var r = c * s.w + s.xyz; let W = (*e)[57];
-    if (W.x > 0.5) { let P = wpos(e, fc.xy, max(d, 1e-5)); let cam = (*e)[24].xyz; let dist = min(distance(P, cam), 120.0); let v = normalize(P - cam); let ab = exp(-vec3f(0.24, 0.085, 0.07) * dist * W.z); let up = exp(-max(0.0, W.y - cam.y) * 0.09); r = r * ab + (1.0 - ab) * vec3f(0.05, 0.30, 0.29) * (((*e)[29].xyz * 1.4 + (*e)[26].xyz * (0.05 + 0.25 * hgp(dot(v, (*e)[25].xyz), 0.6)))) * up * (0.55 + 0.45 * v.y); }
+    if (W.x > 0.5) { let P = wpos(e, fc.xy, max(d, 1e-5)); let cam = (*e)[24].xyz; let dist = min(distance(P, cam), 120.0); let v = normalize(P - cam); let ab = exp(-vec3f(0.20, 0.058, 0.048) * dist * W.z); let up = exp(-max(0.0, W.y - cam.y) * 0.09); r = r * ab + (1.0 - ab) * vec3f(0.05, 0.30, 0.29) * (((*e)[29].xyz * 1.4 + (*e)[26].xyz * (0.05 + 0.25 * hgp(dot(v, (*e)[25].xyz), 0.6)))) * up * (0.95 + 0.75 * v.y); }
     return vec4f(max(r, vec3f(0.0)), z);
   }`)({ fc }));
 

@@ -82,7 +82,7 @@ export function makeTerrain(world) {
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;
     let tr = torus(p.xz, (*e)[34].xz, 64.0); let tk = textureSampleLevel(tTrail, tTrail_s, tr.xy, 0.0); let mossK = (w[1] + w[11] + w[0] * 0.5 + w[2] * 0.4) * step(0.0, hw);
-    let cell = smoothstep(0.35, 0.8, M.h) * (0.5 + 0.5 * vn(p.xz * 23.0)); em += vec3f(0.10, 0.95, 0.62) * tk.y * tr.z * mossK * (0.25 + 1.3 * cell) * mix(0.35, 0.40, nt) * (0.25 + nt);
+    let cell = smoothstep(0.35, 0.8, M.h) * (0.5 + 0.5 * vn(p.xz * 23.0)); em += vec3f(0.10, 0.95, 0.62) * tk.y * tr.z * mossK * (0.10 + 1.6 * cell) * mix(0.05, 0.13, nt); alb *= 1.0 - 0.35 * tk.y * tr.z * step(0.0, hw);
     // réseau de filaments lumineux, rare, dans l'humus humide
     let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.050 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
     if (under > 0.0 && hw > -5.9) { let q = p.xz * 0.42; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.045, 1.5).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.053, 1.5).z; alb *= 1.0 + 1.6 * smoothstep(70.0, 25.0, dist) * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * smoothstep(-6.0, -2.0, hw) * smoothstep(0.0, 0.8, -hw); }

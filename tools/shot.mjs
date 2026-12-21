@@ -11,7 +11,7 @@ await p.waitForFunction('window.ready||window.failed', { timeout: 45000, polling
 if (await p.evaluate('window.failed')) { console.log(await p.evaluate('window.failed')); await b.close(); process.exit(1); }
 await p.addStyleTag({ content: '#keys,#load,#hud{display:none!important}' }); await p.evaluate('V.auto=false');
 for (const v of views) {
-  const [name, at, hour, js] = v.split('|');
+  const [name, at, hour, ...rest] = v.split('|'), js = rest.join('|');
   const info = await p.evaluate(async (at, hour, js) => {
     const a = at.split(','); let x, z, r; if (V.world.pois[a[0]]) { [x, z] = V.world.pois[a[0]]; r = a.slice(1).map(Number); } else { x = +a[0]; z = +a[1]; r = a.slice(2).map(Number); }
     if (hour) V.setHour(+hour); V.player.teleport(x, z, r[0] || 0, r[1] || 0, r[2]); if (js) await eval(js); V.settle(40); await V.renderer.backend.device.queue.onSubmittedWorkDone(); return [x, z, V.player.eye.y.toFixed(1), V.terrain.stats()].join(' ');
