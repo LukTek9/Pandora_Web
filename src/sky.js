@@ -76,7 +76,7 @@ fn giant(d: vec3<f32>, g: vec3<f32>, sun: vec3<f32>, R: f32) -> vec4<f32> {
 }
 `);
 
-export function makeSky(renderer) {
+export function makeSky(renderer, seed = 7) {
   // Bruit 3D tuilable pour les nuages (Perlin-Worley)
   const n3 = new THREE.Storage3DTexture(128, 128, 128); n3.format = THREE.RGBAFormat; n3.type = THREE.UnsignedByteType; n3.minFilter = n3.magFilter = THREE.LinearFilter; n3.wrapS = n3.wrapT = n3.wrapR = THREE.RepeatWrapping; n3.generateMipmaps = false; G.tN3 = texture3D(n3);
   const mk3 = wf(/* wgsl */`fn mkNoise3(i: u32, o: texture_storage_3d<rgba8unorm, write>) -> void {
@@ -91,11 +91,12 @@ export function makeSky(renderer) {
     let k = i * ${SLICES}u + ((sl * 29u + (i / ${PW / SLICES}u) * 7u) % ${SLICES}u); let px = vec2u(k % ${PW}u, k / ${PW}u); let d = panoDir((vec2f(px) + fract(vec2f(0.5) + seq * vec2f(0.7549, 0.5698))) / vec2f(${PW}.0, ${PH}.0));
     let S = (*e)[27].xyz; let SC = (*e)[28].xyz; let A = atmo(d, S, SC, 1e9); let g = (*e)[35].xyz; let nightK = (*e)[27].w;
     var col = A[0] + atmo(d, g, vec3f(0.055, 0.075, 0.07) * nightK, 1e9)[0]; var tr = A[1];
+    let vo = (*e)[39].y; if (vo > 0.0 && d.y > -0.05) { let w = d.xz / (d.y + 0.12); let q = vec3f(w * 0.09 + ct * 0.0004, 0.4); let nv = textureSampleLevel(n3, n3_s, q, 0.0).z * 0.6 + textureSampleLevel(n3, n3_s, q * 2.7, 0.0).z * 0.4; let v1 = sat(vo * (0.72 + 0.7 * nv)); let sg = sat(dot(d, S)); let lv = SC.y * atmoT(max(S.y, 0.0), 0.0).y * vec3f(0.95, 1.0, 1.06) * 0.17 * max(S.y + 0.04, 0.0) * (0.72 + 0.35 * nv + 0.35 * d.y + 1.6 * pow(sg, 6.0) * (1.0 - 0.5 * vo) + 5.0 * pow(sg, 60.0) * (1.0 - vo)); col = mix(col, lv + col * 0.3, v1); tr *= 1.0 - v1; }
     // nuages : couche entre 1300 et 2700 m
     let cov = (*e)[39].x; let t0 = 1300.0 / max(d.y, 0.02); let t1 = min(2700.0 / max(d.y, 0.02), t0 + 9000.0); var T1 = 1.0; var C = vec3f(0.0);
     if (d.y > 0.02) {
       let n = 56; let st = (t1 - t0) / f32(n); var t = t0 + st * fract(h2i(vec2i(px), 3u) + seq * 0.618); let mu = dot(d, S); let hg = 0.0796 * (0.75 * 0.75 / pow(1.0625 + 0.25 - 1.0 * mu * 1.0 + 0.0, 1.5) + 0.35 * 1.9 * pow(sat(mu), 40.0) * 6.0 + 0.55);
-      let keyC = SC * atmoT(S.y, 1500.0) + vec3f(0.05, 0.07, 0.065) * nightK * 0.6; let L = select(g, S, S.y > -0.04); let aC = (*e)[29].xyz * 0.95 + (*e)[30].xyz * 0.35;
+      let keyC = SC * (1.0 - 0.9 * vo) * atmoT(S.y, 1500.0) + vec3f(0.05, 0.07, 0.065) * nightK * 0.6; let L = select(g, S, S.y > -0.04); let aC = (*e)[29].xyz * 0.95 + (*e)[30].xyz * 0.35;
       for (var j = 0; j < n; j++) {
         let p = d * t; let h = (p.y - 1300.0) / 1400.0; let dn = cloudD(n3, n3_s, p, h, cov, ct);
         if (dn > 0.002) { var od = 0.0; for (var q = 1; q < 6; q++) { let s = p + L * (45.0 * f32(q * q) * 0.55); od += cloudD(n3, n3_s, s, (s.y - 1300.0) / 1400.0, cov, ct) * 45.0 * f32(q) * 0.75; }
@@ -109,17 +110,18 @@ export function makeSky(renderer) {
   const passes = pano.map((t) => Fn(() => { cloudCS({ i: instanceIndex, sl: uSlice, ct: uCT, o: storageTexture(t), n3: G.tN3, old: pn, seq: uSeq, keep: uKeep }); })().compute((PW * PH) / SLICES));
 
   let write = 2, a = 0, b = 1, slice = 0, ct = 0; const u = uSlice;
-  const state = { hour: 10, target: 10, speed: 24 / (20 * 60) }; // un jour en 20 min
+  const state = { hour: 10, target: 10, speed: 24 / (20 * 60), t: 0, voile: null }; // un jour en 20 min ; voile : null = temps qu'il fait, sinon 0 (soleil franc) à 1 (ciel couvert)
   const v3 = new THREE.Vector3();
   state.sunAt = (h) => { const t = ((h - 6) / 24) * Math.PI * 2; return v3.set(Math.cos(t) * 0.92, Math.sin(t) * 0.9 + 0.02, 0.42 - 0.1 * Math.sin(t)).normalize(); };
   state.update = (dt, time) => {
-    state.hour = (state.hour + state.speed * dt) % 24;
+    state.hour = (state.hour + state.speed * dt) % 24; state.t += state.speed * dt; const vo = state.voile ?? THREE.MathUtils.smoothstep(0.62 * Math.sin(state.t * 0.61 + seed * 1.7) + 0.5 * Math.sin(state.t * 0.23 + seed), 0.0, 0.85) * 0.95; state.vo = E[I.CLOUD * 4 + 1] = vo;
     const s = state.sunAt(state.hour), sy = s.y, night = THREE.MathUtils.smoothstep(-sy, -0.02, 0.17), E0 = [21, 19.6, 18];
     const st = sunTrans(sy), up = [0, 0, 0], hz = [0, 0, 0], sun = [s.x, s.y, s.z], g = [giantDir.x, giantDir.y, giantDir.z], EG = [0.055 * night, 0.075 * night, 0.07 * night];
     const add = (o, d, w) => { const c = atmo(d, sun, E0), c2 = night > 0.001 ? atmo(d, g, EG) : [0, 0, 0]; for (let k = 0; k < 3; k++) o[k] += (c[k] + c2[k]) * w; };
     add(up, [0, 1, 0], 0.4); for (let k = 0; k < 4; k++) { const t = k * 1.5708 + 0.4; add(up, [Math.cos(t) * 0.7, 0.714, Math.sin(t) * 0.7], 0.15); add(hz, [Math.cos(t) * 0.97, 0.243, Math.sin(t) * 0.97], 0.25); }
+    for (let k = 0; k < 3; k++) { const c = E0[1] * st[1] * [0.95, 1, 1.06][k] * 0.17 * Math.max(0, sy + 0.04); up[k] += (c + up[k] * 0.3 - up[k]) * vo; hz[k] += (c * 0.8 + hz[k] * 0.3 - hz[k]) * vo; } // voile : le soleil passe dans le ciel
     const day = THREE.MathUtils.smoothstep(sy, -0.03, 0.05), key = day > 0.02 ? s : giantDir, amb = 1.5, nf = [0.0028 * night, 0.0058 * night, 0.0088 * night];
-    const kc = day > 0.02 ? st.map((t, k) => E0[k] * t * 0.86 * day) : [0.080 * night, 0.108 * night, 0.125 * night];
+    const kc = day > 0.02 ? st.map((t, k) => E0[k] * t * 0.86 * day * (1 - 0.93 * vo)) : [0.080 * night, 0.108 * night, 0.125 * night];
     setE(I.SUND, s.x, s.y, s.z, night); setE(I.SUNC, ...E0, 1); setE(I.KEYD, key.x, key.y, key.z, day); setE(I.KEYC, ...kc, 1);
     setE(I.AUP, ...up.map((c, k) => c * amb + nf[k]), 1); setE(I.AHZ, ...hz.map((c, k) => c * amb * 0.8 + nf[k]), 1);
     const ky = Math.max(0, key.y); setE(I.ADN, ...[0.11, 0.115, 0.06].map((r, k) => r * (kc[k] * ky * 0.32 + (up[k] + hz[k]) * 0.6) + nf[k] * 0.3), 1);

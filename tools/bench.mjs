@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer-core';
 const [, , seed = '7', sec = '6', only] = process.argv;
 const b = await puppeteer.launch({ executablePath: process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', userDataDir: process.env.PROFILE, protocolTimeout: 120000, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--window-size=2560,1440', '--disable-gpu-vsync', '--disable-frame-rate-limit'], defaultViewport: { width: 2560, height: 1440 } });
 const p = await b.newPage(); p.on('pageerror', (e) => { console.log('pageerror', e.message); process.exit(1); });
-await p.goto(`${process.env.URL ?? 'http://localhost:3123/'}?seed=${seed}${process.env.Q ?? ''}`); await p.waitForFunction('window.ready||window.failed', { timeout: 60000, polling: 200 });
+await p.goto(`${process.env.URL ?? 'http://localhost:3123/'}?seed=${seed}${process.env.Q ?? ''}`); await p.waitForFunction('window.ready||window.failed', { timeout: 200000, polling: 200 });
 const names = only ? only.split(',') : ['foret', 'mangrove', 'ripisylve', 'prairie', 'hautes-terres', 'cote', 'iles', 'aerien'], all = [];
 for (const n of names) {
   const r = await p.evaluate(async (n, sec) => {

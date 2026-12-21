@@ -34,7 +34,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
       if (r.x < 0.6) { gi += am * w; vs += 0.25; } else { let Q = P2 + D * r.x + L * 1.6; let q = eM(e, 20u) * vec4f(Q, 1.0); let lit = textureSampleCompareLevel(tS1, tS1_c, vec2f(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5), q.z) * smoothstep(-1.5, 5.0, Q.y - fs.x); gi += (K * lit * vec3f(0.0092, 0.0102, 0.0060) + am * vec3f(0.034, 0.037, 0.027)) * w; } gw += w; }
     let Qg = P + vec3f(jr.x * 2.0, 0.5, jr.y * 2.0); let qg = eM(e, 20u) * vec4f(Qg, 1.0); let lg = textureSampleCompareLevel(tS1, tS1_c, vec2f(qg.x * 0.5 + 0.5, 0.5 - qg.y * 0.5), qg.z) * smoothstep(-1.5, 5.0, Qg.y - fs.x); let grd = vec3f(0.085, 0.080, 0.045) * (K * max(L.y, 0.0) * lg / PI + (*e)[29].xyz * (0.1 + 0.9 * vs));
     let up = 0.5 + 0.5 * Nn.y; let cn = fs.z * smoothstep(fs.w + 1.0, fs.w - 13.0, P.y); var rt = mix(vec3f(mix(1.0, 0.30, cn)), clamp((gi / gw * up + grd * (1.0 - up)) / max(amb(e, Nn), vec3f(1e-5)), vec3f(0.0), vec3f(4.0)), ins * smoothstep(98.0, 80.0, distance(P, cam)));
-    rt *= mix(vec3f(1.0), vec3f(1.04, 1.02, 0.68), cn); /* ciel filtré par les feuilles */ let rad = 0.7 + z * 0.012; let rp = min(rad / z * (*e)[32].y * 0.75, 180.0); if (rp < 3.0) { return vec4f(rt, z); }
+    rt *= mix(vec3f(1.0), vec3f(1.0, 1.02, 0.86), cn); /* ciel filtré par les feuilles */ let rad = 0.7 + z * 0.012; let rp = min(rad / z * (*e)[32].y * 0.75, 180.0); if (rp < 3.0) { return vec4f(rt, z); }
     let fr = (*e)[36].z; let rn = ign(fc.xy, fr); let rn2 = ign(fc.yx + 31.0, fr); var occ = 0.0;
     for (var s = 0; s < 3; s++) { let a = (f32(s) + rn) * PI / 3.0; let dir = vec2f(cos(a), sin(a)); var hz = vec2f(-1.0);
       for (var k = 0; k < 4; k++) { let t = pow((f32(k) + rn2) / 4.0, 1.6) * rp + 2.0; for (var g = 0; g < 2; g++) { let q = vec2f(px) + 0.5 + dir * t * select(-1.0, 1.0, g == 1); let qd = textureLoad(tD0, vec2i(clamp(q, vec2f(0.0), (*e)[32].xy - 1.0)), 0); let v = wpos(e, q, qd) - P; let l = length(v); let c = dot(v / l, V) * sat(1.0 - (l - rad) / rad) - sat((l - rad) / rad); hz[g] = max(hz[g], c); } }
@@ -67,7 +67,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
       let be = F.x * exp(-max(p.y, 0.0) / 260.0) + mist + F.z * fs.z * exp(-hg / 34.0) * (0.35 + 0.9 * nn);
       var s = smoothstep(-2.0, 4.0, p.y - fs.x); if (s > 0.0) { if (t < sr * 0.9) { let q = SM * vec4f(p, 1.0); let u = vec2i(vec2f(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5) * vec2f(textureDimensions(tS1))); s *= step(textureLoad(tS1, u, 0), q.z + 0.0004); } else { s *= smoothstep(-5.0, 3.0, p.y - fs.y); } }
       let sk = skyT(tSky, e, p, u32(i * 7 + i32(j * 12.0)) % 12u, vec2f(0.0)); let av = mix(mix(1.0, 0.4, fs.z), select(0.08, 1.0, sk.x < 0.6), sk.y); let glow = vec3f(0.05, 0.42, 0.40) * nt * 0.0042 * (ba.x + ba.y * 1.4 + ba.z) * exp(-hg / 5.0);
-      let a = 1.0 - exp(-be * dt); S += T1 * a * (K * s * ph * 1.25 + AH * mix(vec3f(1.0), vec3f(0.96, 1.0, 0.76), fs.z) * 0.62 * av + glow / max(be, 1e-4) * 0.02); T1 *= 1.0 - a;
+      let a = 1.0 - exp(-be * dt); S += T1 * a * (K * s * ph * 1.25 + AH * mix(vec3f(1.0), vec3f(0.97, 1.0, 0.90), fs.z) * 0.62 * av + glow / max(be, 1e-4) * 0.02); T1 *= 1.0 - a;
     }
     if (dist > tm) { let L2 = dist - tm; let y0 = max(0.0, cam.y + dir.y * tm); let dy = dir.y / 260.0; let q = select(L2, (1.0 - exp(-clamp(dy * L2, -20.0, 40.0))) / dy, abs(dy) > 1e-6); let a = 1.0 - exp(-F.x * exp(-y0 / 260.0) * max(q, 0.0)); S += T1 * a * fogTint(e, dir); T1 *= 1.0 - a; }
     return vec4f(S, T1);

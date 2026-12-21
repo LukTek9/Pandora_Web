@@ -141,8 +141,8 @@ def ell(R, n, c, r, shell=0.35):
 
 
 def crown(R, n, c, r, wl, cut):
-    # houppier : une vingtaine de touffes inégales, portées par autant de branches ; les vides entre elles laissent voir le ciel et le bois
-    r = np.array(r); k = int(R.integers(17, 25)); a0 = R.random() * 6.283; o = []; E = R.uniform(0.17, 0.36, k); m = E ** 2 / (E ** 2).sum()
+    # houppier : vingt à trente touffes inégales, portées par autant de branches ; les vides entre elles laissent voir le ciel et le bois
+    r = np.array(r); k = int(R.integers(20, 30)); a0 = R.random() * 6.283; o = []; E = R.uniform(0.12, 0.29, k); m = E ** 2 / (E ** 2).sum()
     for i in range(k):
         t = (i + R.random()) / k; h = -0.80 + 1.70 * t; w = max(0.2, 1 - max(0, h) ** 2 * 0.85 - max(0, -h) ** 2 * 0.35) ** 0.5; a = a0 + i * 2.4 + R.uniform(-0.6, 0.6); q = w * R.uniform(0.40, 1.0) if i < k - 1 else 0.1; e = E[i]
         o.append(ell(R, int(n * 1.7 * m[i]), np.array([math.cos(a) * q, h, math.sin(a) * q]) * r, np.array([e * R.uniform(0.8, 1.3), e * R.uniform(0.55, 0.85), e * R.uniform(0.8, 1.3)]) * r * np.array([1, r[0] / r[1], 1]), 0.3))
@@ -234,15 +234,27 @@ def tree(sp, v):
         o = P[0]
         for i in range(R.integers(9, 14)):
             a = i * 2.4 + u(0, 0.5); rd = u(1.1, 3.0); y0 = u(2.2, 4.2); t = np.linspace(0, 1, 16); y = y0 - (y0 + 1.5) * t ** 1.8; q = np.c_[wob(y0)[0] + math.cos(a) * rd * t ** 0.62 + 0.05 * np.sin(t * 9 + i), y, wob(y0)[2] + math.sin(a) * rd * t ** 0.62 + 0.05 * np.cos(t * 8 + i)]; CH.append(np.c_[q, np.interp(t, [0, 0.1, 1], [0.10, 0.062, 0.040]) * u(0.8, 1.25), np.full(16, 0.55), np.zeros(16), np.zeros(16)].astype(np.float32))
-    # pied : rayon par anneau et par angle (contreforts, empattement)
-    trunk = CH[0]; na = 96; hs = np.unique(np.r_[np.linspace(-0.8, 0.6, 8), np.linspace(0.6, 6.5, 20)]) if sp == 0 else np.linspace(-0.6, {1: 2.6, 2: 0, 3: 1.6, 4: 1.2, 6: 0.3}[sp], 18); ang = np.arange(na) / na * 2 * math.pi; ring = None
+    # pied : angle et rayon par anneau (contreforts arrondis, inégaux, répartis à pas constant le long du contour), puis racines qui courent au sol
+    trunk = CH[0]; na = 128; hs = np.unique(np.r_[np.linspace(-0.8, 0.6, 8), np.linspace(0.6, 6.5, 22)]) if sp == 0 else np.linspace(-0.6, {1: 2.6, 2: 0, 3: 1.6, 4: 1.2, 6: 0.3}[sp], 18); ring = None
     if sp in (0, 1, 3, 4):
-        nr = {0: R.integers(5, 8), 1: R.integers(5, 8), 3: 6, 4: 5}[sp]; ra = np.arange(nr) / nr * 6.283 + R.normal(size=nr) * 0.22; amp = R.uniform(0.6, 1.25, nr); hh = {0: 1.9, 1: 0.42, 3: 0.3, 4: 0.22}[sp] * R.uniform(0.7, 1.3, nr); reach = {0: 2.9, 1: 0.85, 3: 0.55, 4: 0.40}[sp]; ring = np.zeros((len(hs), na), np.float32)
+        nr = {0: R.integers(4, 8), 1: R.integers(4, 7), 3: 5, 4: 4}[sp]; ra = np.sort((np.arange(nr) / nr * 6.283 + R.normal(size=nr) * 0.30) % 6.283); amp = R.uniform(0.25, 1.35, nr) ** 1.2; hh = {0: 1.5, 1: 0.42, 3: 0.3, 4: 0.22}[sp] * R.uniform(0.55, 1.6, nr); reach = {0: 1.9, 1: 0.85, 3: 0.55, 4: 0.40}[sp]; ring = np.zeros((len(hs), na, 2), np.float32)
+        fa = np.linspace(0, 2 * math.pi, 2400, endpoint=False); lk = [(k, R.integers(-3, 4), R.random() * 6.283, R.uniform(0.4, 1.0) * {0: 0.07, 1: 0.10, 3: 0.11, 4: 0.13}[sp] / k ** 0.8) for k in range(2, 13)]; wx = R.random(nr) * 6.283
+        # sommets par secteur : les crêtes gardent le même rang d'un anneau à l'autre
+        i0 = np.round(ra / 6.283 * na).astype(int); cnt = np.diff(np.r_[i0, i0[0] + na]); dr = {0: 2.2, 1: 0.9, 3: 0.6, 4: 0.45}[sp]
         for i, y in enumerate(hs):
-            base_r = np.interp(max(y, 0), trunk[:, 1], trunk[:, 3]); rr = np.full(na, base_r) * (1 + 0.05 * np.sin(ang * 3 + ph[2] + y * 0.5) + 0.035 * np.sin(ang * 7 + ph[3] - y * 0.9))
-            for a, am, h in zip(ra, amp, hh):
-                d = np.abs((ang - a + math.pi + 0.10 * math.sin(y * 1.1 + a)) % (2 * math.pi) - math.pi); out = reach * am * math.exp(-max(y, -0.3) / h); lat = 0.09 + 0.10 * base_r / max(out, 0.2); rr = np.maximum(rr, base_r + out / (1 + (d / (lat * 1.0)) ** 2.2)) if sp == 0 else rr + out * np.exp(-(d / 0.30) ** 2)
-            ring[i] = rr
+            base_r = np.interp(max(y, 0), trunk[:, 1], trunk[:, 3]); rr = np.zeros(len(fa)); tip = ra + 0.16 * np.sin(y * 1.3 + wx) * np.exp(-max(y, 0) / hh) * (1 if sp == 0 else 1.4)
+            for a, am, h in zip(tip, amp, hh):
+                d = np.abs((fa - a + math.pi) % (2 * math.pi) - math.pi); out = reach * am * math.exp(-max(y, -0.3) / h); w0 = 0.06 * base_r / max(out + base_r, 0.1); lat = 0.10 + 0.16 * base_r / max(out, 0.2); rr = np.maximum(rr, out / (1 + (np.maximum(d - w0, 0) / lat) ** 2)) if sp == 0 else rr + out * np.exp(-(d / 0.30) ** 2)
+            rr = base_r + rr; rr *= 1 + sum(c * np.sin(fa * k + y * m * (1.0 if sp == 0 else 2.2) + p) for k, m, p, c in lk) * np.clip((hs[-1] - y) / 1.0, 0.35, 1)
+            l = np.hypot(rr, np.gradient(rr, fa)); f3, l3 = np.r_[fa - 6.283185, fa, fa + 6.283185], np.cumsum(np.r_[l, l, l]) * (fa[1]); an = np.zeros(na); up = np.clip((y - hs[-1] + 1.5) / 1.5, 0, 1)
+            for q in range(nr):
+                a0, a1 = tip[q], tip[(q + 1) % nr] + (6.283185 if q == nr - 1 else 0); t = np.arange(cnt[q]) / cnt[q]; L0, L1 = np.interp([a0, a1], f3, l3); an[(i0[q] + np.arange(cnt[q])) % na] = np.interp(L0 + (L1 - L0) * t, l3, f3) * (1 - up) + (i0[q] + np.arange(cnt[q])) / na * 6.283185 * up
+            ring[i] = np.c_[an, np.interp(an % 6.283185, fa, rr, period=6.283185)]
+        for q in range(nr):  # racines de surface, à demi enterrées, parfois fourchues
+            for fk in range(1 + (R.random() < 0.6)):
+                Lr = dr * u(0.8, 2.0) * (0.5 + amp[q]); t = np.linspace(0, 1, 22); r0 = np.interp(0.1, trunk[:, 1], trunk[:, 3]) + reach * amp[q] * 0.45; a = ra[q] + (u(-0.7, 0.7) if fk else u(-0.15, 0.15)); s1, s2, p1, p2 = u(2.5, 5), u(6, 11), u(0, 6.28), u(0, 6.28); rd = r0 + Lr * t; th = a + (0.22 * np.sin(t * s1 + p1) + 0.07 * np.sin(t * s2 + p2)) * np.minimum(t * 4, 1)
+                th0 = min(0.22 * trunk[2, 3] + 0.03, 0.17) * u(0.7, 1.2); w = th0 * (1 - t) ** 0.7 + 0.008; yy = w * (0.35 + 0.35 * np.sin(t * s2 + p1)) - 0.10 * t ** 3 + 0.12 * np.exp(-t * 9) * (sp == 0)
+                CH.append(np.c_[trunk[2, 0] + np.cos(th) * rd, yy, trunk[2, 2] + np.sin(th) * rd, w, np.full(22, 0.5), np.zeros(22), np.zeros(22)].astype(np.float32))
     return dict(tw=TW, ch=CH, hs=hs.astype(np.float32), ring=ring, n=n)
 
 

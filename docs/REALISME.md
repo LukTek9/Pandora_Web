@@ -62,3 +62,22 @@ Le critique juge le ciel et la lumière générale « proches du but ». La vég
 6. Texture d'écorce étirée sur les contreforts, relief en pâte lissée.
 
 **État de la boucle** : la condition de fin (deux critiques de suite trompés) n'est pas atteinte. La règle d'arrêt (trois tours sans progrès visible) ne l'est pas non plus.
+
+## Lieu témoin : forêt de jour (graine 55)
+
+Nouvelle méthode, après le tour 3 : la flore et les roches sont fabriquées hors ligne (Python, Blender, relevés CC0), et le critique ne juge qu'un seul lieu tant qu'il n'hésite pas. Le compteur « trois tours sans progrès visible » est reparti de zéro.
+
+| Critique | Lot | Verdict | Confiance sur les rendus | Indices principaux |
+|---|---|---|---|---|
+| 1 | 16 images | 16/16 | 94 à 99 % | houppiers en boules opaques ; feuillage noir à contre-jour ; sol « saupoudré » ; modèles répétés |
+| 2 | 16 images | 16/16 | 95 à 99 % | houppiers en plateaux ; lumière fausse dans les feuilles ; contacts au sol ; textures étirées ; soleil laiteux et rosé |
+| 3 | 10 rendus, 9 photos | 19/19 | 94 à 99 % | feuillage en boules et en disques ; taches de soleil roses, ombres mauves ; écorce peinte sur un cône ; roche étirée en marches ; feuilles flottantes |
+| 4 | 12 rendus, 9 photos | 21/21 | 95 à 99 % | feuillage cloné ; écorce étirée, floue et partout la même ; soleil délavé au sol ; roches molles ; litière posée, non accumulée ; troncs sans racines |
+
+Le critique 4 conclut qu'aucun rendu ne trompe un œil averti en pleine taille ; trois (vues f, i et g) pourraient passer en vignette.
+
+**Corrigé entre les critiques 3 et 4** : litière et couvre-sol posés sur le relief affiché, jeunes arbres à cinq feuillages, balance des blancs sans dominante mauve, ressauts de roche adoucis.
+
+**Corrigé après le critique 4** : six écorces relevées en plus, une par variante d'arbre (l'écorce étirée venait d'une planche de modèle, non raccordable) ; projection sur quatre plans ; contreforts arrondis et inégaux ; racines de surface. Îles refaites en blocs érodés continus, au lieu de prismes.
+
+**Lumière et bois (avant le critique 5)** : la météo peut maintenant voiler le soleil (`state.voile` dans `src/sky.js` ; sinon elle varie avec la graine et l'heure du jeu), car les photos de forêt ont presque toutes une lumière douce. Troncs assombris et creusés, houppiers plus ajourés, feuillage recalé vers le jaune. Comparaison : `renders/temoin/4_ecorces_voile_avant_apres.jpg`. Reste visible à l'œil : taches de soleil encore dures par temps clair, grands pans de falaise lisses au fond.

@@ -5,7 +5,7 @@ const seed = process.argv[2] ?? 7, dir = process.argv[3]; if (dir) mkdirSync(dir
 const b = await puppeteer.launch({ executablePath: process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', userDataDir: process.env.PROFILE, protocolTimeout: 120000, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--window-size=2560,1440', '--disable-gpu-vsync', '--disable-frame-rate-limit'], defaultViewport: { width: 2560, height: 1440 } });
 const p = await b.newPage(); let errors = 0, bad = 0; const ok = (c, t) => { if (!c) bad++; console.log(c ? 'ok ' : 'KO ', t); };
 p.on('console', (m) => { if (m.type() === 'error') { if (errors++ < 5) console.log('console', m.text().slice(0, 600)); } }); p.on('pageerror', (e) => { errors++; console.log('pageerror', e.message); });
-await p.goto(`${process.env.URL ?? 'http://localhost:3123/'}?seed=${seed}${process.env.Q ?? ''}`); await p.waitForFunction('window.ready||window.failed', { timeout: 60000 });
+await p.goto(`${process.env.URL ?? 'http://localhost:3123/'}?seed=${seed}${process.env.Q ?? ''}`); await p.waitForFunction('window.ready||window.failed', { timeout: 200000 });
 await p.addStyleTag({ content: '#keys,#load,#hud{display:none!important}' }); await p.evaluate(() => {
   V.auto = false; const TR = [1.15, 0.5, 0.42, 0.28, 0.32, 0.3], t = V.world.trees;
   window.inTrunk = () => { const q = V.player.pos; let w = 0; for (let i = 0; i < t.length; i += 8) { const d = Math.hypot(t[i] - q.x, t[i + 2] - q.z), r = TR[t[i + 5]] * t[i + 3] + 0.42; if (d < r - 0.05) w = Math.max(w, r - d); } return w; };

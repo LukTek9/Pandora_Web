@@ -12,8 +12,8 @@ from flora_gen_mesh import wood
 
 D, OUT = sys.argv[1:3]
 os.makedirs(OUT, exist_ok=True)
-Z = np.load(f'{D}/flora.npz'); NL = json.load(open(f'{D}/leaves.json'))['n']; CD = json.load(open(f'{D}/cards.json')); CI = {c['n']: i for i, c in enumerate(CD)}; NB = NL + 7; NS = NB + 6; SC = json.load(open(f'{D}/scans.json'))
-KIND = {0: 'pal', 1: 'jac', 2: 'per', 3: 'ovl', 4: 'wil', 6: 'isl'}; KN = ['pal', 'jac', 'per', 'wil', 'isl', 'ovl']; BK = {0: 5, 1: 4, 2: 1, 3: 2, 4: 0, 6: 1}
+Z = np.load(f'{D}/flora.npz'); NL = json.load(open(f'{D}/leaves.json'))['n']; CD = json.load(open(f'{D}/cards.json')); CI = {c['n']: i for i, c in enumerate(CD)}; NB = NL + 7; NS = NB + 10; SC = json.load(open(f'{D}/scans.json'))
+KIND = {0: 'pal', 1: 'jac', 2: 'per', 3: 'ovl', 4: 'wil', 6: 'isl'}; KN = ['pal', 'jac', 'per', 'wil', 'isl', 'ovl']; BK = {0: (4, 6, 2, 8, 4, 0), 1: (8, 4, 5, 6, 8, 4), 2: (1, 0, 1, 7, 1, 0), 3: (2, 9, 2, 7, 5, 2), 4: (0, 0, 4, 0, 8, 0), 6: (1, 7, 5, 1, 9, 7)}  # écorces, une par variante
 
 if '--sans-textures' not in sys.argv:
     def save(k, a, b):
@@ -28,7 +28,7 @@ if '--sans-textures' not in sys.argv:
             j = nd.distance_transform_edt(c[..., 3] < 200, return_distances=False, return_indices=True); al = c[..., 3].copy(); c, n, d = (q[j[0], j[1]] for q in (c, n, d)); ao = np.clip(d[..., 2:3] / 255, 0, 1) ** 0.45 * 0.62 + 0.38
             a[s] = np.dstack([np.clip(c[..., :3] * ao, 0, 255), al]); b[s] = np.dstack([n[..., :2], d[..., 0], d[..., 1]])
         save(NL + k, a, b)
-    for k in range(6):
+    for k in range(10):
         a, b = np.array(Image.open(f'{D}/bark_{k}_c.png').convert('RGB')), load(f'{D}/bark_{k}_n.png'); save(NB + k, np.dstack([a, np.full(a.shape[:2], 255, 'u1')]), np.dstack([b[..., :3], b[..., 3]]))
 
 if '--sans-releves' not in sys.argv:
@@ -71,7 +71,7 @@ for sp, kd in KIND.items():
         k = JEUNE[v] if sp == 6 else kd; C, F = [card(f'twig_{k}_{w}') for w in range(4)], [card(f'twig_{k}_{w}', flat=True) for w in range(4)]
         T = Z[f'tree_{sp}_{v}_tw']; key = f'tree_{sp}_{v}_'; ring, hs = (Z[key + 'ring'], Z[key + 'hs']) if key + 'ring' in Z else (None, None)
         for lod in range(3):
-            V, I = wood(Z[key + 'ch'], Z[key + 'cn'], ring, hs, NB + BK[sp], lod); W0 = len(I) // 3; P, J, b, ph = [V], [I], len(V), [np.zeros(len(V))]
+            V, I = wood(Z[key + 'ch'], Z[key + 'cn'], ring, hs, NB + BK[sp][v], lod); W0 = len(I) // 3; P, J, b, ph = [V], [I], len(V), [np.zeros(len(V))]
             if lod:
                 S = T.copy(); R = np.random.default_rng(v)
                 if lod == 2: S = S[R.random(len(S)) < 0.42]; S[:, 9] *= 1.5

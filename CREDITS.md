@@ -42,6 +42,12 @@ Les formes des arbres et des plantes sont produites par `tools/blender/flora_gen
 |---|---|
 | [Poly Haven, anthurium_botany_01](https://polyhaven.com/a/anthurium_botany_01) | CC0 |
 | [Poly Haven, bark_debris_01](https://polyhaven.com/a/bark_debris_01) | CC0 |
+| [Poly Haven, bark_willow_02](https://polyhaven.com/a/bark_willow_02) | CC0 |
+| [Poly Haven, japanese_camphor_bark](https://polyhaven.com/a/japanese_camphor_bark) | CC0 |
+| [Poly Haven, knotted_pine_bark](https://polyhaven.com/a/knotted_pine_bark) | CC0 |
+| [Poly Haven, japanese_hackberry_bark](https://polyhaven.com/a/japanese_hackberry_bark) | CC0 |
+| [Poly Haven, bark_platanus](https://polyhaven.com/a/bark_platanus) | CC0 |
+| [Poly Haven, japanese_zelkova_bark](https://polyhaven.com/a/japanese_zelkova_bark) | CC0 |
 | [Poly Haven, boulder_01](https://polyhaven.com/a/boulder_01) | CC0 |
 | [Poly Haven, calathea_orbifolia_01](https://polyhaven.com/a/calathea_orbifolia_01) | CC0 |
 | [Poly Haven, dead_tree_trunk](https://polyhaven.com/a/dead_tree_trunk) | CC0 |

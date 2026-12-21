@@ -7,12 +7,13 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Houppiers en étages (`crown` dans `flora_gen.py`), cartes cuites, imposteurs, 3 niveaux de détail.
 - Relevés (Poly Haven) avec niveaux de détail : roches, troncs, souches, débris, pans de falaise (`scans.py`).
 - Image : balance des blancs automatique sur deux axes, courbe et exposition calées sur 12 photos de forêt (`scratch/stat.py`).
-- Première critique du lieu témoin : 16/16 reconnues. Détail dans `docs/REALISME.md`.
+- Îles en blocs érodés continus (`src/isles.js`) ; dix écorces, contreforts et racines ; soleil voilé selon la météo (`sky.voile` : null, ou 0 à 1 pour forcer).
+- Quatre critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
 
 ## À faire, dans l'ordre
 1. Lieu témoin : corriger les indices du dernier critique jusqu'à ce qu'il hésite.
 2. Défauts francs du tour 3 (`docs/REALISME.md`, point 1).
-3. Îles (colonnes régulières, jours entre les colonnes), eau et écume, nuit, faune, mains.
+3. Bord des îles (végétation et racines qui débordent), eau et écume, nuit, faune, mains.
 4. Boucle de critique complète, puis son (Web Audio, touche muet).
 5. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
 
@@ -25,6 +26,7 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 
 ## Pièges
 - Pas de commentaire `//` au milieu d'une ligne WGSL : image noire.
+- FPS à mesurer machine au repos seulement (vérifier qu’aucun jeu ne tourne) : non mesurés depuis les nouvelles écorces.
 - `rocky` (JS) et `rockD`/`rockM` (WGSL) doivent rester accordés.
 - Les `.blend` téléchargés s'ouvrent sans script (`--disable-autoexec`).
 - Pans de falaise (espèce 12) : la teinte de l'instance porte l'angle de basculement.

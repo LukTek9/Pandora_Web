@@ -5,9 +5,10 @@ python -I tools/blender/bark.py <dossier de téléchargement> <dossier des modè
 import json, os, sys, urllib.request
 from PIL import Image
 
-TMP, MOD, OUT = sys.argv[1:4]
+TMP, _, OUT = sys.argv[1:4]
 os.makedirs(TMP, exist_ok=True)
-SRC = ['bark_brown_02', 'bark_willow', 'tree_bark_03', 'palm_tree_bark', '@jacaranda_tree/jacaranda_tree_branches', '@island_tree_01/island_tree_01_branches']
+SRC = ['bark_brown_02', 'bark_willow', 'tree_bark_03', 'palm_tree_bark', 'bark_willow_02', 'japanese_camphor_bark', 'knotted_pine_bark', 'japanese_hackberry_bark', 'bark_platanus', 'japanese_zelkova_bark']
+TON = {5: (0.72, 0.74, 0.70), 6: (1.25, 1.18, 1.20), 7: (0.92, 0.88, 0.95), 9: (0.78, 0.80, 0.80)}  # accord des teintes entre elles
 
 
 def get(url, p):
@@ -21,15 +22,21 @@ def get(url, p):
     return p
 
 
+def bounds(im):
+    c, n, t = im.histogram(), im.width * im.height, 0; q = []
+    for v, x in enumerate(c):
+        t += x
+        if (not q and t > 0.03 * n) or (len(q) == 1 and t > 0.97 * n):
+            q.append(v)
+    return q
+
+
 for k, s in enumerate(SRC):
-    if s[0] == '@':
-        d, n = s[1:].split('/'); T = os.path.join(MOD, d, 'textures', n)
-        c, n, r = (Image.open(f'{T}_{q}_2k.png') for q in ('diff', 'nor_gl', 'rough')); h = c.convert('L')
-    else:
-        J = json.load(open(get(f'https://api.polyhaven.com/files/{s}', os.path.join(TMP, s + '.json'))))
-        im = lambda key, tag: Image.open(get(next(J[q]['2k']['png']['url'] for q in key if q in J), os.path.join(TMP, f'{s}_{tag}.png')))
-        c, n, r, h = im(['Diffuse', 'diffuse'], 'c'), im(['nor_gl'], 'n'), im(['Rough', 'rough'], 'r'), im(['Displacement'], 'h')
-        if h.mode.startswith('I'):
-            h = h.point(lambda v: v / 256)
+    J = json.load(open(get(f'https://api.polyhaven.com/files/{s}', os.path.join(TMP, s + '.json'))))
+    im = lambda key, tag: Image.open(get(next(J[q]['2k']['png']['url'] for q in key if q in J), os.path.join(TMP, f'{s}_{tag}.png')))
+    c, n, r, h = im(['Diffuse', 'diffuse'], 'c'), im(['nor_gl'], 'n'), im(['Rough', 'rough'], 'r'), im(['Displacement'], 'h')
+    if h.mode.startswith('I'):
+        h = h.point(lambda v: v / 256)
+    lo, hi = bounds(h.convert('L')); h = h.convert('L').point(lambda q: max(0, min(255, int(20 + 215 * (q - lo) / max(1, hi - lo)))))  # hauteur étalée
     f = lambda i, m: i.convert(m).resize((2048, 2048))
-    x, y, _ = f(n, 'RGB').split(); f(c, 'RGB').save(f'{OUT}/bark_{k}_c.png'); Image.merge('RGBA', (x, y, f(r, 'L'), f(h, 'L'))).save(f'{OUT}/bark_{k}_n.png'); print(k, s)
+    x, y, _ = f(n, 'RGB').split(); c = f(c, 'RGB'); c = Image.blend(c, c.convert('L').convert('RGB'), 0.4) if k in TON else c; c = Image.merge('RGB', [b.point(lambda q, g=g: min(255, int(q * g))) for b, g in zip(c.split(), TON.get(k, (1, 1, 1)))]); c.save(f'{OUT}/bark_{k}_c.png'); Image.merge('RGBA', (x, y, f(r, 'L'), f(h, 'L'))).save(f'{OUT}/bark_{k}_n.png'); print(k, s)
