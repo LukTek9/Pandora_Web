@@ -140,6 +140,13 @@ def ell(R, n, c, r, shell=0.35):
     q = R.normal(size=(n * 2, 3)); q = unit(q) * (shell + (1 - shell) * R.random((n * 2, 1)) ** 0.6); return (np.array(c) + q * np.array(r))[:n]
 
 
+def crown(R, n, c, r, wl, cut):
+    # houppier : enveloppe bosselée et trouée ; les vides laissent passer le ciel et séparent les masses de feuillage
+    K, F = unit(R.normal(size=(7, 3))) * 6.283, R.random(7) * 6.283; K2, F2 = unit(R.normal(size=(5, 3))) * 2.6, R.random(5) * 6.283
+    q = ell(R, n * 5, (0, 0, 0), (1, 1, 1), 0.12); d = unit(q); q = q * (0.86 + 0.13 * np.sin(d @ K2.T + F2).sum(1))[:, None]; q[:, 1] = np.where(q[:, 1] < 0, q[:, 1] * 0.75, q[:, 1]); p = q * np.array(r)
+    f = np.sin((p / wl * R.uniform(0.8, 1.2)) @ K.T + F).sum(1) / 7 ** 0.5; return (np.array(c) + p[f > cut])[:n]
+
+
 SPECIES = [  # rameau, écorce, exposant de la loi des sections, taille mini, échelle du rameau
     dict(tw='pal', bark='gris', e=2.25, r0=0.016, H=40), dict(tw='jac', bark='fendu', e=2.2, r0=0.011, H=17), dict(tw='per', bark='saule', e=2.3, r0=0.010, H=13),
     dict(tw='ovl', bark='clair', e=2.3, r0=0.010, H=12), dict(tw='wil', bark='brun', e=2.2, r0=0.009, H=8), None, dict(tw='isl', bark='saule', e=2.4, r0=0.007, H=5.5)]
@@ -153,26 +160,17 @@ def tree(sp, v):
         return len(base) - 1
     ph = R.random(8) * 6.283; u = lambda a, b: a + (b - a) * R.random()
     if sp == 0:
-        th = u(20, 26); lx, lz = u(-2.2, 2.2), u(-2.2, 2.2); wob = lambda y: A(lx * (y / 28) ** 2 + 0.30 * math.sin(y * 0.23 + ph[0]), y, lz * (y / 28) ** 2 + 0.30 * math.cos(y * 0.19 + ph[1])); top = stem(wob, -1.0, th, 0.5); c = wob(th); P = []
-        nb = R.integers(5, 8)
-        for b in range(nb):
-            a = b / nb * 6.283 + u(0, 0.8); rr = u(3.5, 7.5); P.append(ell(R, 1000, (c[0] + math.cos(a) * rr, th + u(2.0, 10), c[2] + math.sin(a) * rr), (u(2.8, 4.4), u(1.6, 2.6), u(2.8, 4.4))))
-        P.append(ell(R, 1300, (c[0] + u(-1, 1), th + u(9, 12), c[2] + u(-1, 1)), (u(4, 5), u(2.2, 3.2), u(4, 5)))); pts = np.concatenate(P); D = 0.44; r_tr = u(0.75, 0.95)
+        th = u(21, 26); lx, lz = u(-2.2, 2.2), u(-2.2, 2.2); wob = lambda y: A(lx * (y / 28) ** 2 + 0.30 * math.sin(y * 0.23 + ph[0]) + 0.05 * max(0, y - th) * math.sin(ph[4]), y, lz * (y / 28) ** 2 + 0.30 * math.cos(y * 0.19 + ph[1])); stem(wob, -1.0, th + 7, 0.5); c = wob(th)
+        pts = np.concatenate([crown(R, 6200, (c[0], th + 6.0, c[2]), (u(7.0, 9.0), u(6.0, 8.0), u(7.0, 9.0)), 4.6, 0.10), *[ell(R, 90, (c[0] + math.cos(a) * u(2.5, 5), th - u(0, 5), c[2] + math.sin(a) * u(2.5, 5)), (1.6, 0.8, 1.6)) for a in R.random(3) * 6.283]]); D = 0.44; r_tr = u(0.75, 0.95)
     elif sp == 1:
-        th = u(4.0, 7.0); lx, lz = u(-1.6, 1.6), u(-1.6, 1.6); wob = lambda y: A(lx * (max(y, 0) / 7) ** 1.5 + 0.18 * math.sin(y * 0.7 + ph[0]), y, lz * (max(y, 0) / 7) ** 1.5 + 0.18 * math.cos(y * 0.6 + ph[1])); stem(wob, -0.8, th, 0.35); c = wob(th); P = []; nb = R.integers(5, 9)
-        for b in range(nb):
-            a = b / nb * 6.283 + u(0, 0.9); rr = u(2.2, 5.2); P.append(ell(R, 850, (c[0] + math.cos(a) * rr, u(9.5, 14.5) - rr * 0.35, c[2] + math.sin(a) * rr), (u(2.0, 3.0), u(0.9, 1.6), u(2.0, 3.0))))
-        P.append(ell(R, 900, (c[0], u(13.5, 15), c[2]), (3.2, 1.6, 3.2))); pts = np.concatenate(P); r_tr = u(0.27, 0.38)
+        th = u(4.0, 6.5); lx, lz = u(-1.6, 1.6), u(-1.6, 1.6); wob = lambda y: A(lx * (max(y, 0) / 7) ** 1.5 + 0.18 * math.sin(y * 0.7 + ph[0]), y, lz * (max(y, 0) / 7) ** 1.5 + 0.18 * math.cos(y * 0.6 + ph[1])); stem(wob, -0.8, th + u(0, 3.5), 0.35); c = wob(th)
+        pts = crown(R, 6600, (c[0] + u(-1.2, 1.2), u(9.6, 11.0), c[2] + u(-1.2, 1.2)), (u(4.8, 6.4), u(3.6, 5.2), u(4.8, 6.4)), 3.3, 0.12); r_tr = u(0.27, 0.38)
     elif sp in (2, 3):
-        th = u(4.5, 6.5) if sp == 2 else u(2.6, 4.6); lx, lz = u(-1.2, 1.2), u(-1.2, 1.2); wob = lambda y: A(lx * (y / 6) + 0.15 * math.sin(y * 0.9 + ph[0]), y, lz * (y / 6) + 0.15 * math.cos(y * 0.8 + ph[1])); stem(wob, 2.2 if sp == 2 else -0.7, th, 0.3); c = wob(th); P = []
-        for b in range(7):
-            a = b / 7 * 6.283 + u(0, 0.9); rr = u(1.2, 3.2); P.append(ell(R, 650, (c[0] + math.cos(a) * rr, u(*((6.5, 10.5) if sp == 2 else (4.6, 11.0))), c[2] + math.sin(a) * rr), (u(1.3, 2.1), u(1.0, 1.6), u(1.3, 2.1))))
-        pts = np.concatenate(P); D = 0.27; r_tr = u(0.22, 0.30) if sp == 2 else u(0.17, 0.25)
+        th = u(4.5, 6.5) if sp == 2 else u(2.6, 4.6); lx, lz = u(-1.2, 1.2), u(-1.2, 1.2); wob = lambda y: A(lx * (y / 6) + 0.15 * math.sin(y * 0.9 + ph[0]), y, lz * (y / 6) + 0.15 * math.cos(y * 0.8 + ph[1])); stem(wob, 2.2 if sp == 2 else -0.7, th + (1.5 if sp == 2 else u(2.0, 5.0)), 0.3); c = wob(th)
+        pts = crown(R, 4400, (c[0] + u(-0.6, 0.6), u(8.2, 9.0) if sp == 2 else u(7.0, 8.2), c[2] + u(-0.6, 0.6)), (u(3.0, 4.2), u(2.2, 3.0) if sp == 2 else u(3.6, 5.0), u(3.0, 4.2)), 2.1, 0.10); D = 0.27; r_tr = u(0.22, 0.30) if sp == 2 else u(0.17, 0.25)
     elif sp == 4:
-        th = u(1.8, 3.0); w = u(0.5, 1.1); wob = lambda y: A(w * 0.35 * y + 0.22 * math.sin(y * 1.7 + ph[0]), y, 0.25 * math.sin(y * 1.4 + ph[1])); stem(wob, -0.6, th, 0.2); c = wob(th); P = []
-        for b in range(8):
-            a = b / 8 * 6.283 + u(0, 0.9); rr = u(0.6, 2.4); P.append(ell(R, 480, (c[0] + 0.8 + math.cos(a) * rr * 1.3, th + u(0.9, 3.6), c[2] + math.sin(a) * rr), (u(0.8, 1.4), u(0.35, 0.65), u(0.8, 1.3))))
-        pts = np.concatenate(P); D = 0.17; r_tr = u(0.16, 0.24)
+        th = u(1.8, 3.0); w = u(0.5, 1.1); wob = lambda y: A(w * 0.35 * y + 0.22 * math.sin(y * 1.7 + ph[0]), y, 0.25 * math.sin(y * 1.4 + ph[1])); stem(wob, -0.6, th, 0.2); c = wob(th)
+        pts = crown(R, 3400, (c[0] + 0.8, th + u(1.6, 2.2), c[2]), (u(2.6, 3.5), u(1.3, 2.0), u(2.2, 3.0)), 1.5, 0.12); D = 0.17; r_tr = u(0.16, 0.24)
     else:
         h = u(2.6, 5.5); wob = lambda y: A(0.10 * y * math.sin(ph[0]) + 0.06 * math.sin(y * 1.9 + ph[1]), y, 0.10 * y * math.cos(ph[0]) + 0.06 * math.cos(y * 1.6 + ph[2])); stem(wob, -0.3, h * 0.8, 0.2); c = wob(h * 0.6); P = [ell(R, 60, tuple(wob(h * 0.93)), (h * 0.07, h * 0.09, h * 0.07), 0)]
         for b in range(R.integers(8, 13)):  # jeune plant étagé : bras inégaux, vides entre les étages, cime penchée
