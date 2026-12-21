@@ -24,6 +24,9 @@ fn matAt(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i3
   const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.68, 0.88, 0.74, 0.95), vec4f(0.66, 0.86, 0.62, 0.92), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.62, 0.72, 0.60, 0.65), vec4f(0.38, 0.52, 0.27, 0.6), vec4f(1.0));
   let ti = TI[l]; return Mat(mix(vec3f(lum(c.xyz)), c.xyz, ti.w) * ti.xyz, c.w, n, r.x, r.y);
 }
+// Relief fin de la roche, absent de la carte de hauteur : bancs, ressauts, éclats
+fn rockD(p: vec3<f32>) -> f32 { let q = vec2f(p.x + p.y * 0.62, p.z - p.y * 0.71); let a = fb(q * 0.15, 3); let b = 1.0 - abs(2.0 * fb(q * 0.52 + 3.0, 3) - 1.0); let c = 1.0 - abs(2.0 * vn(q * 1.9 + a * 3.0) - 1.0); let h = p.y * 0.17 + a * 4.0 + (p.x - p.z * 0.6) * 0.035; let f = fract(h); let l = smoothstep(0.0, 0.18, f) * (1.0 - f) * smoothstep(0.40, 0.62, vn(q * 0.09 + floor(h) * 3.7)); let g = q * 0.31 + a * 1.5; let e = abs(fract(g.x + 0.3 * g.y) - 0.5) + abs(fract(g.y - 0.4 * g.x) - 0.5); return (a - 0.5) * 2.8 + (b - 0.65) * 0.34 + l * 1.1 - 0.2 + (smoothstep(0.12, 0.5, e) - 0.7) * 0.30 + (c - 0.5) * 0.08; }
+fn rockM(ny: f32, d: f32) -> f32 { return smoothstep(0.13, 0.32, 1.0 - ny) * smoothstep(135.0, 95.0, d); }
 fn torus(p: vec2<f32>, c: vec2<f32>, sz: f32) -> vec3<f32> { let d = abs(p - c); return vec3f(fract(p / sz), smoothstep(sz * 0.5, sz * 0.42, max(d.x, d.y))); }
 `);
 
@@ -45,18 +48,19 @@ export function makeTerrain(world) {
     let st = nd.z / ${GRID}.0; let p = nd.xy + gp * st; let c = (*e)[24].xyz; let d = length(vec3f(p - c.xz, (*e)[58].x));
     let m = smoothstep(0.72, 0.95, d / (nd.z * ${RK})); return p - fract(gp * 0.5) * 2.0 * st * m; }`);
   G.gridPos = grid;
-  const h2 = wf(`fn hNode(tH: texture_2d<f32>, p: vec2<f32>) -> f32 { return hAt(tH, p); }`);
+  const h2 = wf(`fn hNode(tH: texture_2d<f32>, tNrm: texture_2d<f32>, tNrm_s: sampler, p: vec2<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> vec3<f32> { let q = vec3f(p.x, hAt(tH, p), p.y); let N = nrmDec(textureSampleLevel(tNrm, tNrm_s, muv(p), 0.0)); let k = rockM(N.y, distance(q, (*e)[24].xyz)); if (k <= 0.0) { return q; } return q + N * rockD(q) * k * 0.8; }`);
   const mat = new THREE.NodeMaterial(), vP = varyingProperty('vec3', 'vP');
-  mat.vertexNode = Fn(() => { const xz = grid({ gp: attribute('gp', 'vec2'), nd: nodes.element(instanceIndex) }).toVar(); vP.assign(vec4(xz.x, h2({ p: xz }), xz.y, 1).xyz); return G.vp({ p: vP }); })();
+  mat.vertexNode = Fn(() => { const xz = grid({ gp: attribute('gp', 'vec2'), nd: nodes.element(instanceIndex) }).toVar(); vP.assign(h2({ p: xz })); return G.vp({ p: vP }); })();
   mat.fragmentNode = wf(/* wgsl */`fn terrainFS(p: vec3<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tNrm: texture_2d<f32>, tNrm_s: sampler, tBioA: texture_2d<f32>, tBioA_s: sampler, tBioB: texture_2d<f32>, tSoil: texture_2d<f32>, tFlow: texture_2d<f32>,
     tGA: texture_2d_array<f32>, tGB: texture_2d_array<f32>, tGA_s: sampler, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler, tTrail: texture_2d<f32>, tTrail_s: sampler, tWave: texture_2d<f32>, tWave_s: sampler) -> vec4<f32> {
     let dx = dpdx(p); let dy = dpdy(p); let cam = (*e)[24].xyz; let dist = distance(cam, p); let V = (cam - p) / dist; let time = (*e)[24].w; let uv = muv(p.xz);
-    let nm = textureSample(tNrm, tNrm_s, uv); var N = nrmDec(nm); let cav = (nm.z - 0.5) * 2.0; let hw = (nm.w * 255.0 - 127.5) / 21.0;
+    let nm = textureSample(tNrm, tNrm_s, uv); var N = nrmDec(nm); let rk = rockD(p) * rockM(N.y, dist) * 0.8; let rgx = dpdx(rk); let rgy = dpdy(rk); let cav = (nm.z - 0.5) * 2.0; let hw = (nm.w * 255.0 - 127.5) / 21.0;
     let n1 = fb(p.xz * 0.11, 4); let n2 = fb(p.xz * 0.9 + 40.0, 3); let nb = fb(p.xz * 0.012 + 9.0, 3); let wp = uv + (vec2f(n2, n1) - 0.5) * 0.0035;
     let A = textureSampleLevel(tBioA, tBioA_s, wp, 0.0); let B = textureSampleLevel(tBioB, tBioA_s, wp, 0.0); let S = textureSampleLevel(tSoil, tBioA_s, wp, 0.0); let fl = textureSampleLevel(tFlow, tBioA_s, uv, 0.0);
     let sl = 1.0 - N.y; let nz = (n1 - 0.5) * 1.2 + (n2 - 0.5) * 0.7; let wear = (S.y - 0.5) * 2.0; let moist = S.x;
     let steep = smoothstep(0.17, 0.33, sl + nz * 0.10 - wear * 0.05); let rockK = max(steep, B.x * smoothstep(0.08, 0.24, sl + nz * 0.16));
     let river = fl.w * smoothstep(1.6 + nz, 0.1, hw) ; let sea = smoothstep(2.5, 0.0, p.y); let under = smoothstep(0.1, -0.3, hw); let soft = 1.0 - rockK;
+    { let r1 = cross(dy, N); let r2 = cross(N, dx); let dt = dot(dx, r1); N = normalize(abs(dt) * N - sign(dt) * (rgx * r1 + rgy * r2) * 0.85); }
     var w = array<f32, 12>();
     w[0] = A.x * soft * (0.75 + nz * 0.8); w[1] = (A.x * smoothstep(0.45, 0.8, moist + nz * 0.35) * 0.9 + A.z * 0.55 + B.z * 0.35) * soft; w[2] = (A.w * (1.0 - B.w) + A.z * 0.35 + B.x * 0.35 * smoothstep(0.35, 0.6, moist)) * soft * (0.9 + nz * 0.4);
     w[3] = (A.y * 1.1 + under * (1.0 - river) * (1.0 - sea) * 1.5) * soft; w[4] = river * 2.2 * (0.75 + nz) + sea * B.y * steep; w[5] = max(B.y * 1.4, under * sea * 2.0 * (1.0 - A.y)) * soft;
@@ -73,12 +77,12 @@ export function makeTerrain(world) {
       var b = vec3f(m0.h * 0.55 + bw.x, m1.h * 0.55 + bw.y, select(-9.0, m2.h * 0.55 + bw.z, bw.z > 0.25)); let mx = max(b.x, max(b.y, b.z)) - 0.22; b = max(b - mx, vec3f(0.0)); b /= b.x + b.y + b.z;
       M = Mat(m0.a * b.x + m1.a * b.y + m2.a * b.z, m0.h * b.x + m1.h * b.y + m2.h * b.z, m0.n * b.x + m1.n * b.y + m2.n * b.z, dot(vec3f(m0.r, m1.r, m2.r), b), dot(vec3f(m0.o, m1.o, m2.o), b));
     }
-    var alb = M.a; var rough = M.r; var ao = mix(1.0, M.o, 0.85) * (0.82 + 0.18 * clamp(1.0 + cav * 1.6, 0.0, 1.2));
+    var alb = M.a; var rough = M.r; var ao = clamp(1.0 + rk * 0.55, 0.45, 1.1) * mix(1.0, M.o, 0.85) * (0.82 + 0.18 * clamp(1.0 + cav * 1.6, 0.0, 1.2));
     alb *= 0.78 + 0.44 * nb + (n1 - 0.5) * 0.22; alb *= mix(vec3f(1.0), vec3f(0.80, 0.98, 0.72), soft * smoothstep(0.35, 0.75, moist) * (1.0 - sea) * (1.0 - under));
     alb = mix(alb, alb * vec3f(0.66, 0.74, 0.80), B.z * 0.55); // basalte bleuté sous les îles
     // teinte de l'herbe au loin, là où les brins ne sont plus dessinés
-    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), vec3f(0.42, 0.50, 0.36), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
-    let wetF = max(smoothstep(0.55 + nz * 0.3, 0.02, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
+    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1), vec3f(0.020, 0.030, 0.011) * (0.5 + 1.3 * n2), smoothstep(0.25, 0.6, A.x + A.y * 0.5)); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), vec3f(0.42, 0.50, 0.36), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
+    let wetF = max(smoothstep(0.55 + nz * 0.3 + sea * B.y * 0.7, 0.02 + sea * B.y * 0.35, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;
     let tr = torus(p.xz, (*e)[34].xz, 64.0); let tk = textureSampleLevel(tTrail, tTrail_s, tr.xy, 0.0); let mossK = (w[1] + w[11] + w[0] * 0.5 + w[2] * 0.4) * step(0.0, hw);
@@ -86,7 +90,7 @@ export function makeTerrain(world) {
     // réseau de filaments lumineux, rare, dans l'humus humide
     let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.050 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
     if (under > 0.0 && hw > -5.9) { let q = p.xz * 0.42; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.045, 1.5).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.053, 1.5).z; alb *= 1.0 + 1.6 * smoothstep(70.0, 25.0, dist) * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * smoothstep(-6.0, -2.0, hw) * smoothstep(0.0, 0.8, -hw); }
-    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; ao *= mix(1.0, 0.60, cano);
+    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; alb *= mix(vec3f(1.0), vec3f(1.06, 1.0, 0.80), cano); alb *= mix(1.0, 0.38, sat(cano * 1.6) * soft * smoothstep(60.0, 220.0, dist)); ao *= mix(1.0, 0.60, cano);
     return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);
   }`)({ p: vP, fc: fragCoord });
   tM.material = mat;

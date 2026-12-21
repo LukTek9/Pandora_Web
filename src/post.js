@@ -109,7 +109,8 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     k = k / max(1.0 - lum(k), 0.012); k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
     let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
-    k = max(mix(vec3f(lum(k)), k, 1.0), vec3f(0.0)); let x = k * 0.80; var t = (x * (2.35 * x + 0.17)) / (x * (2.28 * x + 0.80) + 0.16); t = sat3(t); let L = lum(t); t = mix(t, vec3f(L), smoothstep(0.75, 1.0, L) * 0.35);
+    // la nuit, l'œil perd les couleurs
+    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.35 * x + 0.17)) / (x * (2.28 * x + 0.80) + 0.16); t = sat3(t); let L = lum(t); t = mix(t, vec3f(L), smoothstep(0.75, 1.0, L) * 0.35);
     t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; return vec4f(t + gr, 1.0);
   }`)({ fc }));
 

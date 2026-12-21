@@ -94,7 +94,7 @@ export function makeSky(renderer) {
     // nuages : couche entre 1300 et 2700 m
     let cov = (*e)[39].x; let t0 = 1300.0 / max(d.y, 0.02); let t1 = min(2700.0 / max(d.y, 0.02), t0 + 9000.0); var T1 = 1.0; var C = vec3f(0.0);
     if (d.y > 0.02) {
-      let n = 56; let st = (t1 - t0) / f32(n); var t = t0 + st * fract(ign(vec2f(px), 0.0) + seq * 0.618); let mu = dot(d, S); let hg = 0.0796 * (0.75 * 0.75 / pow(1.0625 + 0.25 - 1.0 * mu * 1.0 + 0.0, 1.5) + 0.35 * 1.9 * pow(sat(mu), 40.0) * 6.0 + 0.55);
+      let n = 56; let st = (t1 - t0) / f32(n); var t = t0 + st * fract(h2i(vec2i(px), 3u) + seq * 0.618); let mu = dot(d, S); let hg = 0.0796 * (0.75 * 0.75 / pow(1.0625 + 0.25 - 1.0 * mu * 1.0 + 0.0, 1.5) + 0.35 * 1.9 * pow(sat(mu), 40.0) * 6.0 + 0.55);
       let keyC = SC * atmoT(S.y, 1500.0) + vec3f(0.05, 0.07, 0.065) * nightK * 0.6; let L = select(g, S, S.y > -0.04); let aC = (*e)[29].xyz * 0.95 + (*e)[30].xyz * 0.35;
       for (var j = 0; j < n; j++) {
         let p = d * t; let h = (p.y - 1300.0) / 1400.0; let dn = cloudD(n3, n3_s, p, h, cov, ct);
