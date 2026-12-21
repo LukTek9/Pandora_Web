@@ -1,0 +1,126 @@
+// Terrain CDLOD (une grille instanciée) et matières PBR ; même quadtree pour la surface de l'eau.
+import * as THREE from 'three';
+import { Fn, attribute, instanceIndex, storage, varyingProperty, vec4, instanceIndex as cid, storageTexture, uniform } from 'three/tsl';
+import { G, fragCoord, T, wf, lib } from './gpu.js';
+import { E, I } from './common.js';
+
+const MAXN = 1024, GRID = 64, RK = 4.4;
+
+lib(/* wgsl */`
+struct Mat { a: vec3<f32>, h: f32, n: vec3<f32>, r: f32, o: f32 };
+fn gtex(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i32, uv: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>, far: f32) -> array<vec4<f32>, 2> {
+  var fA = vec4f(0.0); var fB = vec4f(0.0);
+  if (far > 0.0) { const M2 = mat2x2<f32>(0.115, 0.071, -0.071, 0.115); let u2 = M2 * uv; let gx = M2 * dx; let gy = M2 * dy; fA = textureSampleGrad(tA, s, u2, l, gx, gy); fB = textureSampleGrad(tB, s, u2, l, gx, gy);
+    if (far >= 1.0) { return array<vec4<f32>, 2>(fA, fB); } }
+  let k = vn(uv * 0.33 + f32(l) * 7.1) * 6.0; let i = floor(k); let f = fract(k); let oa = sin(vec2f(3.0, 7.0) * i) * 0.5; let ob = sin(vec2f(3.0, 7.0) * (i + 1.0)) * 0.5;
+  let a = textureSampleGrad(tA, s, uv + oa, l, dx, dy); let b = textureSampleGrad(tA, s, uv + ob, l, dx, dy); let w = smoothstep(0.2, 0.8, f - 0.25 * (a.w - b.w));
+  return array<vec4<f32>, 2>(mix(mix(a, b, w), fA, far), mix(mix(textureSampleGrad(tB, s, uv + oa, l, dx, dy), textureSampleGrad(tB, s, uv + ob, l, dx, dy), w), fB, far));
+}
+fn matAt(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i32, sc: f32, p: vec3<f32>, N: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, near: f32) -> Mat {
+  var w = pow(abs(N), vec3f(5.0)); w /= w.x + w.y + w.z; w = max(w - 0.12, vec3f(0.0)); w /= w.x + w.y + w.z; var c = vec4f(0.0); var n = vec3f(0.0); var r = vec2f(0.0);
+  if (w.y > 0.0) { let q = gtex(tA, tB, s, l, p.xz / sc, dx.xz / sc, dy.xz / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.y; r += q[1].zw * w.y; n += w.y * vec3f(t.x, 0.0, -t.y); }
+  if (w.x > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.z, -p.y) / sc, vec2f(dx.z, -dx.y) / sc, vec2f(dy.z, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.x; r += q[1].zw * w.x; n += w.x * vec3f(0.0, t.y, t.x); }
+  if (w.z > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.x, -p.y) / sc, vec2f(dx.x, -dx.y) / sc, vec2f(dy.x, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.z; r += q[1].zw * w.z; n += w.z * vec3f(t.x, t.y, 0.0); }
+  const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.85, 0.95, 0.85, 1.0), vec4f(1.0, 1.0, 1.0, 0.9), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.62, 0.72, 0.60, 0.65), vec4f(1.0), vec4f(1.0));
+  let ti = TI[l]; return Mat(mix(vec3f(lum(c.xyz)), c.xyz, ti.w) * ti.xyz, c.w, n, r.x, r.y);
+}
+fn torus(p: vec2<f32>, c: vec2<f32>, sz: f32) -> vec3<f32> { let d = abs(p - c); return vec3f(fract(p / sz), smoothstep(sz * 0.5, sz * 0.42, max(d.x, d.y))); }
+`);
+
+export function makeTerrain(world) {
+  const { bounds } = world, P = 128, attr = new THREE.StorageBufferAttribute(new Float32Array(MAXN * 4), 4), wAttr = new THREE.StorageBufferAttribute(new Float32Array(MAXN * 4), 4);
+  // Pyramide de bornes
+  const pyr = [bounds]; for (let n = P / 2; n >= 1; n >>= 1) { const s = pyr.at(-1), m = n * 2, o = new Float32Array(n * n * 3); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let lo = 1e9, hi = -1e9, w = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = ((j * 2 + b) * m + i * 2 + a) * 3; lo = Math.min(lo, s[k]); hi = Math.max(hi, s[k + 1]); w = Math.max(w, s[k + 2]); } o.set([lo, hi, w], (j * n + i) * 3); } pyr.push(o); }
+  const g = new THREE.BufferGeometry(), v = [], ix = [], R = GRID + 1;
+  for (let j = 0; j <= GRID; j++) for (let i = 0; i <= GRID; i++) v.push(i, j);
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) { const a = j * R + i; if ((i + j) & 1) ix.push(a, a + R, a + 1, a + 1, a + R, a + R + 1); else ix.push(a, a + R, a + R + 1, a, a + R + 1, a + 1); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(R * R * 3), 3)); g.setAttribute('gp', new THREE.Float32BufferAttribute(v, 2)); g.setIndex(ix);
+
+  const N1 = 1024, far = new THREE.StorageTexture(N1, N1); far.type = THREE.HalfFloatType; far.format = THREE.RGBAFormat; far.minFilter = far.magFilter = THREE.LinearFilter; far.generateMipmaps = false; T('tFar', far);
+  const inst = () => { const o = new THREE.Mesh(new THREE.InstancedBufferGeometry().copy(g)); o.frustumCulled = false; return o; };
+  const tM = inst(), wM = inst(), igT = tM.geometry, igW = wM.geometry;
+  const nodes = storage(attr, 'vec4', MAXN).toReadOnly(), wnodes = storage(wAttr, 'vec4', MAXN).toReadOnly();
+
+  const grid = wf(/* wgsl */`fn gridPos(gp: vec2<f32>, nd: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> vec2<f32> {
+    let st = nd.z / ${GRID}.0; let p = nd.xy + gp * st; let c = (*e)[24].xyz; let d = length(vec3f(p - c.xz, (*e)[58].x));
+    let m = smoothstep(0.72, 0.95, d / (nd.z * ${RK})); return p - fract(gp * 0.5) * 2.0 * st * m; }`);
+  G.gridPos = grid;
+  const h2 = wf(`fn hNode(tH: texture_2d<f32>, p: vec2<f32>) -> f32 { return hAt(tH, p); }`);
+  const mat = new THREE.NodeMaterial(), vP = varyingProperty('vec3', 'vP');
+  mat.vertexNode = Fn(() => { const xz = grid({ gp: attribute('gp', 'vec2'), nd: nodes.element(instanceIndex) }).toVar(); vP.assign(vec4(xz.x, h2({ p: xz }), xz.y, 1).xyz); return G.vp({ p: vP }); })();
+  mat.fragmentNode = wf(/* wgsl */`fn terrainFS(p: vec3<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tNrm: texture_2d<f32>, tNrm_s: sampler, tBioA: texture_2d<f32>, tBioA_s: sampler, tBioB: texture_2d<f32>, tSoil: texture_2d<f32>, tFlow: texture_2d<f32>,
+    tGA: texture_2d_array<f32>, tGB: texture_2d_array<f32>, tGA_s: sampler, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler, tTrail: texture_2d<f32>, tTrail_s: sampler, tWave: texture_2d<f32>, tWave_s: sampler) -> vec4<f32> {
+    let dx = dpdx(p); let dy = dpdy(p); let cam = (*e)[24].xyz; let dist = distance(cam, p); let V = (cam - p) / dist; let time = (*e)[24].w; let uv = muv(p.xz);
+    let nm = textureSample(tNrm, tNrm_s, uv); var N = nrmDec(nm); let cav = (nm.z - 0.5) * 2.0; let hw = (nm.w * 255.0 - 127.5) / 21.0;
+    let n1 = fb(p.xz * 0.11, 4); let n2 = fb(p.xz * 0.9 + 40.0, 3); let nb = fb(p.xz * 0.012 + 9.0, 3); let wp = uv + (vec2f(n2, n1) - 0.5) * 0.0035;
+    let A = textureSampleLevel(tBioA, tBioA_s, wp, 0.0); let B = textureSampleLevel(tBioB, tBioA_s, wp, 0.0); let S = textureSampleLevel(tSoil, tBioA_s, wp, 0.0); let fl = textureSampleLevel(tFlow, tBioA_s, uv, 0.0);
+    let sl = 1.0 - N.y; let nz = (n1 - 0.5) * 1.2 + (n2 - 0.5) * 0.7; let wear = (S.y - 0.5) * 2.0; let moist = S.x;
+    let steep = smoothstep(0.17, 0.33, sl + nz * 0.10 - wear * 0.05); let rockK = max(steep, B.x * smoothstep(0.08, 0.24, sl + nz * 0.16));
+    let river = fl.w * smoothstep(1.6 + nz, 0.1, hw) ; let sea = smoothstep(2.5, 0.0, p.y); let under = smoothstep(0.1, -0.3, hw); let soft = 1.0 - rockK;
+    var w = array<f32, 12>();
+    w[0] = A.x * soft * (0.75 + nz * 0.8); w[1] = (A.x * smoothstep(0.45, 0.8, moist + nz * 0.35) * 0.9 + A.z * 0.55 + B.z * 0.35) * soft; w[2] = (A.w * (1.0 - B.w) + A.z * 0.35 + B.x * 0.35 * smoothstep(0.35, 0.6, moist)) * soft * (0.9 + nz * 0.4);
+    w[3] = (A.y * 1.1 + under * (1.0 - river) * (1.0 - sea) * 1.5) * soft; w[4] = river * 2.2 * (0.75 + nz) + sea * B.y * steep; w[5] = max(B.y * 1.4, under * sea * 2.0 * (1.0 - A.y)) * soft;
+    w[6] = (B.x * 0.75 * (0.7 + nz) + smoothstep(0.1, 0.8, wear) * 0.5 * (B.x + B.w * 0.6) + B.w * smoothstep(0.45, 0.75, n1) * 0.4) * soft * (1.0 - sea);
+    let mossy = smoothstep(0.42, 0.7, moist + nz * 0.25 + N.y * 0.25 - 0.1); w[8] = rockK * max(B.z, B.y) * 1.5; w[9] = rockK * mossy * 1.3 * (1.0 - B.y); w[7] = rockK * (1.0 - mossy) * 1.35 * (1.0 - max(B.z, B.y) * 0.8);
+    w[10] = (A.w * B.w * 1.2 + B.x * 0.3 * (1.0 - moist)) * soft; w[11] = A.x * soft * (0.55 - nz * 0.9) * moist * 1.1 + A.y * 0.4 * (1.0 - under);
+    const SC = array<f32, 12>(2.1, 2.7, 2.0, 2.6, 1.7, 2.6, 2.4, 7.5, 6.5, 4.6, 2.2, 2.5);
+    var id = vec3i(0); var bw = vec3f(-1.0);
+    for (var i = 0; i < 12; i++) { let v = w[i]; if (v > bw.x) { bw = vec3f(v, bw.xy); id = vec3i(i, id.xy); } else if (v > bw.y) { bw = vec3f(bw.x, v, bw.y); id = vec3i(id.x, i, id.y); } else if (v > bw.z) { bw.z = v; id.z = i; } }
+    bw = max(bw, vec3f(0.0)); bw /= bw.x + 1e-4; let near = smoothstep(45.0, 170.0, dist);
+    let m0 = matAt(tGA, tGB, tGA_s, id.x, SC[id.x], p, N, dx, dy, near); var M = m0;
+    if (bw.y > 0.12) {
+      let m1 = matAt(tGA, tGB, tGA_s, id.y, SC[id.y], p, N, dx, dy, near); var m2 = m1; if (bw.z > 0.25) { m2 = matAt(tGA, tGB, tGA_s, id.z, SC[id.z], p, N, dx, dy, near); }
+      var b = vec3f(m0.h * 0.55 + bw.x, m1.h * 0.55 + bw.y, select(-9.0, m2.h * 0.55 + bw.z, bw.z > 0.25)); let mx = max(b.x, max(b.y, b.z)) - 0.22; b = max(b - mx, vec3f(0.0)); b /= b.x + b.y + b.z;
+      M = Mat(m0.a * b.x + m1.a * b.y + m2.a * b.z, m0.h * b.x + m1.h * b.y + m2.h * b.z, m0.n * b.x + m1.n * b.y + m2.n * b.z, dot(vec3f(m0.r, m1.r, m2.r), b), dot(vec3f(m0.o, m1.o, m2.o), b));
+    }
+    var alb = M.a; var rough = M.r; var ao = mix(1.0, M.o, 0.85) * (0.82 + 0.18 * clamp(1.0 + cav * 1.6, 0.0, 1.2));
+    alb *= 0.78 + 0.44 * nb + (n1 - 0.5) * 0.22; alb *= mix(vec3f(1.0), vec3f(0.80, 0.98, 0.72), soft * smoothstep(0.35, 0.75, moist) * (1.0 - sea) * (1.0 - under));
+    alb = mix(alb, alb * vec3f(0.66, 0.74, 0.80), B.z * 0.55); // basalte bleuté sous les îles
+    // teinte de l'herbe au loin, là où les brins ne sont plus dessinés
+    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(vec3f(0.050, 0.085, 0.020), vec3f(0.12, 0.125, 0.036), B.w * 0.8 + nz * 0.15) * (0.7 + 0.7 * n1); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist));
+    let wetF = max(smoothstep(0.55 + nz * 0.3, 0.02, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
+    N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
+    var em = vec3f(0.0); let nt = (*e)[27].w;
+    let tr = torus(p.xz, (*e)[34].xz, 64.0); let tk = textureSampleLevel(tTrail, tTrail_s, tr.xy, 0.0); let mossK = (w[1] + w[11] + w[0] * 0.5 + w[2] * 0.4) * step(0.0, hw);
+    let cell = smoothstep(0.35, 0.8, M.h) * (0.5 + 0.5 * vn(p.xz * 23.0)); em += vec3f(0.10, 0.95, 0.62) * tk.y * tr.z * mossK * (0.25 + 1.3 * cell) * mix(0.35, 0.16, nt) * (0.25 + nt);
+    // réseau de filaments lumineux, rare, dans l'humus humide
+    let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.020 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
+    if (under > 0.0 && p.y > -14.0) { let q = p.xz * 0.16; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.021, 1.0).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.027, 1.0).z; alb *= 1.0 + 2.6 * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * exp(p.y * 0.1) * smoothstep(0.0, 1.0, -hw); }
+    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; ao *= mix(1.0, 0.38, cano);
+    return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);
+  }`)({ p: vP, fc: fragCoord });
+  tM.material = mat;
+
+  // --- ombre lointaine : marche vers l'astre dans la carte de hauteur
+  const uRow = uniform(0, 'uint'), rows = 32;
+  const farCS = wf(/* wgsl */`fn farCS(i: u32, row: u32, o: texture_storage_2d<rgba16float, write>, tH: texture_2d<f32>, tCan: texture_2d<f32>, tCan_s: sampler, e: ptr<storage, array<vec4<f32>>, read>) -> void {
+    let c = vec2u(i % ${N1}u, i / ${N1}u + row * ${rows}u); let p = (vec2f(c) + 0.5) * 4.0 - 2048.0; let L = (*e)[25].xyz; let hl = max(length(L.xz), 0.02); let d = L.xz / hl; let tn = max(L.y, 0.02) / hl; let h0 = hAt(tH, p);
+    var a = -99.0; var b = -99.0; var t = 5.0; for (var k = 0; k < 44; k++) { let q = p + d * t; let h = hAt(tH, q) - t * tn; a = max(a, h); b = max(b, h + textureSampleLevel(tCan, tCan_s, muv(q), 0.0).x * 0.92); t += 3.0 + t * 0.105; }
+    var cn = 0.0; for (var k = 0; k < 8; k++) { let q = p + vec2f(cos(f32(k) * 0.785), sin(f32(k) * 0.785)) * (3.0 + 5.0 * f32(k & 1)); cn += smoothstep(1.5, 14.0, textureSampleLevel(tCan, tCan_s, muv(q), 0.0).x); }
+    let hc = textureSampleLevel(tCan, tCan_s, muv(p), 0.0).x; textureStore(o, c, vec4f(a, max(a, b), cn / 8.0, h0 + hc));
+  }`);
+  const farC = Fn(() => { farCS({ i: cid, row: uRow, o: storageTexture(far) }); })().compute(N1 * rows); let row = 0;
+
+  const planes = E.subarray(I.PLANES * 4, I.PLANES * 4 + 24);
+  const vis = (x0, y0, z0, x1, y1, z1) => { for (let i = 0; i < 24; i += 4) { const a = planes[i], b = planes[i + 1], c = planes[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + planes[i + 3] < 0) return false; } return true; };
+  let nt = 0, nw = 0, cx = 0, cy = 0, cz = 0;
+  // chutes : la nappe d'eau garde une maille fine de plus loin
+  const fine = (x, z, s) => { const h = s / 2; if (s <= 32) { if (nw < MAXN) wAttr.array.set([x, z, s, 0], nw++ * 4); return; } for (const [a, b] of [[x, z], [x + h, z], [x, z + h], [x + h, z + h]]) { const lv = Math.log2(h / 32), n = P >> lv, k = (Math.round((b + 2048) / h) * n + Math.round((a + 2048) / h)) * 3, q = pyr[lv]; if (q[k + 2] === 2) fine(a, b, h); else if (q[k + 2] && nw < MAXN) wAttr.array.set([a, b, h, 0], nw++ * 4); } };
+  const visit = (x, z, s) => {
+    let lo = -75, hi = 0, wet = 1; const lv = Math.log2(s / 32);
+    if (s <= 4096 && Math.abs(x + s / 2) < 2048 && Math.abs(z + s / 2) < 2048) { const n = P >> lv, k = (Math.round((z + 2048) / s) * n + Math.round((x + 2048) / s)) * 3, b = pyr[lv]; lo = b[k]; hi = b[k + 1]; wet = b[k + 2]; } else if (s > 4096) hi = 700;
+    if (!vis(x, lo - 1, z, x + s, Math.max(hi, wet ? 3 : -99) + 1, z + s)) return;
+    const dx = Math.max(x - cx, 0, cx - x - s), dz = Math.max(z - cz, 0, cz - z - s), d = Math.hypot(dx, dz, cy);
+    if (s > 32 && d < s * RK / 2) { const h = s / 2; visit(x, z, h); visit(x + h, z, h); visit(x, z + h, h); visit(x + h, z + h, h); return; }
+    if (hi > -20 && nt < MAXN) attr.array.set([x, z, s, 0], nt++ * 4); if (wet === 2 && s > 32) fine(x, z, s); else if (wet && nw < MAXN) wAttr.array.set([x, z, s, 0], nw++ * 4);
+  };
+  return {
+    mesh: tM, water: wM, wnodes,
+    update(renderer, cam) {
+      nt = nw = 0; cx = cam.x; cz = cam.z; cy = E[I.PCAM * 4]; visit(-8192, -8192, 16384); igT.instanceCount = nt; igW.instanceCount = nw; attr.needsUpdate = wAttr.needsUpdate = true;
+      uRow.value = row; row = (row + 1) % (N1 / rows); renderer.compute(farC);
+    },
+    settle(renderer) { for (let i = 0; i < N1 / rows; i++) { uRow.value = i; renderer.compute(farC); } },
+    stats: () => [nt, nw],
+  };
+}

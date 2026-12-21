@@ -1,0 +1,126 @@
+// Chaîne d'image : occlusion, ciel, brume volumétrique, TAA, bloom, étalonnage.
+import * as THREE from 'three';
+import { uniform, sampler as samplerOf } from 'three/tsl';
+import { G, fragCoord, T, wf, rt, lib } from './gpu.js';
+
+lib(/* wgsl */`
+fn linZ(d: f32) -> f32 { return 0.12 / max(d, 1.2e-6); }
+fn hgp(mu: f32, g: f32) -> f32 { return 0.0796 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5); }
+fn fogTint(e: Env, d: vec3<f32>) -> vec3<f32> { return (*e)[30].xyz * 0.92 + (*e)[26].xyz * (hgp(dot(d, (*e)[25].xyz), 0.62) * 0.22 + 0.012); }
+fn ycc(c: vec3<f32>) -> vec3<f32> { return vec3f(dot(c, vec3f(0.25, 0.5, 0.25)), dot(c, vec3f(0.5, 0.0, -0.5)), dot(c, vec3f(-0.25, 0.5, -0.25))); }
+fn rgbc(c: vec3<f32>) -> vec3<f32> { return vec3f(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
+`);
+
+export function makeTargets(W, H) {
+  const HF = THREE.HalfFloatType, w2 = W >> 1, h2 = H >> 1;
+  const R0 = rt(W, H, HF, THREE.RGBAFormat, true), R1 = rt(W, H, HF, THREE.RGBAFormat, true), AO = rt(w2, h2, HF, THREE.RGFormat), FOG = rt(w2, h2), COMP = rt(W, H), HIST = [rt(W, H), rt(W, H)];
+  T('tC0', R0.texture); T('tD0', R0.depthTexture); T('tC1', R1.texture); T('tD1', R1.depthTexture); T('tAO', AO.texture); T('tFog', FOG.texture); T('tComp', COMP.texture); T('tHist', HIST[0].texture); T('tFinal', HIST[1].texture);
+  return { R0, R1, AO, FOG, COMP, HIST, w2, h2 };
+}
+
+export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
+  const fc = fragCoord, quad = (node, o = {}) => { const m = new THREE.NodeMaterial(); m.fragmentNode = node; m.depthTest = m.depthWrite = false; Object.assign(m, o); const q = new THREE.QuadMesh(m); return (target) => { renderer.setRenderTarget(target); q.render(renderer); }; };
+
+  const ao = quad(wf(/* wgsl */`fn aoFS(fc: vec4<f32>, tD0: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
+    let px = vec2i(fc.xy) * 2; let d = textureLoad(tD0, px, 0); if (d <= 0.0) { return vec4f(1.0, 1e5, 0.0, 1.0); }
+    let P = wpos(e, vec2f(px) + 0.5, d); let z = linZ(d);
+    let r1 = wpos(e, vec2f(px) + vec2f(2.5, 0.5), textureLoad(tD0, px + vec2i(2, 0), 0)) - P; let r2 = P - wpos(e, vec2f(px) + vec2f(-1.5, 0.5), textureLoad(tD0, px - vec2i(2, 0), 0));
+    let u1 = wpos(e, vec2f(px) + vec2f(0.5, 2.5), textureLoad(tD0, px + vec2i(0, 2), 0)) - P; let u2 = P - wpos(e, vec2f(px) + vec2f(0.5, -1.5), textureLoad(tD0, px - vec2i(0, 2), 0));
+    let N = normalize(cross(select(r2, r1, dot(r1, r1) < dot(r2, r2)), select(u2, u1, dot(u1, u1) < dot(u2, u2)))) * -1.0; let V = normalize((*e)[24].xyz - P); let Nn = N * sign(dot(N, V));
+    let rad = 0.7 + z * 0.012; let rp = min(rad / z * (*e)[32].y * 0.75, 180.0); if (rp < 3.0) { return vec4f(1.0, z, 0.0, 1.0); }
+    let fr = (*e)[36].z; let rn = ign(fc.xy, fr); let rn2 = ign(fc.yx + 31.0, fr); var occ = 0.0;
+    for (var s = 0; s < 3; s++) { let a = (f32(s) + rn) * PI / 3.0; let dir = vec2f(cos(a), sin(a)); var hz = vec2f(-1.0);
+      for (var k = 0; k < 4; k++) { let t = pow((f32(k) + rn2) / 4.0, 1.6) * rp + 2.0; for (var g = 0; g < 2; g++) { let q = vec2f(px) + 0.5 + dir * t * select(-1.0, 1.0, g == 1); let qd = textureLoad(tD0, vec2i(clamp(q, vec2f(0.0), (*e)[32].xy - 1.0)), 0); let v = wpos(e, q, qd) - P; let l = length(v); let c = dot(v / l, V) * sat(1.0 - (l - rad) / rad) - sat((l - rad) / rad); hz[g] = max(hz[g], c); } }
+      let T1 = normalize(cross(cross(V, wpos(e, vec2f(px) + 0.5 + dir * 9.0, d) - P), V)); let pn = Nn - cross(V, T1) * dot(Nn, cross(V, T1)); let ln = max(length(pn), 1e-3); let ga = sign(dot(pn, T1)) * acos(clamp(dot(pn / ln, V), -1.0, 1.0));
+      let h1a = ga + clamp(acos(clamp(hz.y, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let h0a = ga + clamp(-acos(clamp(hz.x, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let cg = cos(ga); let sg = sin(ga);
+      occ += ln * 0.25 * ((-cos(2.0 * h1a - ga) + cg + 2.0 * h1a * sg) + (-cos(2.0 * h0a - ga) + cg + 2.0 * h0a * sg)); }
+    return vec4f(clamp(occ / 3.0, 0.0, 1.0), z, 0.0, 1.0);
+  }`)({ fc }));
+
+  // Opaque + occlusion + ciel -> base sur laquelle l'eau est dessinée
+  const sky = quad(wf(/* wgsl */`fn skyFS(fc: vec4<f32>, tC0: texture_2d<f32>, tD0: texture_depth_2d, tAO: texture_2d<f32>, e: ptr<storage, array<vec4<f32>>, read>, tPanoA: texture_2d<f32>, tPanoA_s: sampler, tPanoB: texture_2d<f32>, uPanoK: f32) -> vec4<f32> {
+    let px = vec2i(fc.xy); let d = textureLoad(tD0, px, 0);
+    if (d <= 0.0) { let P = wpos(e, fc.xy, 1e-6); let v = normalize(P - (*e)[24].xyz); return vec4f(skyFull(e, vec3f(v.x, max(v.y, 0.0), v.z), tPanoA, tPanoA_s, tPanoB, uPanoK), 1.0); }
+    let c = textureLoad(tC0, px, 0); let z = linZ(d); var s = 0.0; var w = 1e-4; let b = px / 2; let mx = vec2i(textureDimensions(tAO)) - 1;
+    for (var i = 0; i < 9; i++) { let o = vec2i(i % 3 - 1, i / 3 - 1); let t = textureLoad(tAO, clamp(b + o, vec2i(0), mx), 0).xy; let k = exp(-abs(t.y - z) / z * 40.0); s += t.x * k; w += k; }
+    let a = pow(s / w, 1.25); return vec4f(c.xyz * mix(1.0, a, sat(c.w * 0.9 + 0.1)), 1.0);
+  }`)({ fc }));
+
+  const fog = quad(wf(/* wgsl */`fn fogFS(fc: vec4<f32>, tD0: texture_depth_2d, tD1: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>, tFar: texture_2d<f32>, tFar_s: sampler, tS1: texture_depth_2d, tSoil: texture_2d<f32>, tN3: texture_3d<f32>, tN3_s: sampler, tBioA: texture_2d<f32>) -> vec4<f32> {
+    let px = vec2i(fc.xy) * 2; let d = max(textureLoad(tD0, px, 0), textureLoad(tD1, px, 0)); let cam = (*e)[24].xyz; var P = wpos(e, vec2f(px) + 1.0, max(d, 1e-6)); let dir = normalize(P - cam);
+    var dist = distance(P, cam); if (d <= 0.0) { dist = min(14000.0, 700.0 / max(dir.y, 0.03)); } let K = (*e)[26].xyz; let L = (*e)[25].xyz; let F = (*e)[37]; let mu = dot(dir, L); let ph = hgp(mu, 0.7) * 0.75 + hgp(mu, 0.2) * 0.25; let AH = (*e)[30].xyz; let time = (*e)[24].w; let nt = (*e)[27].w;
+    var T1 = 1.0; var S = vec3f(0.0);
+    if ((*e)[57].x > 0.5) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+    let tm = min(dist, 620.0); let n = 22; let j = ign(fc.xy, (*e)[36].z); var t0 = 0.0; let SM = eM(e, 20u); let sr = (*e)[38].y;
+    for (var i = 0; i < n; i++) {
+      let t1 = tm * pow((f32(i) + 1.0) / f32(n), 2.0); let dt = t1 - t0; let t = t0 + dt * j; t0 = t1; let p = cam + dir * t; let uv = muv(p.xz);
+      let fs = textureSampleLevel(tFar, tFar_s, uv, 0.0); let so = textureSampleLevel(tSoil, tFar_s, uv, 0.0); let ba = textureSampleLevel(tBioA, tFar_s, uv, 0.0); let gy = fs.w; let hg = max(0.0, p.y - max(0.0, gy - 26.0 * fs.z));
+      let nn = textureSampleLevel(tN3, tN3_s, vec3f(p.x + time * 1.4, p.y * 1.6, p.z + time * 0.5) / 95.0, 0.0).z;
+      let mist = F.y * exp(-max(0.0, p.y - so.z * 0.0 - gy * 0.0) / 60.0) * smoothstep(0.35, 0.8, so.x) * exp(-hg / 16.0) * smoothstep(0.38, 0.72, nn);
+      let be = F.x * exp(-max(p.y, 0.0) / 260.0) + mist + F.z * fs.z * exp(-hg / 34.0) * (0.35 + 0.9 * nn);
+      var s = smoothstep(-2.0, 4.0, p.y - fs.x); if (s > 0.0) { if (t < sr * 0.9) { let q = SM * vec4f(p, 1.0); let u = vec2i(vec2f(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5) * vec2f(textureDimensions(tS1))); s *= step(textureLoad(tS1, u, 0), q.z + 0.0004); } else { s *= smoothstep(-5.0, 3.0, p.y - fs.y); } }
+      let glow = vec3f(0.05, 0.42, 0.40) * nt * 0.0042 * (ba.x + ba.y * 1.4 + ba.z) * exp(-hg / 5.0);
+      let a = 1.0 - exp(-be * dt); S += T1 * a * (K * s * ph * 1.25 + AH * mix(0.62, 0.3, fs.z) + glow / max(be, 1e-4) * 0.02); T1 *= 1.0 - a;
+    }
+    if (dist > tm) { let L2 = dist - tm; let y0 = max(0.0, cam.y + dir.y * tm); let dy = dir.y / 260.0; let q = select(L2, (1.0 - exp(-clamp(dy * L2, -20.0, 40.0))) / dy, abs(dy) > 1e-6); let a = 1.0 - exp(-F.x * exp(-y0 / 260.0) * max(q, 0.0)); S += T1 * a * fogTint(e, dir); T1 *= 1.0 - a; }
+    return vec4f(S, T1);
+  }`)({ fc }));
+
+  const comp = quad(wf(/* wgsl */`fn compFS(fc: vec4<f32>, tC1: texture_2d<f32>, tD0: texture_depth_2d, tD1: texture_depth_2d, tFog: texture_2d<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
+    let px = vec2i(fc.xy); let c = textureLoad(tC1, px, 0).xyz; let d = max(textureLoad(tD0, px, 0), textureLoad(tD1, px, 0)); let z = linZ(d); let b = (px - 1) / 2; let mx = vec2i(textureDimensions(tFog)) - 1; var s = vec4f(0.0); var w = 1e-5; let f = (vec2f(px) - 0.5) * 0.5 - vec2f(b);
+    for (var i = 0; i < 4; i++) { let o = vec2i(i & 1, i >> 1); let q = clamp(b + o, vec2i(0), mx); let qz = linZ(max(textureLoad(tD0, q * 2, 0), textureLoad(tD1, q * 2, 0))); let bw = mix(1.0 - f.x, f.x, f32(o.x)) * mix(1.0 - f.y, f.y, f32(o.y)); let k = (bw + 0.02) * exp(-abs(qz - z) / z * 12.0) + 1e-5; s += textureLoad(tFog, q, 0) * k; w += k; }
+    s /= w; var r = c * s.w + s.xyz; let W = (*e)[57];
+    if (W.x > 0.5) { let P = wpos(e, fc.xy, max(d, 1e-5)); let cam = (*e)[24].xyz; let dist = min(distance(P, cam), 120.0); let v = normalize(P - cam); let ab = exp(-vec3f(0.24, 0.085, 0.07) * dist * W.z); let up = exp(-max(0.0, W.y - cam.y) * 0.09); r = r * ab + (1.0 - ab) * vec3f(0.05, 0.30, 0.29) * (((*e)[29].xyz * 1.4 + (*e)[26].xyz * (0.05 + 0.25 * hgp(dot(v, (*e)[25].xyz), 0.6)))) * up * (0.55 + 0.45 * v.y); }
+    return vec4f(max(r, vec3f(0.0)), z);
+  }`)({ fc }));
+
+  const taaNode = wf(/* wgsl */`fn taaFS(fc: vec4<f32>, tComp: texture_2d<f32>, tComp_s: sampler, tHist: texture_2d<f32>, tHist_s: sampler, tD0: texture_depth_2d, tD1: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>, uReset: f32) -> vec4<f32> {
+    let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let ex = (*e)[36].w; var m1 = vec3f(0.0); var m2 = vec3f(0.0); var cur = vec3f(0.0); var ws = 0.0; var bd = -1.0; var bp = px; var lo = vec3f(1e9); var hi = vec3f(-1e9); let J = (*e)[36].xy;
+    for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let q = clamp(px + vec2i(x, y), vec2i(0), mx); var c = textureLoad(tComp, q, 0).xyz * ex; c = c / (1.0 + lum(c)); let k = ycc(c); m1 += k; m2 += k * k; lo = min(lo, k); hi = max(hi, k); let o = vec2f(f32(x), f32(y)) - J; let w = exp(-dot(o, o) * 2.1); cur += k * w; ws += w; let d = max(textureLoad(tD0, q, 0), textureLoad(tD1, q, 0)); if (d > bd) { bd = d; bp = q; } } }
+    cur /= ws; m1 /= 9.0; let sg = sqrt(max(m2 / 9.0 - m1 * m1, vec3f(0.0)));
+    let P = wpos(e, vec2f(bp) + 0.5, max(bd, 1e-7)); let h = eM(e, 8u) * vec4f(P, 1.0); let h0 = eM(e, 12u) * vec4f(P, 1.0); let mv = (h.xy / h.w - h0.xy / h0.w) * vec2f(0.5, -0.5); let uv = fc.xy * R.zw + mv;
+    if (uReset > 0.5 || h.w <= 0.0 || any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) { return vec4f(rgbc(cur), 1.0); }
+    // Catmull-Rom 5 lectures
+    let sp = uv * R.xy; let t1 = floor(sp - 0.5) + 0.5; let f = sp - t1; let w0 = f * (-0.5 + f * (1.0 - 0.5 * f)); let w1 = 1.0 + f * f * (-2.5 + 1.5 * f); let w2 = f * (0.5 + f * (2.0 - 1.5 * f)); let w3 = f * f * (-0.5 + 0.5 * f); let w12 = w1 + w2; let p0 = (t1 - 1.0) * R.zw; let p3 = (t1 + 2.0) * R.zw; let p12 = (t1 + w2 / w12) * R.zw;
+    var H = textureSampleLevel(tHist, tHist_s, vec2f(p12.x, p0.y), 0.0).xyz * w12.x * w0.y + textureSampleLevel(tHist, tHist_s, vec2f(p0.x, p12.y), 0.0).xyz * w0.x * w12.y + textureSampleLevel(tHist, tHist_s, p12, 0.0).xyz * w12.x * w12.y + textureSampleLevel(tHist, tHist_s, vec2f(p3.x, p12.y), 0.0).xyz * w3.x * w12.y + textureSampleLevel(tHist, tHist_s, vec2f(p12.x, p3.y), 0.0).xyz * w12.x * w3.y;
+    H /= w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y; var hy = ycc(max(H, vec3f(0.0)));
+    let vel = length(mv * R.xy); let gm = mix(1.35, 0.9, sat(vel * 0.12)); let a = max(m1 - sg * gm, lo); let b = min(m1 + sg * gm, hi); let ce = (a + b) * 0.5; let ex2 = (b - a) * 0.5 + 1e-4; let dv = hy - ce; let k = max(abs(dv.x / ex2.x), max(abs(dv.y / ex2.y), abs(dv.z / ex2.z))); if (k > 1.0) { hy = ce + dv / k; }
+    let al = mix(0.07, 0.14, sat(vel * 0.05)); return vec4f(rgbc(mix(hy, cur, al)), 1.0);
+  }`);
+  G.uReset = uniform(1); const taa = quad(taaNode({ fc }));
+
+  // Bloom : 6 niveaux. La mesure faite sur l'image finale évite que le ciel n'éblouisse tout.
+  const chain = []; for (let i = 0, w = w2, h = h2; i < 6; i++, w >>= 1, h >>= 1) chain.push(rt(w, h));
+  const downSrc = wf(/* wgsl */`fn dnFS(fc: vec4<f32>, tx: texture_2d<f32>, sm: sampler, first: f32) -> vec4<f32> {
+    let sz = vec2f(textureDimensions(tx)); let uv = fc.xy * 2.0 / sz; let t = 1.0 / sz; var s = vec3f(0.0); var w = 0.0;
+    for (var i = 0; i < 13; i++) { let o = array<vec2<f32>, 13>(vec2f(0.0), vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(-1.0, 1.0), vec2f(1.0, 1.0), vec2f(-2.0, 0.0), vec2f(2.0, 0.0), vec2f(0.0, -2.0), vec2f(0.0, 2.0), vec2f(-2.0, -2.0), vec2f(2.0, -2.0), vec2f(-2.0, 2.0), vec2f(2.0, 2.0))[i]; var c = textureSampleLevel(tx, sm, uv + o * t, 0.0).xyz; var k = select(select(0.03125, 0.0625, i < 9), 0.125, i < 5);
+      if (first > 0.5) { c = c / max(1.0 - lum(c), 0.012); c *= smoothstep(0.75, 2.2, lum(c)); k /= 1.0 + lum(c) * 0.25; } s += c * k; w += k; }
+    return vec4f(s / w, 1.0); }`);
+  const upSrc = wf(/* wgsl */`fn upFS(fc: vec4<f32>, tx: texture_2d<f32>, sm: sampler) -> vec4<f32> { let t = 1.0 / vec2f(textureDimensions(tx)); let uv = fc.xy * 0.5 * t; var s = vec3f(0.0); for (var i = 0; i < 9; i++) { let o = vec2f(f32(i % 3 - 1), f32(i / 3 - 1)); s += textureSampleLevel(tx, sm, uv + o * t, 0.0).xyz * (2.0 - abs(o.x)) * (2.0 - abs(o.y)); } return vec4f(s / 16.0 * 0.85, 1.0); }`);
+  const tex = (t) => { const k = 'tB' + chain.indexOf(t); return G[k] ?? T(k, t.texture); };
+  const dn = chain.map((c, i) => { const s = i ? tex(chain[i - 1]) : G.tFinal; return quad(downSrc({ fc, tx: s, sm: samplerOf(s), first: uniform(i ? 0 : 1) })); });
+  const up = chain.slice(1).map((c) => { const s = tex(c); return quad(upSrc({ fc, tx: s, sm: samplerOf(s) }), { blending: THREE.AdditiveBlending, transparent: true }); });
+  T('tBloom', chain[0].texture);
+
+  const final = quad(wf(/* wgsl */`fn finFS(fc: vec4<f32>, tFinal: texture_2d<f32>, tBloom: texture_2d<f32>, tBloom_s: sampler, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
+    let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let uv = fc.xy * R.zw; let c = textureLoad(tFinal, px, 0).xyz;
+    let n = textureLoad(tFinal, max(px - vec2i(0, 1), vec2i(0)), 0).xyz; let s = textureLoad(tFinal, min(px + vec2i(0, 1), mx), 0).xyz; let w = textureLoad(tFinal, max(px - vec2i(1, 0), vec2i(0)), 0).xyz; let o = textureLoad(tFinal, min(px + vec2i(1, 0), mx), 0).xyz;
+    let mn = min(c, min(min(n, s), min(w, o))); let mxx = max(c, max(max(n, s), max(w, o))); let am = sqrt(sat(min(mn.y, 1.0 - mxx.y) / max(mxx.y, 1e-4))); let sk = -am * 0.17; var k = max((c + (n + s + w + o) * sk) / (1.0 + 4.0 * sk), vec3f(0.0));
+    k = k / max(1.0 - lum(k), 0.012); k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
+    let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
+    // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
+    k = max(mix(vec3f(lum(k)), k, 1.10), vec3f(0.0)); let x = k * 0.92; var t = (x * (2.35 * x + 0.05)) / (x * (2.28 * x + 0.72) + 0.16); t = sat3(t); let L = lum(t); t = mix(t, vec3f(L), smoothstep(0.75, 1.0, L) * 0.35);
+    t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; return vec4f(t + gr, 1.0);
+  }`)({ fc }));
+
+  let ping = 0;
+  return {
+    R0, R1, sky, ao: () => ao(AO), base: () => sky(R1), fog: () => fog(FOG), comp: () => comp(COMP),
+    resolve() {
+      const src = HIST[ping], dst = HIST[1 - ping]; G.tHist.value = src.texture; taa(dst); G.uReset.value = 0; G.tFinal.value = dst.texture; ping = 1 - ping;
+      dn.forEach((p, i) => p(chain[i])); renderer.autoClear = false; for (let i = up.length - 1; i >= 0; i--) up[i](chain[i]); renderer.autoClear = true;
+    },
+    final: (target = null) => final(target),
+  };
+}
+lib(`fn sat3(c: vec3<f32>) -> vec3<f32> { return clamp(c, vec3f(0.0), vec3f(1.0)); }`);
