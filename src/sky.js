@@ -43,9 +43,9 @@ fn atmo(d0: vec3<f32>, sun: vec3<f32>, E0: vec3<f32>, tmax: f32) -> array<vec3<f
 fn panoDir(uv: vec2<f32>) -> vec3<f32> { let a = uv.x * 2.0 * PI; let el = uv.y * uv.y * PI * 0.5; return vec3f(cos(el) * cos(a), sin(el), cos(el) * sin(a)); }
 fn panoUV(d: vec3<f32>) -> vec2<f32> { let a = atan2(d.z, d.x) / (2.0 * PI); return vec2f(fract(a), clamp(sqrt(asin(clamp(d.y, 0.0, 1.0)) / (PI * 0.5)), 0.003, 0.997)); }
 fn stars(d: vec3<f32>) -> vec3<f32> {
-  var c = vec3f(0.0); let q = d * 210.0; let i = floor(q); let f = fract(q) - 0.5; let h = h1(dot(i, vec3f(1.0, 57.3, 113.7)));
+  var c = vec3f(0.0); let q = d * 210.0; let i = floor(q); let f = fract(q) - 0.5; let h = h2i(vec2i(i32(i.x) * 512 + i32(i.y), i32(i.z)), 9u);
   if (h > 0.965) { let o = vec3f(h1(h * 91.0), h1(h * 47.0), h1(h * 23.0)) * 0.5 - 0.25; let k = exp(-dot(f - o, f - o) * 130.0) * pow(h1(h * 7.7), 5.0) * 7.0; c += k * mix(vec3f(1.0, 0.75, 0.5), vec3f(0.6, 0.8, 1.0), h1(h * 311.0)); }
-  let band = exp(-pow(dot(d, normalize(vec3f(0.5, 0.45, -0.74))) * 3.4, 2.0)); let n = fb(vec2f(atan2(d.z, d.x) * 6.0, d.y * 9.0), 5);
+  let band = exp(-pow(dot(d, normalize(vec3f(0.5, 0.45, -0.74))) * 3.4, 2.0)); let n = fb(vec2f(d.x * 6.0 + d.y * 3.0, d.z * 6.0 - d.y * 5.0), 5);
   return c * (0.5 + band) + band * smoothstep(0.35, 0.8, n) * vec3f(0.05, 0.07, 0.085);
 }
 // Géante gazeuse : bandes cisaillées ocre et jade, tempêtes, terminateur, anneaux

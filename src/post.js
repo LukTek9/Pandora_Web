@@ -105,13 +105,13 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
   const final = quad(wf(/* wgsl */`fn finFS(fc: vec4<f32>, tFinal: texture_2d<f32>, tBloom: texture_2d<f32>, tBloom_s: sampler, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
     let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let uv = fc.xy * R.zw; let c = textureLoad(tFinal, px, 0).xyz;
     let n = textureLoad(tFinal, max(px - vec2i(0, 1), vec2i(0)), 0).xyz; let s = textureLoad(tFinal, min(px + vec2i(0, 1), mx), 0).xyz; let w = textureLoad(tFinal, max(px - vec2i(1, 0), vec2i(0)), 0).xyz; let o = textureLoad(tFinal, min(px + vec2i(1, 0), mx), 0).xyz;
-    let mn = min(c, min(min(n, s), min(w, o))); let mxx = max(c, max(max(n, s), max(w, o))); let am = sqrt(sat(min(mn.y, 1.0 - mxx.y) / max(mxx.y, 1e-4))); let sk = -am * 0.17; var k = max((c + (n + s + w + o) * sk) / (1.0 + 4.0 * sk), vec3f(0.0));
+    let mn = min(c, min(min(n, s), min(w, o))); let mxx = max(c, max(max(n, s), max(w, o))); let am = sqrt(sat(min(mn.y, 1.0 - mxx.y) / max(mxx.y, 1e-4))); let sk = -am * 0.07; var k = max((c + (n + s + w + o) * sk) / (1.0 + 4.0 * sk), vec3f(0.0));
     k = k / max(1.0 - lum(k), 0.012); k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
     let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
     let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.35 * x + 0.17)) / (x * (2.28 * x + 0.80) + 0.16); t = sat3(t); let L = lum(t); t = mix(t, vec3f(L), smoothstep(0.75, 1.0, L) * 0.35);
-    t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; return vec4f(t + gr, 1.0);
+    t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; let fi = i32((*e)[36].z) * 37; let g0 = h2i(px + vec2i(fi, 0), 5u) + h2i(px / 2 + vec2i(0, fi), 6u) - 1.0; return vec4f(t + gr + g0 * mix(0.016, 0.040, (*e)[27].w) * (1.0 - 0.6 * lum(t)), 1.0);
   }`)({ fc }));
 
   let ping = 0;
