@@ -34,6 +34,48 @@ Suffixes : `_c` couleur, `_n` normale et rugosité, `_h` hauteur et occlusion.
 | `LeafSet026.webp` | [ambientCG, LeafSet026](https://ambientcg.com/view?id=LeafSet026) | CC0 |
 | `Leaf003.webp` | [ambientCG, Leaf003](https://ambientcg.com/view?id=Leaf003) | CC0 |
 
+## Bibliothèque `assets/flore/` : sources en CC0 1.0
+
+Les formes des arbres et des plantes sont produites par `tools/blender/flora_gen.py`. Les modèles ci-dessous fournissent la matière des feuilles et des écorces ; les roches, le bois mort et les pans de falaise en sont des versions allégées.
+
+| Source | Licence |
+|---|---|
+| [Poly Haven, anthurium_botany_01](https://polyhaven.com/a/anthurium_botany_01) | CC0 |
+| [Poly Haven, bark_debris_01](https://polyhaven.com/a/bark_debris_01) | CC0 |
+| [Poly Haven, boulder_01](https://polyhaven.com/a/boulder_01) | CC0 |
+| [Poly Haven, calathea_orbifolia_01](https://polyhaven.com/a/calathea_orbifolia_01) | CC0 |
+| [Poly Haven, dead_tree_trunk](https://polyhaven.com/a/dead_tree_trunk) | CC0 |
+| [Poly Haven, dead_tree_trunk_02](https://polyhaven.com/a/dead_tree_trunk_02) | CC0 |
+| [Poly Haven, dry_branches_medium_01](https://polyhaven.com/a/dry_branches_medium_01) | CC0 |
+| [Poly Haven, fern_02](https://polyhaven.com/a/fern_02) | CC0 |
+| [Poly Haven, grass_medium_02](https://polyhaven.com/a/grass_medium_02) | CC0 |
+| [Poly Haven, island_tree_01](https://polyhaven.com/a/island_tree_01) | CC0 |
+| [Poly Haven, jacaranda_tree](https://polyhaven.com/a/jacaranda_tree) | CC0 |
+| [Poly Haven, moss_01](https://polyhaven.com/a/moss_01) | CC0 |
+| [Poly Haven, nettle_plant](https://polyhaven.com/a/nettle_plant) | CC0 |
+| [Poly Haven, pachira_aquatica_01](https://polyhaven.com/a/pachira_aquatica_01) | CC0 |
+| [Poly Haven, periwinkle_plant](https://polyhaven.com/a/periwinkle_plant) | CC0 |
+| [Poly Haven, rock_07](https://polyhaven.com/a/rock_07) | CC0 |
+| [Poly Haven, rock_09](https://polyhaven.com/a/rock_09) | CC0 |
+| [Poly Haven, rock_face_01](https://polyhaven.com/a/rock_face_01) | CC0 |
+| [Poly Haven, rock_face_02](https://polyhaven.com/a/rock_face_02) | CC0 |
+| [Poly Haven, rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) | CC0 |
+| [Poly Haven, rock_moss_set_02](https://polyhaven.com/a/rock_moss_set_02) | CC0 |
+| [Poly Haven, root_cluster_01](https://polyhaven.com/a/root_cluster_01) | CC0 |
+| [Poly Haven, shrub_01](https://polyhaven.com/a/shrub_01) | CC0 |
+| [Poly Haven, shrub_02](https://polyhaven.com/a/shrub_02) | CC0 |
+| [Poly Haven, shrub_sorrel_01](https://polyhaven.com/a/shrub_sorrel_01) | CC0 |
+| [Poly Haven, tree_small_02](https://polyhaven.com/a/tree_small_02) | CC0 |
+| [Poly Haven, tree_stump_01](https://polyhaven.com/a/tree_stump_01) | CC0 |
+| [Poly Haven, tree_stump_02](https://polyhaven.com/a/tree_stump_02) | CC0 |
+| [Poly Haven, weed_plant_02](https://polyhaven.com/a/weed_plant_02) | CC0 |
+| [ambientCG, LeafSet011](https://ambientcg.com/view?id=LeafSet011) | CC0 |
+| [ambientCG, LeafSet012](https://ambientcg.com/view?id=LeafSet012) | CC0 |
+| [ambientCG, LeafSet013](https://ambientcg.com/view?id=LeafSet013) | CC0 |
+| [ambientCG, LeafSet021](https://ambientcg.com/view?id=LeafSet021) | CC0 |
+| [ambientCG, LeafSet028](https://ambientcg.com/view?id=LeafSet028) | CC0 |
+| [ambientCG, LeafSet030](https://ambientcg.com/view?id=LeafSet030) | CC0 |
+
 ## Logiciels
 
 | Élément | Usage | Licence |
