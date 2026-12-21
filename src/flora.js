@@ -166,10 +166,11 @@ export function makeFlora(renderer, world, isles, hAt, wAt) {
     g.setIndirect(ind, l.id * 20); const o = new THREE.Mesh(g, l.mat === 'imp' ? mkI() : l.sh < 0 ? mats[l.mat] : shm[l.mat][l.sh]); o.frustumCulled = false; (l.sh < 0 ? meshes : shadow[l.sh]).push(o);
   }
   meshes.push(meshes.shift()); // imposteurs en dernier
+  for (const l of lists) { l.m?.free(); l.m = null; } for (const i of imp) i.m = null; stat.length = 0;
   const all = [cReset, cStat, ...cCov, cClamp];
   return {
     meshes, shadow, count: NS, lists, ind, treesMax: HT, bulbs,
-    cull(s1 = true) { uS1.value = s1 ? 1 : 0; for (const c of all) renderer.compute(c); },
+    cull(s1 = true) { uS1.value = s1 ? 1 : 0; renderer.compute(all); },
     // Bulbes : libèrent leurs spores quand on les frôle
     touch(pl, time, inter) { if (pl.fly) return; const p = pl.pos; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) for (const b of bulbs.get(cellK(p.x + u * 8, p.z + v * 8)) ?? []) if (time - b.t > 7 && Math.hypot(b.x - p.x, b.z - p.z) < 1.7 && Math.abs(b.y - p.y) < 2) { b.t = time; inter.burst(b.x, b.y + b.s, b.z, 70); } },
   };

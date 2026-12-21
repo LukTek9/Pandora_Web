@@ -85,7 +85,16 @@ async function boot() {
     eAttr.needsUpdate = true;
   }
 
-  function draw(dt) {
+  // Une image = un seul encodeur et un seul envoi. three.js en crée un par passe (35 par image) ; leur nettoyage figeait
+  // l'image 50 ms toutes les 13 s. Les écritures de tampons passent donc toutes avant l'image : une valeur par image.
+  const dev = renderer.backend.device, newEnc = dev.createCommandEncoder.bind(dev), submit = dev.queue.submit.bind(dev.queue), DONE = {}; let enc = null, open = false;
+  const pass = (k) => (d) => { const p = enc[k](d), end = p.end.bind(p); open = true; p.end = () => { open = false; end(); }; return p; };
+  const shared = { finish: () => DONE, beginRenderPass: pass('beginRenderPass'), beginComputePass: pass('beginComputePass') }; for (const k of ['copyTextureToTexture', 'copyBufferToBuffer', 'copyBufferToTexture', 'copyTextureToBuffer', 'clearBuffer', 'resolveQuerySet']) shared[k] = (...a) => enc[k](...a);
+  dev.createCommandEncoder = (d) => (enc && !open ? shared : newEnc(d)); // passe ouverte : mipmaps d'une texture qui arrive, envoyés à part
+  dev.queue.submit = (l) => { const r = l.filter((x) => x !== DONE); if (r.length) submit(r); };
+  function draw(dt) { enc = newEnc(); try { frameOf(dt); } finally { const e = enc; enc = null; submit([e.finish()]); } }
+
+  function frameOf(dt) {
     time += dt; sky.update(dt, time); player.update(dt, time); constants(dt); inter.update(dt, time, player);
     terrain.update(renderer, player.eye); flora.cull(far1()); flora.touch(player, time, inter); fauna.update(dt, time, player);
     renderer.setRenderTarget(S0); renderer.render(sh0, dummy); if (far1()) { renderer.setRenderTarget(S1); renderer.render(sh1, dummy); } jump = false;

@@ -55,5 +55,6 @@ export function makeIsles(world) {
     return shade(e, alb, N, V, M.r, 0.04, M.o * a.w, 0.0, sh, em); }`)({ p: P, n: N, a: A, u: U, fc: fragCoord });
   const mesh = (m, mt) => { const o = new THREE.Mesh(m.geometry(), mt); o.frustumCulled = false; return o; }, sm = (k) => { const m = new THREE.NodeMaterial(); m.vertexNode = G.svp[k]({ p: attribute('position') }); m.fragmentNode = vec4(1); return m; };
   const s0 = mesh(near[1], sm(0)), s1 = new THREE.Mesh(s0.geometry, sm(1)); s1.frustumCulled = false; mat.side = s0.material.side = s1.material.side = THREE.DoubleSide;
-  return { meshes: [mesh(near[0], mat)], shadow: [[s0], [s1]], top, plants, tris: near[0].i.length / 3 };
+  const meshes = [mesh(near[0], mat)]; near.forEach((m) => m.free());
+  return { meshes, shadow: [[s0], [s1]], top, plants };
 }

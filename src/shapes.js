@@ -8,6 +8,7 @@ export class Mesher {
   constructor() { this.p = []; this.n = []; this.u = []; this.a = []; this.x = []; this.i = []; }
   get count() { return this.p.length / 3; }
   v(p, n, u, a, x = [0, 0, 0, 0]) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u[0], u[1]); this.a.push(a[0], a[1], a[2], a[3]); this.x.push(x[0], x[1], x[2], x[3]); return this.count - 1; }
+  free() { this.p = this.n = this.u = this.a = this.x = this.i = []; } // des centaines de Mo de tableaux JS : sans cela, le ramasse-miettes fige l'image
   tri(a, b, c) { this.i.push(a, b, c); }
   // Tube le long de pts [[x,y,z,r]...], seg côtés ; att(t, ang) -> 4 flottants ; bump(ang, t) multiplie le rayon
   tube(pts, seg, att, { bump, vScale = 1, uRep = 1, cap = false, ext } = {}) {
