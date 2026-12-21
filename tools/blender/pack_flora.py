@@ -45,7 +45,7 @@ def put(a):
 
 
 def pack(name, V, I, ph=None):
-    V = np.asarray(V, np.float32); n = len(V); N = V[:, 3:6] / (np.linalg.norm(V[:, 3:6], axis=1, keepdims=True) + 1e-9); q = np.zeros(n, np.dtype([('p', '<f4', 3), ('n', 'i1', 4), ('u', '<f2', 2), ('a', 'u1', 4)])); q['p'] = V[:, :3]; q['n'][:, :3] = np.round(N * 127); q['n'][:, 3] = np.where(V[:, 9] > 0.5, 127, 0)
+    V = np.asarray(V, np.float32); n = len(V); N = V[:, 3:6] / (np.linalg.norm(V[:, 3:6], axis=1, keepdims=True) + 1e-9); q = np.zeros(n, np.dtype([('p', '<f4', 3), ('n', 'i1', 4), ('u', '<f2', 2), ('a', 'u1', 4)])); q['p'] = V[:, :3]; q['n'][:, :3] = np.round(N * 127); q['n'][:, 3] = np.where(V[:, 9] > 0.5, 127, np.round(V[:, 9] * 127))
     wrap = V[:, 9] < 0.5; uv = V[:, 6:8].copy(); uv[wrap, 1] -= 0; q['u'] = uv; q['a'] = np.c_[V[:, 8], np.clip(V[:, 10] / 1.2, 0, 1) * 255, np.clip(np.abs(V[:, 11]), 0, 1) * 255, np.zeros(n) if ph is None else ph * 255].round()
     if (V[:, 11] < 0).any(): q['n'][V[:, 11] < 0, 3] = 64  # feuille morte
     I = np.asarray(I, np.uint32); small = n < 65536
