@@ -1,6 +1,6 @@
 // Pont court entre TSL et WGSL brut : les paramètres non fournis viennent du registre G.
 import * as THREE from 'three';
-import { wgslFn, wgsl, uniform, renderGroup, sampler, samplerComparison, texture, storage, vec4, screenCoordinate, expression } from 'three/tsl';
+import { wgslFn, wgsl, uniform, renderGroup, sampler, samplerComparison, texture, storage, vec4, screenCoordinate, expression, outputStruct } from 'three/tsl';
 
 export const G = {};
 export const U = (name, value, type) => (G[name] = uniform(value, type).setGroup(renderGroup));
@@ -27,6 +27,9 @@ export function wf(src) {
     return fn(p);
   };
 }
+
+// Sorties de la passe opaque : couleur, puis déplacement propre de la surface à l'écran (vent), que le TAA ajoute à celui de la caméra
+export const out2 = (c, v = vec4(0)) => outputStruct(c, v);
 
 // Position du fragment, profondeur comprise
 export const fragCoord = vec4(screenCoordinate.xy, expression('fragCoord.z', 'float'), 1);

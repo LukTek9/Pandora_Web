@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { storage } from 'three/tsl';
 import { G, lib } from './gpu.js';
 
-export const E = new Float32Array(4 * 96);
+export const E = new Float32Array(4 * 152);
 export const eAttr = new THREE.StorageBufferAttribute(E, 4);
-G.e = storage(eAttr, 'vec4', 96).toReadOnly();
+G.e = storage(eAttr, 'vec4', 152).toReadOnly();
 // Indices en vec4
-export const I = { VP: 0, IVP: 4, PVP: 8, UVP: 12, SM0: 16, SM1: 20, CAM: 24, KEYD: 25, KEYC: 26, SUND: 27, SUNC: 28, AUP: 29, AHZ: 30, ADN: 31, RES: 32, WIND: 33, PLAYER: 34, GIANT: 35, JIT: 36, FOG: 37, SHP: 38, CLOUD: 39, EVT: 40, ISLE: 56, WATER: 57, PCAM: 58, FEET: 59, PLANES: 60 };
+export const I = { VP: 0, IVP: 4, PVP: 8, UVP: 12, SM0: 16, SM1: 20, CAM: 24, KEYD: 25, KEYC: 26, SUND: 27, SUNC: 28, AUP: 29, AHZ: 30, ADN: 31, RES: 32, WIND: 33, PLAYER: 34, GIANT: 35, JIT: 36, FOG: 37, SHP: 38, CLOUD: 39, EVT: 40, ISLE: 56, WATER: 57, PCAM: 58, FEET: 59, PLANES: 60, SKM: 96, SKC: 144 };
 export const setE = (i, x, y, z, w) => { i *= 4; E[i] = x; E[i + 1] = y; E[i + 2] = z; E[i + 3] = w; };
 export const setM = (i, m) => E.set(m.elements, i * 4);
 
@@ -39,17 +39,22 @@ fn ggx(N: vec3<f32>, V: vec3<f32>, L: vec3<f32>, r: f32, f0: f32) -> f32 {
   let d = a2 / (PI * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0)); let k = a * 0.5; let g = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
   return d * g * (f0 + (1.0 - f0) * pow(1.0 - sat(dot(V, H)), 5.0)) * nl;
 }
+// Visibilité du ciel : 12 cartes de profondeur, une par direction, rangées en 4 x 3 tuiles. x : 1 si le ciel est visible, sinon distance de l'obstacle ; y : 1 si le point est dans la carte
+fn skyDir(e: Env, k: u32) -> vec3<f32> { let i = 96u + k * 4u; return normalize(vec3f((*e)[i].z, (*e)[i + 1u].z, (*e)[i + 2u].z)); }
+fn skyT(t: texture_2d<f32>, e: Env, p: vec3<f32>, k: u32, j: vec2<f32>) -> vec2<f32> {
+  let q = eM(e, 96u + k * 4u) * vec4f(p, 1.0); if (any(abs(q.xy) > vec2f(0.97)) || q.w < 0.5) { return vec2f(0.0, 0.0); }
+  let c = vec2f(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5) * 512.0 + j; let z = textureLoad(t, vec2i(clamp(c, vec2f(0.0), vec2f(511.0))) + vec2i(i32(k % 4u), i32(k / 4u)) * 512, 0).x; return vec2f(max(z - q.z, 0.0) * 520.0, 1.0);
+}
 fn amb(e: Env, N: vec3<f32>) -> vec3<f32> { let u = N.y; return mix((*e)[30].xyz, select((*e)[31].xyz, (*e)[29].xyz, u > 0.0), u * u * 0.75 + 0.1); }
 // rgb = lumière sortante, a = part ambiante (pour n'appliquer l'occlusion écran qu'à elle)
 fn shade(e: Env, alb: vec3<f32>, N: vec3<f32>, V: vec3<f32>, rough: f32, f0: f32, ao: f32, trans: f32, sh: f32, emis: vec3<f32>) -> vec4<f32> {
   let L = (*e)[25].xyz; let K = (*e)[26].xyz * sh; let nl = dot(N, L);
   let wrap = sat((nl + 0.25 * trans) / (1.0 + 0.25 * trans));
-  var dir = alb / PI * K * wrap;
-  let back = pow(sat(dot(V, -normalize(L + N * 0.35))), 5.0) * 1.3 + sat(-nl) * 0.38;
-  dir += alb * vec3f(0.95, 1.0, 0.50) * trans * back * K / PI;
+  let TT = alb * vec3f(0.63, 0.67, 0.25) * trans; let rf = 1.0 - 0.42 * trans; // feuille : 42 % de la lumière traverse, verdie
+  var dir = alb * rf / PI * K * wrap; dir += TT * (sat(-nl) + 0.35 * pow(sat(dot(V, -normalize(L + N * 0.35))), 5.0)) * K / PI;
   dir += K * ggx(N, V, L, max(rough, 0.45 * trans), f0) * (1.0 - 0.55 * trans);
   let R = reflect(-V, N); let fr = f0 + (1.0 - f0) * pow(1.0 - sat(dot(N, V)), 5.0) * (1.0 - rough) * (1.0 - rough);
-  let am = (alb * amb(e, N) + amb(e, R) * fr * 0.9 * mix(1.0, 0.30 * ao, trans)) * ao + alb * trans * amb(e, -N) * 0.35 * ao + alb * (*e)[26].xyz * max(L.y, 0.0) * vec3f(0.030, 0.036, 0.018) * ao;
+  let am = (alb * rf * amb(e, N) + amb(e, R) * fr * 0.9 * mix(1.0, 0.30 * ao, trans)) * ao + TT * amb(e, -N) * ao;
   let c = dir + am + emis; return vec4f(c, sat(lum(am) / max(lum(c), 1e-5)));
 }
 // Ombre lointaine : hauteur sous laquelle un point est caché du soleil (x : relief, y : canopée)
@@ -75,6 +80,9 @@ fn touchWave(e: Env, p: vec2<f32>, lag: f32) -> f32 {
   for (var i = 40u; i < 56u; i++) { let q = (*e)[i]; let a = t - q.z; if (a < 0.0 || a > 7.0) { continue; } let d = distance(p, q.xy) + lag; let x = d - a * 4.2; g += q.w * exp(-x * x * select(0.9, 0.12, x < 0.0)) * exp(-a * 0.55); }
   return g;
 }
+var<private> gVel: vec3<f32>; // vitesse due au vent, laissée par le dernier sommet calculé
+fn getVel() -> vec3<f32> { return gVel; }
+fn windV(e: Env, w: vec3<f32>, bend: f32, fl: f32, fp: f32, ph: f32) { let t = (*e)[24].w; let W = (*e)[33]; let v = (W.xy * 0.85 * cos(t * 1.7 + ph) + vec2f(-W.y, W.x) * 0.69 * cos(t * 2.3 + ph * 1.7)) * w.z * bend; gVel = vec3f(v.x, 0.0, v.y) + vec3f(4.3 * cos(t * 4.3 + fp), 3.99 * cos(t * 5.7 + fp * 1.7), -3.9 * sin(t * 3.9 + fp)) * fl; }
 fn wind(e: Env, p: vec2<f32>, ph: f32) -> vec3<f32> { // déplacement (x, z) et rafale
   let w = (*e)[33]; let t = (*e)[24].w; let g = fb(p * 0.02 - w.xy * t * 0.22, 2); let k = w.z * (0.35 + 1.3 * g);
   return vec3f(w.xy * k * (0.36 + 0.5 * sin(t * 1.7 + ph)) + vec2f(-w.y, w.x) * k * 0.3 * sin(t * 2.3 + ph * 1.7), k);

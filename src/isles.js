@@ -1,7 +1,7 @@
 // Îles suspendues : faisceaux d'orgues basaltiques brisés, dessus herbeux, lianes pendantes.
 import * as THREE from 'three';
 import { Fn, attribute, varyingProperty, vec4 } from 'three/tsl';
-import { G, T, fragCoord, wf } from './gpu.js';
+import { G, T, fragCoord, wf, out2 } from './gpu.js';
 import { I, setE } from './common.js';
 import { Mesher } from './shapes.js';
 import { rng, makeNoise, clamp, smooth } from './gen/noise.js';
@@ -43,20 +43,20 @@ export function makeIsles(world) {
   // carte des dessus, pour le couvre-sol calculé sur GPU
   const IS = 1024, span = 900, map = new Float32Array(IS * IS).fill(-1e4), F0 = world.isles; for (let j = 0; j < IS; j++) for (let i = 0; i < IS; i++) { const x = F0.x + ((i + 0.5) / IS - 0.5) * span, z = F0.z + ((j + 0.5) / IS - 0.5) * span; map[j * IS + i] = top(x, z); }
   const tx = new THREE.DataTexture(map, IS, IS, THREE.RedFormat, THREE.FloatType); tx.needsUpdate = true; T('tIsl', tx); setE(I.ISLE, F0.x, F0.z, span, 0);
-  if (!list.length) return { meshes: [], shadow: [[], []], top, plants };
+  if (!list.length) return { meshes: [], shadow: [[], [], []], top, plants };
 
   const mat = new THREE.NodeMaterial(), P = varyingProperty('vec3', 'oP'), N = varyingProperty('vec3', 'oN'), A = varyingProperty('vec4', 'oA'), U = varyingProperty('vec2', 'oU');
   mat.vertexNode = Fn(() => { P.assign(attribute('position')); N.assign(attribute('normal')); A.assign(attribute('a0')); U.assign(attribute('uv')); return G.vp({ p: attribute('position') }); })();
-  mat.fragmentNode = wf(/* wgsl */`fn isleFS(p: vec3<f32>, n: vec3<f32>, a: vec4<f32>, u: vec2<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tGA: texture_2d_array<f32>, tGA_s: sampler, tGB: texture_2d_array<f32>, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler) -> vec4<f32> {
+  mat.fragmentNode = out2(wf(/* wgsl */`fn isleFS(p: vec3<f32>, n: vec3<f32>, a: vec4<f32>, u: vec2<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tGA: texture_2d_array<f32>, tGA_s: sampler, tGB: texture_2d_array<f32>, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler) -> vec4<f32> {
     let dx = dpdx(p); let dy = dpdy(p); let cam = (*e)[24].xyz; let dist = distance(cam, p); let V = (cam - p) / dist; var N = normalize(n); let near = smoothstep(45.0, 170.0, dist); let n1 = fb(p.xz * 0.35 + p.y * 0.21, 4);
     var M = matAt(tGA, tGB, tGA_s, 8, 4.4, p, N, dx, dy, near); let up = smoothstep(0.35, 0.75, a.z + (n1 - 0.5) * 0.7); let mo = max(up, smoothstep(0.56, 0.75, n1 + 0.15 * a.w + 0.1 * N.y) * 0.8);
     if (mo > 0.02) { let m = matAt(tGA, tGB, tGA_s, select(9, 2, up > 0.5), select(3.2, 2.2, up > 0.5), p, N, dx, dy, near); let k = smoothstep(0.3, 0.7, mo + (m.h - M.h) * 0.3); M = Mat(mix(M.a, m.a, k), mix(M.h, m.h, k), mix(M.n, m.n, k), mix(M.r, m.r, k), mix(M.o, m.o, k)); }
     var alb = M.a * (0.95 + 0.65 * a.x) * mix(1.0, 0.85 + 0.4 * n1, up); let joint = smoothstep(0.0, 0.06, min(u.x, 1.0 - u.x)); alb *= mix(0.35, 1.0, select(joint, 1.0, a.z > 0.5)); let rib = 0.88 + 0.12 * smoothstep(0.02, 0.09, abs(fract(p.y * 0.42 + a.x * 7.0) - 0.5)); alb *= select(rib, 1.0, a.z > 0.5);
     N = normalize(N + M.n * 1.0); let nt = (*e)[27].w; let ve = smoothstep(0.035, 0.0, abs(fb(p.xz * 0.5 + p.y * 0.33, 3) - 0.5)) * (1.0 - a.z) * (1.0 - a.w * 0.6); let em = vec3f(0.12, 0.80, 0.62) * ve * 0.05 * nt;
     var sh = 1.0; let sp = (*e)[38]; if (dist < sp.y * 0.9) { let an = ign(fc.xy, (*e)[36].z) * 6.283; sh = pcf(tS1, tS1_c, eM(e, 20u), p + n * 0.2, 0.0008, 8, an); if (dist < sp.x * 0.9) { sh *= pcf(tS0, tS0_c, eM(e, 16u), p + n * 0.04, 0.0011, 8, an); } } else { sh = mix(0.25, 1.0, a.w * step(0.0, dot(n, (*e)[25].xyz))); }
-    return shade(e, alb, N, V, M.r, 0.04, M.o * a.w, 0.0, sh, em); }`)({ p: P, n: N, a: A, u: U, fc: fragCoord });
+    return shade(e, alb, N, V, M.r, 0.04, M.o * a.w, 0.0, sh, em); }`)({ p: P, n: N, a: A, u: U, fc: fragCoord }));
   const mesh = (m, mt) => { const o = new THREE.Mesh(m.geometry(), mt); o.frustumCulled = false; return o; }, sm = (k) => { const m = new THREE.NodeMaterial(); m.vertexNode = G.svp[k]({ p: attribute('position') }); m.fragmentNode = vec4(1); return m; };
-  const s0 = mesh(near[1], sm(0)), s1 = new THREE.Mesh(s0.geometry, sm(1)); s1.frustumCulled = false; mat.side = s0.material.side = s1.material.side = THREE.DoubleSide;
+  const s0 = mesh(near[1], sm(0)), s1 = new THREE.Mesh(s0.geometry, sm(1)); s1.frustumCulled = false; const s2 = new THREE.Mesh(s0.geometry, sm(2)); s2.frustumCulled = false; s2.material.side = mat.side = s0.material.side = s1.material.side = THREE.DoubleSide;
   const meshes = [mesh(near[0], mat)]; near.forEach((m) => m.free());
-  return { meshes, shadow: [[s0], [s1]], top, plants };
+  return { meshes, shadow: [[s0], [s1], [s2]], top, plants };
 }

@@ -2,7 +2,7 @@
 // Comportement sur CPU (errer, se grouper, fuir le joueur), animation dans le nuanceur de sommets.
 import * as THREE from 'three';
 import { Fn, attribute, instanceIndex, storage, varyingProperty, vec4 } from 'three/tsl';
-import { G, fragCoord, wf } from './gpu.js';
+import { G, fragCoord, wf, out2 } from './gpu.js';
 import { E, I } from './common.js';
 import { Mesher, lin } from './shapes.js';
 import { rng, clamp, lerp, smooth } from './gen/noise.js';
@@ -68,7 +68,7 @@ export function makeFauna(renderer, world, hAt, wAt) {
   const at = attribute, family = (m, cap, shadow) => {
     const a = new THREE.StorageBufferAttribute(new Float32Array(cap * 12), 4), d = storage(a, 'vec4', cap * 3).toReadOnly(), g = m.geometry(true); g.instanceCount = 0; const mat = new THREE.NodeMaterial(), P = varyingProperty('vec4', 'aP'), Q = varyingProperty('vec4', 'aQ'), Nn = varyingProperty('vec4', 'aN'), A = varyingProperty('vec4', 'aA'), Xx = varyingProperty('vec4', 'aX'), arg = { p0: at('position', 'vec3'), n0: at('normal', 'vec3'), pt: at('uv', 'vec2'), ii: instanceIndex, d };
     mat.vertexNode = Fn(() => { const M = vs(arg).toVar(); P.assign(M.element(0)); Nn.assign(M.element(1)); Q.assign(M.element(2)); const c = at('a0', 'vec4'); A.assign(vec4(c.xyz.mul(M.element(0).w.mul(0.5).add(0.75)), c.w)); Xx.assign(at('a1', 'vec4')); return G.vp({ p: M.element(0).xyz }); })();
-    mat.fragmentNode = G.solid({ p: P.xyz, q: Q.xyz, n: Nn.xyz, a: A, x: Xx, fc: fragCoord }); mat.side = THREE.DoubleSide; const o = new THREE.Mesh(g, mat); o.frustumCulled = false; let s = null; if (shadow) { const sm = new THREE.NodeMaterial(); sm.vertexNode = Fn(() => G.svp[0]({ p: vs(arg).element(0).xyz }))(); sm.fragmentNode = vec4(1); sm.side = THREE.DoubleSide; s = new THREE.Mesh(g, sm); s.frustumCulled = false; }
+    mat.fragmentNode = out2(G.solid({ p: P.xyz, q: Q.xyz, n: Nn.xyz, a: A, x: Xx, fc: fragCoord })); mat.side = THREE.DoubleSide; const o = new THREE.Mesh(g, mat); o.frustumCulled = false; let s = null; if (shadow) { const sm = new THREE.NodeMaterial(); sm.vertexNode = Fn(() => G.svp[0]({ p: vs(arg).element(0).xyz }))(); sm.fragmentNode = vec4(1); sm.side = THREE.DoubleSide; s = new THREE.Mesh(g, sm); s.frustumCulled = false; }
     return { mesh: o, shadow: s, a, g, n: 0, begin() { this.n = 0; }, put(x, y, z, s2, ya, p, r, ph, am, gz, ti) { if (this.n < cap) a.array.set([x, y, z, s2, ya, p, r, ph, am, gz, ti, 0], this.n++ * 12); }, end() { g.instanceCount = this.n; o.visible = this.n > 0; if (s) s.visible = o.visible; a.needsUpdate = true; } };
   };
   const fG = family(grazer(), 160, true), fL = family(glider(), 60, true), fF = family(fish(), 700, false);

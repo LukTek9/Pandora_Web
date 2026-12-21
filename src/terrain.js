@@ -1,7 +1,7 @@
 // Terrain CDLOD (une grille instanciée) et matières PBR ; même quadtree pour la surface de l'eau.
 import * as THREE from 'three';
 import { Fn, attribute, instanceIndex, storage, varyingProperty, vec4, instanceIndex as cid, storageTexture, uniform } from 'three/tsl';
-import { G, fragCoord, T, wf, lib } from './gpu.js';
+import { G, fragCoord, T, wf, lib, out2 } from './gpu.js';
 import { E, I } from './common.js';
 
 const MAXN = 1024, GRID = 64, RK = 4.4;
@@ -52,7 +52,7 @@ export function makeTerrain(world) {
     let T = normalize(cross(N, vec3f(0.0, 0.0, 1.0))); let B = cross(N, T); let d = rockD(q); let gT = (rockD(q + T * 0.7) - rockD(q - T * 0.7)) / 1.4; let gB = (rockD(q + B * 0.7) - rockD(q - B * 0.7)) / 1.4; return mat4x4<f32>(vec4f(q + N * d * k, 1.0), vec4f((T * gT + B * gB) * k, 0.0), vec4f(0.0), vec4f(0.0)); }`);
   const mat = new THREE.NodeMaterial(), vP = varyingProperty('vec3', 'vP'), vG = varyingProperty('vec3', 'vG');
   mat.vertexNode = Fn(() => { const xz = grid({ gp: attribute('gp', 'vec2'), nd: nodes.element(instanceIndex) }).toVar(); const M = h2({ p: xz }).toVar(); vP.assign(M.element(0).xyz); vG.assign(M.element(1).xyz); return G.vp({ p: vP }); })();
-  mat.fragmentNode = wf(/* wgsl */`fn terrainFS(p: vec3<f32>, rg: vec3<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tNrm: texture_2d<f32>, tNrm_s: sampler, tBioA: texture_2d<f32>, tBioA_s: sampler, tBioB: texture_2d<f32>, tSoil: texture_2d<f32>, tFlow: texture_2d<f32>,
+  mat.fragmentNode = out2(wf(/* wgsl */`fn terrainFS(p: vec3<f32>, rg: vec3<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tNrm: texture_2d<f32>, tNrm_s: sampler, tBioA: texture_2d<f32>, tBioA_s: sampler, tBioB: texture_2d<f32>, tSoil: texture_2d<f32>, tFlow: texture_2d<f32>,
     tGA: texture_2d_array<f32>, tGB: texture_2d_array<f32>, tGA_s: sampler, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler, tTrail: texture_2d<f32>, tTrail_s: sampler, tWave: texture_2d<f32>, tWave_s: sampler) -> vec4<f32> {
     let dx = dpdx(p); let dy = dpdy(p); let cam = (*e)[24].xyz; let dist = distance(cam, p); let V = (cam - p) / dist; let time = (*e)[24].w; let uv = muv(p.xz);
     let nm = textureSample(tNrm, tNrm_s, uv); var N = nrmDec(nm); let rk = rockD(p) * rockM(N.y, dist) * 0.8; let rgx = dpdx(rk); let rgy = dpdy(rk); let cav = (nm.z - 0.5) * 2.0; let hw = (nm.w * 255.0 - 127.5) / 21.0;
@@ -92,9 +92,9 @@ export function makeTerrain(world) {
     // réseau de filaments lumineux, rare, dans l'humus humide
     let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.050 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
     if (under > 0.0 && hw > -5.9) { let q = p.xz * 0.42; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.045, 1.5).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.053, 1.5).z; alb *= 1.0 + 0.75 * smoothstep(70.0, 25.0, dist) * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * smoothstep(-6.0, -2.0, hw) * smoothstep(0.0, 0.8, -hw); }
-    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; alb *= mix(vec3f(1.0), vec3f(1.06, 1.0, 0.80), cano); alb *= mix(1.0, 0.38, sat(cano * 1.6) * soft * smoothstep(60.0, 220.0, dist)); ao *= mix(1.0, 0.60, cano);
+    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; alb *= mix(vec3f(1.0), vec3f(1.06, 1.0, 0.80), cano); alb *= mix(1.0, 0.38, sat(cano * 1.6) * soft * smoothstep(60.0, 220.0, dist));
     return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);
-  }`)({ p: vP, rg: vG, fc: fragCoord });
+  }`)({ p: vP, rg: vG, fc: fragCoord }));
   tM.material = mat;
 
   // --- ombre lointaine : marche vers l'astre dans la carte de hauteur
