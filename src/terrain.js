@@ -63,14 +63,14 @@ export function makeTerrain(world) {
   const mat = new THREE.NodeMaterial(), vP = varyingProperty('vec3', 'vP'), vG = varyingProperty('vec3', 'vG'), vQ = varyingProperty('vec3', 'vQ'); // vQ : point avant déplacement, d'où l'on relit le relief exact
   mat.vertexNode = Fn(() => { const xz = grid({ gp: attribute('gp', 'vec2'), nd: nodes.element(instanceIndex) }).toVar(); const M = h2({ p: xz }).toVar(); vP.assign(M.element(0).xyz); vG.assign(M.element(1).xyz); vQ.assign(M.element(2).xyz); return G.vp({ p: vP }); })();
   mat.fragmentNode = out2(wf(/* wgsl */`fn terrainFS(p: vec3<f32>, rg: vec3<f32>, q0: vec3<f32>, fc: vec4<f32>, e: ptr<storage, array<vec4<f32>>, read>, tNrm: texture_2d<f32>, tNrm_s: sampler, tBioA: texture_2d<f32>, tBioA_s: sampler, tBioB: texture_2d<f32>, tSoil: texture_2d<f32>, tFlow: texture_2d<f32>,
-    tGA: texture_2d_array<f32>, tGB: texture_2d_array<f32>, tGA_s: sampler, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler, tTrail: texture_2d<f32>, tTrail_s: sampler, tWave: texture_2d<f32>, tWave_s: sampler) -> vec4<f32> {
+    tGA: texture_2d_array<f32>, tGB: texture_2d_array<f32>, tGA_s: sampler, tS0: texture_depth_2d, tS0_c: sampler_comparison, tS1: texture_depth_2d, tS1_c: sampler_comparison, tFar: texture_2d<f32>, tFar_s: sampler, tTrail: texture_2d<f32>, tTrail_s: sampler, tWave: texture_2d<f32>, tWave_s: sampler, tPied: texture_2d<f32>) -> vec4<f32> {
     let dx = dpdx(p); let dy = dpdy(p); let cam = (*e)[24].xyz; let dist = distance(cam, p); let V = (cam - p) / dist; let time = (*e)[24].w; let uv = muv(p.xz);
     let nm = textureSample(tNrm, tNrm_s, uv); var N = nrmDec(nm); let kr = smoothstep(0.19, 0.33, 1.0 - N.y) * smoothstep(1100.0, 700.0, dist) * 0.8; var rf = vec3f(0.0, 0.0, 0.5); if (kr > 0.0) { rf = rockF(q0); } let rk = rf.x * kr; let rkx = dpdx(rk); let rky = dpdy(rk); let qx = dpdx(q0); let qy = dpdy(q0); let cav = (nm.z - 0.5) * 2.0; let hw = (nm.w * 255.0 - 127.5) / 21.0;
     let n1 = fb(p.xz * 0.11, 4); let n2 = fb(p.xz * 0.9 + 40.0, 3); let nb = fb(p.xz * 0.012 + 9.0, 3); let wp = uv + (vec2f(n2, n1) - 0.5) * 0.0035;
     let A = textureSampleLevel(tBioA, tBioA_s, wp, 0.0); let B = textureSampleLevel(tBioB, tBioA_s, wp, 0.0); let S = textureSampleLevel(tSoil, tBioA_s, wp, 0.0); let fl = textureSampleLevel(tFlow, tBioA_s, uv, 0.0);
     var gr0 = rg; var Nt = N; var Ns = N; { let N0 = nrmDec(nm); let k0 = kr; if (k0 > 0.0) { let T0 = normalize(cross(N0, vec3f(0.0, 0.0, 1.0))); let B0 = cross(N0, T0); let de = clamp(dist * 0.004, 0.04, 1.4); if (dist < 40.0) { gr0 = (T0 * (rockF(q0 + T0 * de).x * k0 - rk) + B0 * (rockF(q0 + B0 * de).x * k0 - rk)) / de; } else { let r1 = cross(qy, N0); let r2 = cross(N0, qx); let dt = dot(qx, r1); gr0 = (r1 * rkx + r2 * rky) * sign(dt) / max(abs(dt), 1e-7); let gl = length(gr0); gr0 *= min(1.0, 2.5 / max(gl, 1e-4)); } Nt = normalize(N0 - gr0); Ns = Nt; let Ng = normalize(cross(dy, dx)); Nt = normalize(Nt + Ng * sign(dot(Ng, V)) * 2.6 * smoothstep(120.0, 60.0, dist)); } } // normale du relief déplacé : aucun sol meuble sur ses faces raides
     let sl = 1.0 - min(N.y, mix(N.y, Ns.y, 0.55 * smoothstep(0.35, 0.75, kr))); let nz = (n1 - 0.5) * 1.2 + (n2 - 0.5) * 0.7; let wear = (S.y - 0.5) * 2.0; let moist = S.x;
-    let steep = smoothstep(0.22, 0.33, sl + nz * 0.10 - wear * 0.05); let rockK = max(steep, B.x * smoothstep(0.08, 0.24, sl + nz * 0.16));
+    let steep = smoothstep(0.22, 0.33, sl + nz * 0.10 - wear * 0.05); let pd = textureSampleLevel(tPied, tFar_s, uv, 0.0).x; let pk = smoothstep(0.30, 0.95, pd + (n2 - 0.5) * 0.6); let rockK = max(steep, B.x * smoothstep(0.08, 0.24, sl + nz * 0.16)) * (1.0 - 0.9 * pk);
     let river = fl.w * smoothstep(1.6 + nz, 0.1, hw) ; let sea = smoothstep(2.5, 0.0, p.y); let under = smoothstep(0.1, -0.3, hw); let soft = 1.0 - rockK;
     N = normalize(N - gr0 * 0.9);
     var w = array<f32, 12>();
@@ -79,6 +79,7 @@ export function makeTerrain(world) {
     w[6] = (B.x * 0.75 * (0.7 + nz) + smoothstep(0.1, 0.8, wear) * 0.5 * (B.x + B.w * 0.6) + B.w * smoothstep(0.45, 0.75, n1) * 0.4) * soft * (1.0 - sea);
     let mossy = smoothstep(0.42, 0.7, moist + nz * 0.25 + N.y * 0.25 - 0.1); w[8] = rockK * max(B.z, B.y) * 1.5; w[9] = rockK * mossy * 1.3 * (1.0 - B.y); w[7] = rockK * (1.0 - mossy) * 1.35 * (1.0 - max(B.z, B.y) * 0.8);
     w[10] = (A.w * B.w * 0.75 + B.x * 0.3 * (1.0 - moist)) * soft; w[11] = A.x * soft * (0.55 - nz * 0.9) * moist * 1.1 + A.y * 0.4 * (1.0 - under);
+    w[0] += pk * soft * A.x * 0.7; w[11] += pk * soft * (A.x + A.z) * 0.6 * smoothstep(0.3, 0.6, moist + nz * 0.3); // au pied : litière et humus
     w[2] += w[1] * 0.6; w[11] += w[1] * 0.7; w[1] = 0.0;
     const SC = array<f32, 12>(2.1, 2.7, 2.0, 2.6, 1.7, 2.6, 2.4, 7.5, 6.5, 4.6, 2.2, 2.5);
     var id = vec3i(0); var bw = vec3f(-1.0);
@@ -87,17 +88,19 @@ export function makeTerrain(world) {
     let m0 = matAt(tGA, tGB, tGA_s, id.x, SC[id.x], p, Nt, dx, dy, near); var M = m0;
     if (bw.y > 0.12) {
       let m1 = matAt(tGA, tGB, tGA_s, id.y, SC[id.y], p, Nt, dx, dy, near); var m2 = m1; if (bw.z > 0.25) { m2 = matAt(tGA, tGB, tGA_s, id.z, SC[id.z], p, Nt, dx, dy, near); }
-      var b = vec3f(m0.h * 0.55 + bw.x, m1.h * 0.55 + bw.y, select(-9.0, m2.h * 0.55 + bw.z, bw.z > 0.25)); let mx = max(b.x, max(b.y, b.z)) - 0.22; b = max(b - mx, vec3f(0.0)); b /= b.x + b.y + b.z;
+      var b = vec3f(m0.h * 0.9 + bw.x, m1.h * 0.9 + bw.y, select(-9.0, m2.h * 0.9 + bw.z, bw.z > 0.25)); let mx = max(b.x, max(b.y, b.z)) - 0.14; b = max(b - mx, vec3f(0.0)); b /= b.x + b.y + b.z;
       M = Mat(m0.a * b.x + m1.a * b.y + m2.a * b.z, m0.h * b.x + m1.h * b.y + m2.h * b.z, m0.n * b.x + m1.n * b.y + m2.n * b.z, dot(vec3f(m0.r, m1.r, m2.r), b), dot(vec3f(m0.o, m1.o, m2.o), b));
     }
-    var alb = M.a; var rough = M.r; var ao = clamp(1.0 + rk * 0.35, 0.45, 1.1) * (1.0 - 0.6 * rf.y * kr) * mix(1.0, M.o, 0.85) * (0.82 + 0.18 * clamp(1.0 + cav * 1.6, 0.0, 1.2));
+    var alb = M.a; var rough = M.r; var ao = clamp(1.0 + rk * 0.35, 0.45, 1.1) * (1.0 - 0.6 * rf.y * kr) * mix(1.0, M.o, 0.85) * (0.82 + 0.18 * clamp(1.0 + cav * 1.6, 0.0, 1.2)) * (1.0 - 0.45 * smoothstep(0.55, 1.0, pd));
+    alb *= 1.0 - 0.38 * pk * (1.0 - B.y); rough = mix(rough, rough * 0.8, pk * moist); // terre humide au pied
     alb *= 0.78 + 0.44 * nb + (n1 - 0.5) * 0.22; alb *= mix(vec3f(1.0), vec3f(0.80, 0.98, 0.72), (1.0 - 0.85 * A.x) * soft * smoothstep(0.35, 0.75, moist) * (1.0 - sea) * (1.0 - under));
     { let hs = p.y + (n1 - 0.5) * 7.0 + p.x * 0.07 - p.z * 0.045; let st = vn(vec2f(hs * 0.42, 3.0)) * 0.5 + vn(vec2f(hs * 1.7, 9.0)) * 0.3 + vn(vec2f(hs * 5.1, 21.0)) * 0.2; alb *= mix(vec3f(1.0), mix(vec3f(1.12, 0.98, 0.84), vec3f(0.90, 0.98, 1.06), vn(vec2f(hs * 0.21, 40.0))) * (0.76 + 0.48 * smoothstep(0.2, 0.8, st)) * (0.70 + 0.60 * rf.z) * (1.0 - 0.55 * rf.y * kr), rockK * (1.0 - 0.5 * mossy)); } // strates
     { let dr = smoothstep(0.52, 0.80, vn(vec2f(p.x * 0.9 - p.z * 0.7, p.y * 0.07 + 5.0)) * 0.65 + vn(vec2f(p.x * 2.9 + p.z * 2.3, p.y * 0.13)) * 0.35) * smoothstep(0.25, 0.6, sl); let li = smoothstep(0.60, 0.72, fb(p.xz * 0.9 + p.y * 0.8, 4)); // coulures sombres, lichens
       alb *= mix(vec3f(1.0), vec3f(0.98, 1.0, 0.90) * mix(1.0, 0.74, dr), rockK); alb = mix(alb, vec3f(0.155, 0.165, 0.120) * (0.6 + 0.8 * M.h), li * rockK * 0.45 * (1.0 - dr)); }
     alb = mix(alb, lum(alb) * vec3f(1.22, 1.0, 0.76), 0.75 * smoothstep(1.2, 1.6, alb.x / max(alb.y, 1e-3))); alb *= mix(mix(vec3f(1.0), vec3f(0.58, 0.48, 0.37), A.x), vec3f(0.72), rockK); alb = mix(alb, alb * vec3f(0.66, 0.74, 0.80), B.z * 0.55); // basalte bleuté sous les îles
+    { let m = max(alb.x, max(alb.y, alb.z)); let st = (m - min(alb.x, min(alb.y, alb.z))) / max(m, 1e-4); alb = mix(vec3f(lum(alb)), alb, min(1.0, 0.52 / max(st, 1e-3))); } // aucun sol naturel n'est plus saturé
     // teinte de l'herbe au loin, là où les brins ne sont plus dessinés
-    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(mix(vec3f(0.050, 0.085, 0.020), vec3f(0.105, 0.120, 0.034), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1), vec3f(0.020, 0.030, 0.011) * (0.5 + 1.3 * n2), smoothstep(0.25, 0.6, A.x + A.y * 0.5)); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), mix(vec3f(0.42, 0.50, 0.36), vec3f(0.78, 0.74, 0.64), A.x), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
+    let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(mix(vec3f(0.052, 0.080, 0.028), vec3f(0.102, 0.112, 0.044), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1), vec3f(0.020, 0.030, 0.011) * (0.5 + 1.3 * n2), smoothstep(0.25, 0.6, A.x + A.y * 0.5)); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), mix(vec3f(0.42, 0.50, 0.36), vec3f(0.78, 0.74, 0.64), A.x), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
     let wetF = max(smoothstep(0.55 + nz * 0.3 + sea * B.y * 0.7, 0.02 + sea * B.y * 0.35, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;
@@ -106,7 +109,7 @@ export function makeTerrain(world) {
     // réseau de filaments lumineux, rare, dans l'humus humide
     let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.050 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
     if (under > 0.0 && hw > -5.9) { let q = p.xz * 0.42; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.045, 1.5).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.053, 1.5).z; alb *= 1.0 + 0.75 * smoothstep(70.0, 25.0, dist) * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * smoothstep(-6.0, -2.0, hw) * smoothstep(0.0, 0.8, -hw); }
-    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; alb *= mix(vec3f(1.0), vec3f(1.06, 0.97, 0.88), cano); alb *= mix(1.0, 0.38, sat(cano * 1.6) * soft * smoothstep(60.0, 220.0, dist));
+    let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy) * smoothstep(-0.12, 0.08, dot(nrmDec(nm), (*e)[25].xyz)); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; alb *= mix(vec3f(1.0), vec3f(1.06, 0.97, 0.88), cano); alb *= mix(1.0, 0.38, sat(cano * 1.6) * soft * smoothstep(60.0, 220.0, dist));
     return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);
   }`)({ p: vP, rg: vG, q0: vQ, fc: fragCoord }));
   tM.material = mat;

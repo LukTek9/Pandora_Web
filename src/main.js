@@ -52,7 +52,7 @@ async function boot() {
 
   // Cartes du monde
   const R = THREE.RedFormat, RGBA = THREE.RGBAFormat, U8 = THREE.UnsignedByteType, FL = THREE.FloatType;
-  T('tH', data(world.H, F, F, R, FL)); T('tW', data(world.W, F, F, R, FL)); T('tNrm', data(world.nrm, F, F, RGBA, U8, { mips: true })); T('tCan', data(world.canopy, 1024, 1024, R, FL));
+  T('tH', data(world.H, F, F, R, FL)); T('tW', data(world.W, F, F, R, FL)); T('tNrm', data(world.nrm, F, F, RGBA, U8, { mips: true })); T('tCan', data(world.canopy, 1024, 1024, R, FL)); T('tPied', data(world.pied = new Uint8Array(8192 * 8192), 8192, 8192, R, U8)); // rempli par makeFlora
   T('tBioA', data(world.bioA, 1024, 1024, RGBA, U8)); T('tBioB', data(world.bioB, 1024, 1024, RGBA, U8)); T('tSoil', data(world.soil, 1024, 1024, RGBA, U8)); T('tFlow', data(world.flow, 2048, 2048, RGBA, U8));
   T('tGA', array(tex.g.A, tex.g.S, tex.g.n, true)); T('tGB', array(tex.g.B, tex.g.S, tex.g.n, false)); T('tFA', array(tex.f.A, tex.f.S, tex.f.n, true)); T('tFB', array(tex.f.B, tex.f.S, tex.f.n, false)); T('tWave', data(tex.w.A, tex.w.S, tex.w.S, RGBA, U8, { wrap: true, mips: true, aniso: 8 }));
   const S0 = rt(2048, 2048, U8, R, true, THREE.NearestFilter), S1 = rt(2048, 2048, U8, R, true, THREE.NearestFilter); for (const [k, s] of [['tS0', S0], ['tS1', S1]]) { const d = s.depthTexture; d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.GreaterEqualCompare; T(k, d); }
