@@ -137,4 +137,4 @@ Reste visible : versants lointains à l'ombre encore bleutés ; tronc très proc
 | Nuit grise, étoiles devant les nuages | étoiles cachées par les nuages et éteintes à l'horizon, pose plus sombre, presque plus de couleur |
 | Netteté sans caractère d'appareil | léger bruit de capteur, plus fort la nuit (retiré avant le critique 8, remis plus discret) |
 
-Non corrigé : îles trop plates, feuillage en masses, répétition du sol, bout des doigts, bord des poissons. Comparaisons : `renders/temoin/16_…` et `17_…`.
+Îles trop plates : refaites en cuestas, voir `18_…`. Non corrigé : feuillage en masses, répétition du sol, bout des doigts, bord des poissons. Comparaisons : `renders/temoin/16_…` et `17_…`.

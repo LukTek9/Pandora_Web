@@ -238,7 +238,10 @@ function pickIsles(h, riv, R) { // champ d'îles suspendues : au-dessus d'un rav
     if (list.some((o) => Math.hypot(o.x - x, o.z - z) < (o.r + r) * 0.95)) continue;
     const i = clamp(((x + 2048) / 4) | 0, 12, N - 13), j = clamp(((z + 2048) / 4) | 0, 12, N - 13); let g = 0;
     for (let v = -8; v <= 8; v += 4) for (let u = -8; u <= 8; u += 4) g = Math.max(g, h[(j + v) * N + i + u]);
-    if (g >= 1) list.push({ x, z, r, y: g + r * 1.75 + 22 + R() * (big ? 70 : 95), depth: r * (1.3 + R() * 0.6), seed: (R() * 1e6) | 0 });
+    if (g < 1) continue;
+    const L = { x, z, r, y: g + r * 1.75 + 22 + R() * (big ? 70 : 95), seed: (R() * 1e6) | 0 };
+    // deux îles proches en plan doivent s'étager franchement, sinon leurs roches se traversent
+    if (!list.some((o) => Math.hypot(o.x - x, o.z - z) < (o.r + r) * 1.3 && Math.abs(o.y - L.y) < 10 + 0.95 * Math.max(o.r, r))) list.push(L);
   }
   return { x: bx, z: bz, r: 360, list };
 }
