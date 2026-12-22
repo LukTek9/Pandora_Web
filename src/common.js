@@ -7,7 +7,7 @@ export const E = new Float32Array(4 * 152);
 export const eAttr = new THREE.StorageBufferAttribute(E, 4);
 G.e = storage(eAttr, 'vec4', 152).toReadOnly();
 // Indices en vec4
-export const I = { VP: 0, IVP: 4, PVP: 8, UVP: 12, SM0: 16, SM1: 20, CAM: 24, KEYD: 25, KEYC: 26, SUND: 27, SUNC: 28, AUP: 29, AHZ: 30, ADN: 31, RES: 32, WIND: 33, PLAYER: 34, GIANT: 35, JIT: 36, FOG: 37, SHP: 38, CLOUD: 39, EVT: 40, ISLE: 56, WATER: 57, PCAM: 58, FEET: 59, PLANES: 60, SKM: 96, SKC: 144 };
+export const I = { VP: 0, IVP: 4, PVP: 8, UVP: 12, SM0: 16, SM1: 20, CAM: 24, KEYD: 25, KEYC: 26, SUND: 27, SUNC: 28, AUP: 29, AHZ: 30, ADN: 31, RES: 32, WIND: 33, PLAYER: 34, LUNE: 35, JIT: 36, FOG: 37, SHP: 38, CLOUD: 39, ISLE: 56, WATER: 57, PCAM: 58, FEET: 59, PLANES: 60, SKM: 96, SKC: 144 };
 export const setE = (i, x, y, z, w) => { i *= 4; E[i] = x; E[i + 1] = y; E[i + 2] = z; E[i + 3] = w; };
 export const setM = (i, m) => E.set(m.elements, i * 4);
 
@@ -73,12 +73,6 @@ fn shadowAt(e: Env, s0: texture_depth_2d, s0_s: sampler_comparison, s1: texture_
   if (d < sp.x * 0.95) { let a = pcf(s0, s0_s, eM(e, 16u), p + N * 0.035, 0.0011, 8, ang); let b = smoothstep(sp.x * 0.8, sp.x * 0.95, d); s *= mix(a, 1.0, b); if (b > 0.0) { s *= mix(1.0, pcf(s1, s1_s, eM(e, 20u), p + N * 0.15, 0.0007, 6, ang), b); } }
   else if (d < sp.y * 0.95) { s *= mix(1.0, pcf(s1, s1_s, eM(e, 20u), p + N * 0.15, 0.0007, 6, ang), k1); }
   return s;
-}
-// Onde lumineuse déclenchée par un passage : anneaux qui s'éloignent en s'éteignant
-fn touchWave(e: Env, p: vec2<f32>, lag: f32) -> f32 {
-  var g = 0.0; let t = (*e)[24].w;
-  for (var i = 40u; i < 56u; i++) { let q = (*e)[i]; let a = t - q.z; if (a < 0.0 || a > 7.0) { continue; } let d = distance(p, q.xy) + lag; let x = d - a * 4.2; g += q.w * exp(-x * x * select(0.9, 0.12, x < 0.0)) * exp(-a * 0.55); }
-  return g;
 }
 var<private> gVel: vec3<f32>; // vitesse due au vent, laissée par le dernier sommet calculé
 fn getVel() -> vec3<f32> { return gVel; }

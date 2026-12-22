@@ -1,4 +1,4 @@
-// Faune : troupeaux cuirassés, planeurs en vol groupé, bancs de poissons, essaims lumineux.
+// Faune : troupeaux cuirassés, planeurs en vol groupé, bancs de poissons, lucioles.
 // Comportement sur CPU (errer, se grouper, fuir le joueur), animation dans le nuanceur de sommets.
 import * as THREE from 'three';
 import { Fn, attribute, instanceIndex, storage, varyingProperty, vec4 } from 'three/tsl';
@@ -73,15 +73,15 @@ export function makeFauna(renderer, world, hAt, wAt) {
   };
   const fG = family(grazer(), 160, true), fL = family(glider(), 60, true), fF = family(fish(), 700, false);
 
-  // --- essaims lumineux : grille torique, entièrement sur GPU
+  // --- lucioles : éclairs brefs et chauds, au ras de l'herbe et des berges ; grille torique, entièrement sur GPU
   const NG = 2304, quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]); quad.instanceCount = NG;
   const gm = new THREE.NodeMaterial(), vA = varyingProperty('vec4', 'gA'), vC = varyingProperty('vec4', 'gC'); gm.transparent = true; gm.blending = THREE.AdditiveBlending; gm.depthWrite = gm.depthTest = false;
   const sw = wf(/* wgsl */`fn swarmVS(c: vec2<f32>, ii: u32, e: ptr<storage, array<vec4<f32>>, read>, tH: texture_2d<f32>, tW: texture_2d<f32>, tBioA: texture_2d<f32>, tBioA_s: sampler) -> mat4x4<f32> {
     let cam = (*e)[24].xyz; let t = (*e)[24].w; let CS = 2.1; let ij = vec2i(i32(ii) % 48, i32(ii) / 48) - 24 + vec2i(floor(cam.xz / CS)); let g = vec2f(floor(vec2f(ij) / 5.0)); let r = vec3f(h2i(ij, 301u), h2i(ij, 302u), h2i(ij, 303u)); let gr = h2i(vec2i(g), 304u); let c0 = (vec2f(ij) + r.xy) * CS;
     let w = vec2f(sin(t * 0.31 + r.z * 40.0) + 0.6 * sin(t * 0.83 + r.x * 30.0), cos(t * 0.27 + r.y * 50.0) + 0.6 * cos(t * 0.71 + r.z * 20.0)) * 1.3; var p = mix(c0, (g * 5.0 + 2.5) * CS, 0.35 * gr) + w; let pl = (*e)[34].xz; let d = p - pl; let l = max(length(d), 0.01); p += d / l * 2.4 * exp(-l * 0.55);
-    let gy = max(hAt(tH, p), hAt(tW, p)); let b = textureSampleLevel(tBioA, tBioA_s, muv(p), 0.0); let y = gy + 0.35 + 2.6 * r.z * r.z + 0.35 * sin(t * 0.9 + r.x * 60.0); let P = vec3f(p.x, y, p.y); let f = normalize(P - cam); let rt = normalize(cross(f, vec3f(0.0, 1.0, 0.0))); let up = cross(rt, f); let z = distance(P, cam);
-    let nt = (*e)[27].w; let on = step(gr * 0.75 + 0.15 * r.x, (b.x + b.y + b.z * 1.2 + b.w * 0.25) * 0.72) * smoothstep(48.0, 36.0, z) * smoothstep(0.6, 1.6, z) * smoothstep(0.05, 0.35, nt); let pu = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(t * (1.1 + gr) + r.y * 60.0 + gr * 20.0), 2.0); let s = max(0.05, z * 0.0022) * on;
-    return mat4x4<f32>(vec4f(P + (rt * c.x + up * c.y) * s, 1.0), vec4f(c, pu * on, nt), vec4f(mix(vec3f(0.35, 1.0, 0.55), vec3f(0.35, 0.65, 1.0), gr), 0.0), vec4f(0.0)); }`);
+    let gy = max(hAt(tH, p), hAt(tW, p)); let b = textureSampleLevel(tBioA, tBioA_s, muv(p), 0.0); let y = gy + 0.30 + 1.3 * r.z * r.z + 0.25 * sin(t * 0.9 + r.x * 60.0); let P = vec3f(p.x, y, p.y); let f = normalize(P - cam); let rt = normalize(cross(f, vec3f(0.0, 1.0, 0.0))); let up = cross(rt, f); let z = distance(P, cam);
+    let nt = (*e)[27].w; let on = step(0.80 - 0.22 * sat(b.y + b.z + b.w * 0.5), gr) * step(r.x, 0.30) * smoothstep(48.0, 36.0, z) * smoothstep(0.6, 1.6, z) * smoothstep(0.05, 0.35, nt); let ph = fract(t * (0.16 + 0.05 * r.z) + r.y); let pu = smoothstep(0.0, 0.02, ph) * smoothstep(0.13, 0.04, ph); let s = max(0.022, z * 0.0016) * on;
+    return mat4x4<f32>(vec4f(P + (rt * c.x + up * c.y) * s, 1.0), vec4f(c, pu * on, nt), vec4f(mix(vec3f(0.85, 0.95, 0.22), vec3f(1.0, 0.78, 0.25), r.z), 0.0), vec4f(0.0)); }`);
   gm.vertexNode = Fn(() => { const M = sw({ c: at('position', 'vec3').xy, ii: instanceIndex }).toVar(); vA.assign(M.element(1)); vC.assign(M.element(2)); return G.vp({ p: M.element(0).xyz }); })();
   gm.fragmentNode = wf(/* wgsl */`fn swarmFS(a: vec4<f32>, c: vec4<f32>, fc: vec4<f32>, tD0: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> { if (textureLoad(tD0, vec2i(fc.xy), 0) > fc.z) { return vec4f(0.0); } let r = dot(a.xy, a.xy); let k = (exp(-r * 22.0) + 0.10 * exp(-r * 4.0)) * smoothstep(1.0, 0.7, r) * a.z; return vec4f(c.xyz * k * 0.75 * a.w + (*e)[29].xyz * k * 0.25 * (1.0 - a.w), 1.0); }`)({ a: vA, c: vC, fc: fragCoord });
   const glow = new THREE.Mesh(quad, gm); glow.frustumCulled = false;

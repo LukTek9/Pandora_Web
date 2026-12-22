@@ -93,7 +93,7 @@ async function boot() {
     setE(I.CAM, c.x, c.y, c.z, time); setE(I.PLAYER, player.pos.x, player.pos.y, player.pos.z, Math.hypot(player.vel.x, player.vel.z)); setE(I.RES, W, H, 1 / W, 1 / H); 
     setE(I.JIT, jx, jy, frame, sky.exposure); setE(I.SHP, ext[0], ext[1], 0, 0);
     const gust = 0.6 + 0.4 * Math.sin(time * 0.13); setE(I.WIND, 0.83, 0.56, gust, 0); setE(I.PCAM, Math.max(0, c.y - Math.max(hAt(c.x, c.z), wAt(c.x, c.z))), dt, 0, 0);
-    const dawn = Math.exp(-Math.pow((sky.hour - 6.6) / 1.6, 2)); setE(I.FOG, 0.00026, 0.0008 + 0.0106 * dawn + 0.003 * sky.night, 0.0012 + 0.004 * dawn, 0); setE(I.CLOUD, 0.53 + 0.06 * Math.sin(time * 0.004 + seed), sky.vo ?? 0, 0, 0);
+    const dawn = Math.exp(-Math.pow((sky.hour - 6.6) / 1.6, 2)); setE(I.FOG, 0.00026, 0.0008 + 0.0106 * dawn + 0.0012 * sky.night, 0.0012 + 0.004 * dawn, 0); setE(I.CLOUD, 0.53 + 0.06 * Math.sin(time * 0.004 + seed), sky.vo ?? 0, 0, 0);
     const wl = wAt(c.x, c.z), wet = wl > hAt(c.x, c.z); setE(I.WATER, wet && c.y < wl - 0.02 ? 1 : 0, wl, wl < 0.02 ? 0.75 : 1.5, 0);
     eAttr.needsUpdate = true;
   }

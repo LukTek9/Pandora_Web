@@ -56,19 +56,19 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
 
   const fog = quad(wf(/* wgsl */`fn fogFS(fc: vec4<f32>, tD0: texture_depth_2d, tD1: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>, tFar: texture_2d<f32>, tFar_s: sampler, tS1: texture_depth_2d, tSoil: texture_2d<f32>, tN3: texture_3d<f32>, tN3_s: sampler, tBioA: texture_2d<f32>, tSky: texture_2d<f32>) -> vec4<f32> {
     let px = vec2i(fc.xy) * 2; let d = max(textureLoad(tD0, px, 0), textureLoad(tD1, px, 0)); let cam = (*e)[24].xyz; var P = wpos(e, vec2f(px) + 1.0, max(d, 1e-6)); let dir = normalize(P - cam);
-    var dist = distance(P, cam); if (d <= 0.0) { dist = min(14000.0, 700.0 / max(dir.y, 0.03)); } let K = (*e)[26].xyz; let L = (*e)[25].xyz; let F = (*e)[37]; let mu = dot(dir, L); let ph = hgp(mu, 0.7) * 0.75 + hgp(mu, 0.2) * 0.25; let AH = (*e)[30].xyz; let time = (*e)[24].w; let nt = (*e)[27].w;
+    var dist = distance(P, cam); if (d <= 0.0) { dist = min(14000.0, 700.0 / max(dir.y, 0.03)); } let K = (*e)[26].xyz; let L = (*e)[25].xyz; let F = (*e)[37]; let mu = dot(dir, L); let ph = hgp(mu, 0.7) * 0.75 + hgp(mu, 0.2) * 0.25; let AH = (*e)[30].xyz; let time = (*e)[24].w;
     var T1 = 1.0; var S = vec3f(0.0);
     if ((*e)[57].x > 0.5) { return vec4f(0.0, 0.0, 0.0, 1.0); }
     let tm = min(dist, 620.0); let n = 22; let j = ign(fc.xy, (*e)[36].z); var t0 = 0.0; let SM = eM(e, 20u); let sr = (*e)[38].y;
     for (var i = 0; i < n; i++) {
       let t1 = tm * pow((f32(i) + 1.0) / f32(n), 2.0); let dt = t1 - t0; let t = t0 + dt * j; t0 = t1; let p = cam + dir * t; let uv = muv(p.xz);
-      let fs = textureSampleLevel(tFar, tFar_s, uv, 0.0); let so = textureSampleLevel(tSoil, tFar_s, uv, 0.0); let ba = textureSampleLevel(tBioA, tFar_s, uv, 0.0); let gy = fs.w; let hg = max(0.0, p.y - max(0.0, gy - 26.0 * fs.z));
+      let fs = textureSampleLevel(tFar, tFar_s, uv, 0.0); let so = textureSampleLevel(tSoil, tFar_s, uv, 0.0); let gy = fs.w; let hg = max(0.0, p.y - max(0.0, gy - 26.0 * fs.z));
       let nn = textureSampleLevel(tN3, tN3_s, vec3f(p.x + time * 1.4, p.y * 1.6, p.z + time * 0.5) / 95.0, 0.0).z;
       let mist = F.y * exp(-max(0.0, p.y - so.z * 0.0 - gy * 0.0) / 60.0) * smoothstep(0.35, 0.8, so.x) * exp(-hg / 16.0) * smoothstep(0.38, 0.72, nn);
       let be = F.x * exp(-max(p.y, 0.0) / 260.0) + mist + F.z * fs.z * exp(-hg / 34.0) * (0.35 + 0.9 * nn);
       var s = smoothstep(-2.0, 4.0, p.y - fs.x); if (s > 0.0) { if (t < sr * 0.9) { let q = SM * vec4f(p, 1.0); let u = vec2i(vec2f(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5) * vec2f(textureDimensions(tS1))); s *= step(textureLoad(tS1, u, 0), q.z + 0.0004); } else { s *= smoothstep(-5.0, 3.0, p.y - fs.y); } }
-      let sk = skyT(tSky, e, p, u32(i * 7 + i32(j * 12.0)) % 12u, vec2f(0.0)); let av = mix(mix(1.0, 0.4, fs.z), select(0.08, 1.0, sk.x < 0.6), sk.y); let glow = vec3f(0.05, 0.42, 0.40) * nt * 0.0042 * (ba.x + ba.y * 1.4 + ba.z) * exp(-hg / 5.0);
-      let a = 1.0 - exp(-be * dt); S += T1 * a * (K * s * ph * 1.25 + AH * mix(vec3f(1.0), vec3f(0.97, 1.0, 0.90), fs.z) * 0.62 * av + glow / max(be, 1e-4) * 0.02); T1 *= 1.0 - a;
+      let sk = skyT(tSky, e, p, u32(i * 7 + i32(j * 12.0)) % 12u, vec2f(0.0)); let av = mix(mix(1.0, 0.4, fs.z), select(0.08, 1.0, sk.x < 0.6), sk.y);
+      let a = 1.0 - exp(-be * dt); S += T1 * a * (K * s * ph * 1.25 + AH * mix(vec3f(1.0), vec3f(0.97, 1.0, 0.90), fs.z) * 0.62 * av); T1 *= 1.0 - a;
     }
     if (dist > tm) { let L2 = dist - tm; let y0 = max(0.0, cam.y + dir.y * tm); let dy = dir.y / 260.0; let q = select(L2, (1.0 - exp(-clamp(dy * L2, -20.0, 40.0))) / dy, abs(dy) > 1e-6); let a = 1.0 - exp(-F.x * exp(-y0 / 260.0) * max(q, 0.0)); S += T1 * a * fogTint(e, dir); T1 *= 1.0 - a; }
     return vec4f(S, T1);
@@ -137,14 +137,14 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     { let l = clamp(log2(lum(k) + 1e-4), -7.0, 5.0); let z = clamp(l + 6.5, 0.0, 10.999); let g = clamp(uv * vec2f(64.0, 36.0) - 0.5, vec2f(0.0), vec2f(62.999, 34.999)); let g0 = vec2i(g); let f = g - vec2f(g0); var a = 0.0; var b = 0.0;
       for (var i = 0; i < 8; i++) { let o = vec3i(i & 1, (i >> 1) & 1, i >> 2); let t = textureLoad(tLoc, vec2i(g0.x + o.x + (i32(z) + o.z) * 64, g0.y + o.y), 0).xy; let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - fract(z), fract(z), o.z == 1) * (t.y + 1e-4); a += w * t.x; b += w; }
       let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.10, 0.26, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
-    k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
+    k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.08, (*e)[27].w);
     // réponse d'un capteur : les verts purs tirent vers l'olive
     { let gd = max(0.0, k.y - max(k.x, k.z)); k += vec3f(0.46, -0.05, 0.03) * gd * (1.0 - 0.7 * (*e)[27].w); }
     // mélange des canaux d'un vrai capteur : ni ombre turquoise, ni feuille jaune fluo
     { let l = lum(k); let dy = 1.0 - (*e)[27].w; let cool = sat(max(0.0, min(k.y, k.z) - k.x) / (l + 1e-4) * 2.2) * smoothstep(0.42, 0.14, l) * dy; k = mix(k, l * vec3f(0.985, 1.0, 1.03), 0.62 * cool); let yg = max(0.0, min(k.x, k.y) - k.z); k = mix(k, vec3f(l), 0.16 * dy * smoothstep(0.45, 0.85, yg / (l + 1e-4))); k.z += 0.07 * yg * dy; }
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
-    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + mix(0.15, 0.30, (*e)[27].w))) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, mix(0.92, 1.34, smoothstep(0.0, 0.10, L)) - 0.40 * smoothstep(0.60, 1.0, L)));
+    let lk = lum(k); k = mix(k, lk * vec3f(0.82, 1.0, 1.13), (*e)[27].w * 0.6 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + mix(0.15, 0.30, (*e)[27].w))) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, mix(0.92, 1.34, smoothstep(0.0, 0.10, L)) - 0.40 * smoothstep(0.60, 1.0, L)));
     t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; return vec4f(t + gr, 1.0);
   }`)({ fc }));
 

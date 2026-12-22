@@ -26,6 +26,8 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 **Suite décidée le 22 décembre 2026** : îles, eau, nuit, faune, mains, puis défauts du départ de la graine 12, critique neuf, défauts du critique 10, vitesse. Un commit par sujet. Tout doit rester propre à Velunor.
 
 - Îles : dalles de pierre ponce claire, inclinées, à bancs en corniche et dessous alvéolé (tafoni). Les anciens blocs à racines de pierre ressemblaient trop à une œuvre connue.
+- Eau : teintes naturelles, chutes en filets, embruns légers, fond immergé sans reflet.
+- Nuit : planète géante, sol et plantes luisants, ondes au passage et repli des éventails supprimés (trop proches d'une œuvre connue). À la place : petite lune avec phase (17 h à 7 h), arche de débris coupée par l'ombre de Velunor, étoiles et voie lactée, rares lucioles jaunes, ressac à peine luisant (`src/sky.js`, `src/fauna.js`).
 
 ## À faire, dans l'ordre
 1. Défauts du critique 10 : parois (étirement, marches), rameaux fins dans les houppiers et arbustes, sol plus dense, branches et racines moins tubulaires, ombres bouchées ; arc strié dans le ciel (vue `-899,570,5.5`, 15 h), taches orangées et pointillés sur la roche.

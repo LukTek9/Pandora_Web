@@ -101,13 +101,11 @@ export function makeTerrain(world) {
     { let m = max(alb.x, max(alb.y, alb.z)); let st = (m - min(alb.x, min(alb.y, alb.z))) / max(m, 1e-4); alb = mix(vec3f(lum(alb)), alb, min(1.0, 0.52 / max(st, 1e-3))); } // aucun sol naturel n'est plus saturé
     // teinte de l'herbe au loin, là où les brins ne sont plus dessinés
     let gr = (A.w + A.z * 0.8 + A.x * 0.55 + A.y * 0.5) * soft * smoothstep(0.1, 0.5, hw); let gc = mix(mix(vec3f(0.052, 0.080, 0.028), vec3f(0.102, 0.112, 0.044), B.w * 0.6 + nz * 0.15) * (0.7 + 0.7 * n1), vec3f(0.020, 0.030, 0.011) * (0.5 + 1.3 * n2), smoothstep(0.25, 0.6, A.x + A.y * 0.5)); alb = mix(alb, gc, gr * 0.72 * smoothstep(35.0, 95.0, dist)); alb *= mix(vec3f(1.0), mix(vec3f(0.42, 0.50, 0.36), vec3f(0.78, 0.74, 0.64), A.x), sat(gr * 1.1) * smoothstep(95.0, 50.0, dist) * step(0.0, hw)); // sol à l'ombre des brins
-    let wetF = max(smoothstep(0.55 + nz * 0.3 + sea * B.y * 0.7, 0.02 + sea * B.y * 0.35, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8);
+    let wetF = max(smoothstep(0.55 + nz * 0.3 + sea * B.y * 0.7, 0.02 + sea * B.y * 0.35, hw), A.y * 0.55 * smoothstep(0.62, 0.4, M.h)); alb *= mix(1.0, 0.42, wetF); rough = mix(rough, 0.16, wetF * 0.8); rough = mix(rough, 1.0, smoothstep(0.0, -0.08, hw)); /* sous l'eau, le fond ne brille pas */
     N = normalize(N + M.n * (1.15 - 0.6 * under) * mix(1.0, 0.55, wetF));
     var em = vec3f(0.0); let nt = (*e)[27].w;
     let tr = torus(p.xz, (*e)[34].xz, 64.0); let tk = textureSampleLevel(tTrail, tTrail_s, tr.xy, 0.0); let mossK = (w[1] + w[11] + w[0] * 0.5 + w[2] * 0.4) * step(0.0, hw);
-    let cell = smoothstep(0.35, 0.8, M.h) * (0.5 + 0.5 * vn(p.xz * 23.0)); em += vec3f(0.10, 0.95, 0.62) * tk.y * tr.z * mossK * (0.10 + 1.6 * cell) * mix(0.05, 0.13, nt); alb *= 1.0 - 0.35 * tk.y * tr.z * step(0.0, hw);
-    // réseau de filaments lumineux, rare, dans l'humus humide
-    let vein = smoothstep(0.02, 0.0, abs(fb(p.xz * 0.55 + n2 * 0.5, 3) - 0.5)) * smoothstep(0.45, 0.7, vn(p.xz * 3.1)) * smoothstep(0.56, 0.72, nb + (moist - 0.6) * 0.4); em += vec3f(0.08, 0.55, 0.75) * vein * (A.x + A.y) * soft * 0.050 * nt * (0.6 + 0.4 * sin(time * 0.7 + p.x * 0.2)) * (1.0 + 5.0 * touchWave(e, p.xz, 0.0));
+    let cell = smoothstep(0.35, 0.8, M.h) * (0.5 + 0.5 * vn(p.xz * 23.0)); alb *= 1.0 - 0.35 * tk.y * tr.z * step(0.0, hw);
     if (under > 0.0 && hw > -5.9) { let q = p.xz * 0.42; let c1 = textureSampleLevel(tWave, tWave_s, q + time * 0.045, 1.5).z; let c2 = textureSampleLevel(tWave, tWave_s, q * 1.3 - time * 0.053, 1.5).z; alb *= 1.0 + 0.75 * smoothstep(70.0, 25.0, dist) * under * pow(sat(1.0 - abs(c1 + c2 - 1.0) * 3.4), 5.0) * smoothstep(-6.0, -2.0, hw) * smoothstep(0.0, 0.8, -hw); }
     let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, nrmDec(nm), fc.xy) * smoothstep(-0.12, 0.08, dot(nrmDec(nm), (*e)[25].xyz)); let cano = textureSampleLevel(tFar, tFar_s, uv, 0.0).z; alb *= mix(vec3f(1.0), vec3f(1.06, 0.97, 0.88), cano); alb *= mix(1.0, 0.38, sat(cano * 1.6) * soft * smoothstep(60.0, 220.0, dist));
     return shade(e, alb, N, V, rough, 0.04, ao, 0.0, sh, em);

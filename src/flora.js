@@ -157,14 +157,14 @@ export function makeFlora(renderer, world, isles, hAt, wAt, LB) {
   const at = (n, t) => attribute(n, t), geoArgs = { p: at('position', 'vec3'), n: at('normal', 'vec3'), uv: at('uv', 'vec2'), a0: at('a0', 'vec4'), a1: at('a1', 'vec4') };
   const vtx = wf(/* wgsl */`fn floraVS(p: vec3<f32>, n: vec3<f32>, uv: vec2<f32>, a0: vec4<f32>, a1: vec4<f32>, ii: u32, inst: ptr<storage, array<vec4<f32>>, read>, e: ptr<storage, array<vec4<f32>>, read>, tTrail: texture_2d<f32>, tTrail_s: sampler, tH: texture_2d<f32>) -> mat4x4<f32> {
     let A = inst[ii * 2u]; let B = inst[ii * 2u + 1u]; let s = A.w; let pl = (*e)[34].xyz; let t = (*e)[24].w; let md = a1.z; let dp = length((pl - A.xyz) * vec3f(1.0, 0.4, 1.0)); let isF = md > 2.5 && md < 3.5;
-    let k = vec2f(select(0.0, smoothstep(2.9, 1.2, dp / (a0.w * s + 0.5)), isF), smoothstep(2.6, 1.1, dp)); let L = floraLocal(p, n, uv, a0, a1, k); let sd = B.w * 6.283;
+    let k = vec2f(0.0, smoothstep(2.6, 1.1, dp)); let L = floraLocal(p, n, uv, a0, a1, k); let sd = B.w * 6.283;
     let w = wind(e, A.xz, sd + select(a1.x, 0.0, isF)); var h = max(L.p.y, 0.0) * s; var q = yaw3(L.p, B.x) * s; if (md < 0.5 || isF || md == 5.0) { q = leanV(q, B.w); } let nn = normalize(yaw3(L.n, B.x));
     var off = w.xy * a0.y * s * select(1.0, 0.8, isF); let fp = a1.x + sd + dot(q.xz, vec2f(1.7, 1.3)); let fa = select(a1.y, 0.012 * (1.0 - uv.y), isF) * w.z * s; let fl = vec3f(sin(t * 4.3 + fp), 0.7 * sin(t * 5.7 + fp * 1.7), cos(t * 3.9 + fp)) * fa; windV(e, w, a0.y * s * select(1.0, 0.8, isF), fa, fp, sd + select(a1.x, 0.0, isF));
     var y = q.y; if (md > 0.5 && !isF && md != 5.0) { let tr = torus(A.xz, pl.xz, 64.0); let tk = textureSampleLevel(tTrail, tTrail_s, tr.xy, 0.0); let pr = tk.x * tr.z * select(1.0, 0.45, md == 4.0); off += tk.zw * tr.z * h * 0.95 * select(1.0, 0.6, md == 4.0); y = q.y * (1.0 - 0.74 * pr); }
     if (md > 6.5) { let g = hAt(tH, A.xz + q.xz); if (abs(hAt(tH, A.xz) - A.y) < 0.4) { y += g - A.y; } } y -= dot(off, off) / max(2.0 * h, 0.4); let W = vec3f(A.x + q.x + off.x, A.y + y, A.z + q.z + off.y) + fl;
-    var g = 0.0; let nt = (*e)[27].w; if (isF) { g = (0.16 + 0.10 * sin(t * 0.6 + sd)) * nt + touchWave(e, A.xz, B.w * 0.8) * 0.8 + k.x * 0.5; } else if (md == 4.0) { g = 0.05 * nt + touchWave(e, A.xz, B.w * 1.2 - p.y * 0.4) * 2.0; } else if (md == 5.0) { g = (0.45 + 0.2 * sin(t * 0.9 + sd)) * nt * (1.0 - 0.7 * k.y); } else if (md == 6.0) { g = (0.10 + 0.05 * sin(t + sd)) * nt + 0.6 * touchWave(e, A.xz, B.w); }
+    
     let ao = select(a0.w, 0.45 + 0.55 * smoothstep(0.0, 0.7, 1.0 - uv.y), isF);
-    return mat4x4<f32>(vec4f(W, B.z), vec4f(nn, B.y), vec4f(uv, a0.x, a0.z), vec4f(ao, g, B.w, md)); }`);
+    return mat4x4<f32>(vec4f(W, B.z), vec4f(nn, B.y), vec4f(uv, a0.x, a0.z), vec4f(ao, 0.0, B.w, md)); }`);
   const mk = (sh) => { // sh : -1 couleur, 0/1 cascade
     const m = new THREE.NodeMaterial(), P = varyingProperty('vec4', 'fP'), N = varyingProperty('vec4', 'fN'), Uv = varyingProperty('vec4', 'fU'), X = varyingProperty('vec4', 'fX'), Vw = varyingProperty('vec3', 'fW'); m.side = THREE.DoubleSide;
     m.vertexNode = Fn(() => { const M = vtx({ ...geoArgs, ii: instanceIndex, inst: rInst }).toVar(); P.assign(M.element(0)); N.assign(M.element(1)); Uv.assign(M.element(2)); X.assign(M.element(3)); if (sh === -1) Vw.assign(getV()); return (VPS[sh] ?? G.svp[sh])({ p: M.element(0).xyz }); })();
@@ -181,9 +181,8 @@ export function makeFlora(renderer, world, isles, hAt, wAt, LB) {
     if (l == 11 && md > 0.5) { alb = mix(alb * vec3f(0.62, 0.86, 0.42), vec3f(lum(alb)) * vec3f(1.55, 1.30, 0.62), ti * 0.85); alb = mix(alb, vec3f(lum(alb)), 0.16); alb.z = max(alb.z, alb.y * 0.36); alb *= mix(vec3f(0.55, 0.62, 0.5), vec3f(1.12), x.x); }
     else if (leaf > 0.5) { alb *= mix(vec3f(0.60, 0.70, 0.46), vec3f(1.0, 0.86, 0.60), ti) * (0.60 + 0.70 * fract(x.z * 7.3)) * mix(vec3f(1.0), vec3f(1.22, 0.98, 0.80), smoothstep(0.55, 1.0, fract(x.z * 23.1))); if (l > 15) { alb *= select(vec3f(0.62, 0.70, 0.62), vec3f(1.10, 0.98, 0.94) * (0.7 + 0.6 * fract(x.z * 11.7)), l == 16); tr = select(0.55, 0.12, l == 16); } alb = mix(alb, vec3f(lum(alb)), 0.18); if (md == 6.0) { let c = floor(ti * 4.0); alb = lum(t.xyz) * select(select(select(vec3f(1.6, 3.4, 4.6), vec3f(5.4, 3.0, 0.8), c == 1.0), vec3f(4.2, 1.5, 4.6), c == 2.0), vec3f(5.0, 1.5, 1.1), c == 0.0) * 1.1; tr = 0.6; } }
     else if (l < 4) { let mo = smoothstep(0.1, 0.8, N.y * 0.6 + 0.35 * fb(p.xz * 1.3 + p.y * 0.8, 3) + 0.55 * smoothstep(5.0, 0.0, p.y - textureSampleLevel(tFar, tFar_s, muv(p.xz), 0.0).w + 30.0) * 0.0 + 0.1); alb = mix(alb * 0.85, vec3f(0.045, 0.075, 0.018) * (0.6 + 0.8 * t.y), mo * 0.55); rough = 0.85; }
-    let cano = canoAt(tFar, tFar_s, p); alb *= mix(vec3f(1.0), vec3f(1.06, 1.0, 0.76), cano); let ao = x.x; let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, normalize(n.xyz) * 0.6, fc.xy); let nt = (*e)[27].w;
-    var gc = vec3f(0.10, 0.85, 0.70); if (md == 4.0) { gc = vec3f(0.30, 0.95, 0.42); } else if (md == 5.0) { gc = vec3f(1.0, 0.50, 0.14); } else if (md == 6.0) { gc = alb * 1.6; }
-    let em = gc * select(b.w, 1.0, md == 6.0) * x.y * mix(0.10, 0.13, nt); return shade(e, alb, N, V, max(rough, 0.28), 0.035, ao, tr, sh, em); }`);
+    let cano = canoAt(tFar, tFar_s, p); alb *= mix(vec3f(1.0), vec3f(1.06, 1.0, 0.76), cano); let ao = x.x; let sh = shadowAt(e, tS0, tS0_c, tS1, tS1_c, tFar, tFar_s, p, normalize(n.xyz) * 0.6, fc.xy);
+    return shade(e, alb, N, V, max(rough, 0.28), 0.035, ao, tr, sh, vec3f(0.0)); }`);
 
   // bibliothèque : sommet commun (arbre, plante basse, rameau instancié)
   lib(/* wgsl */`fn qrot(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
