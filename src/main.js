@@ -17,6 +17,7 @@ import { makePlayer } from './player.js';
 import { makeIsles } from './isles.js';
 import { initSolid } from './shapes.js';
 import { sampler, rocky, depart, F } from './gen/world.js';
+import { makeSound } from './sound.js';
 
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), seed = Number.isFinite(+q.get('seed')) && q.has('seed') ? +q.get('seed') : 7;
 const W = 2560, H = 1440, NEAR = 0.12, FOV = 68;
@@ -126,18 +127,19 @@ async function boot() {
     async gpu(fns) { const t = new THREE.GPUTimer(renderer); const out = {}; for (const [k, f] of Object.entries(fns)) { t.begin(); f(); const r = await t.end(); out[k] = r?.delta; } return out; } };
   for (let i = 0; i < 3; i++) draw(1 / 60);
 
+  const sound = window.V.sound = makeSound({ world, player, sky, hAt, wAt }); for (const k of ['pointerdown', 'keydown']) addEventListener(k, (ev) => { if (ev.code !== 'KeyM') sound.wake(); });
   let last = performance.now(), acc = 0, n = 0; const hud = $('#hud'), aim = { v: null };
   addEventListener('keydown', (ev) => {
     if (ev.repeat && ev.code !== 'KeyT') return;
     if (ev.code === 'KeyT') aim.v = (aim.v ?? sky.hour) + (ev.shiftKey ? -1 : 1);
-    if (ev.code === 'KeyH') $('#keys').classList.toggle('off'); if (ev.code === 'KeyF') hud.hidden = !hud.hidden;
+    if (ev.code === 'KeyH') $('#keys').classList.toggle('off'); if (ev.code === 'KeyF') hud.hidden = !hud.hidden; if (ev.code === 'KeyM') sound.toggle();
   });
   const loop = (now) => {
     requestAnimationFrame(loop); if (!window.V.auto) return;
     // l'horodatage de la première image peut précéder « last » : un pas négatif fait diverger l'exposition
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; acc += dt; n++;
     if (aim.v !== null) { const d = aim.v - sky.hour; if (Math.abs(d) < 0.02) aim.v = null; else { const s = Math.sign(d) * Math.min(Math.abs(d), dt * (0.6 + Math.abs(d) * 2)); if (sky.hour + s >= 24) aim.v -= 24; if (sky.hour + s < 0) aim.v += 24; setHour(sky.hour + s); } }
-    draw(dt); if (acc > 0.5) { if (!hud.hidden) hud.textContent = `${(n / acc).toFixed(0)} i/s\n${String(sky.hour | 0).padStart(2, '0')} h ${String(((sky.hour % 1) * 60) | 0).padStart(2, '0')}\ngraine ${seed}`; acc = n = 0; }
+    draw(dt); sound.update(dt, fauna.herds); if (acc > 0.5) { if (!hud.hidden) hud.textContent = `${(n / acc).toFixed(0)} i/s\n${String(sky.hour | 0).padStart(2, '0')} h ${String(((sky.hour % 1) * 60) | 0).padStart(2, '0')}\ngraine ${seed}`; acc = n = 0; }
   };
   requestAnimationFrame(loop); window.ready = true; loaded();
   $('#load').classList.add('off'); $('#keys').classList.remove('off'); canvas.addEventListener('click', () => { canvas.requestPointerLock?.(); $('#keys').classList.add('off'); });

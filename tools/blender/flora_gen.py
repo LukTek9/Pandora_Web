@@ -278,6 +278,8 @@ def plant(kind, v, lod=0):
         n = R.integers(10, 16)
         for i in range(n):
             a = i * 2.4 + u(-0.3, 0.3); q = i / n; P, d = arc(O, a, 0.7 + 0.6 * q, 0.10, 0.2, 2); m.tube(P, 0.004, 3, st, vs=2); m.leaf('fer', j(), P[-1], d, unit(A(0, 1, 0) + rdir(R) * 0.15), u(0.55, 1.05) * (1 - 0.35 * q), w=1.0, curl=u(1.0, 1.7), fold=0.20, twist=u(-0.35, 0.35), seg=6, flex=(0.0, 0.10), ao=0.6 + 0.4 * q)
+        for i in range(R.integers(1, 6)):  # frondes de l'an passé, sèches, rabattues au sol
+            a = u(0, 6.28); d = G(a, u(-0.12, 0.35)); m.leaf('fer', j(), O + A(0, u(0.05, 0.11), 0), d, unit(A(0, 1, 0) + rdir(R) * 0.35), u(0.45, 0.85), w=u(0.55, 0.85), curl=u(0.3, 0.9), fold=0.3, twist=u(-0.9, 0.9), seg=4, flex=(0, 0.02), ao=-0.6)
     elif kind == 'jeune':  # plantule à feuilles palmées
         h = u(0.5, 1.2); P = np.array([[0.06 * math.sin(3 * t + v) * t, h * t - 0.03, 0.06 * math.cos(2 * t + v) * t] for t in np.linspace(0, 1, 6)]); m.tube(P, np.linspace(0.010, 0.005, 6), 5, st, vs=2, flex=np.linspace(0, 0.06, 6)); n = R.integers(8, 13)
         for i in range(n):
@@ -288,6 +290,8 @@ def plant(kind, v, lod=0):
     elif kind == 'herbe':
         for i in range(46):
             r = 0.10 * math.sqrt(R.random()); a = R.random() * 6.283; o = A(math.cos(a) * r, -0.02, math.sin(a) * r); d = G(a + u(-0.7, 0.7), u(0.9, 1.45)); m.leaf('gra', j(), o, d, unit(A(0, 0.7, 0) - G(a, 0) * 0.5 + rdir(R) * 0.4), u(0.22, 0.62), w=1.0, curl=u(0.4, 1.7), fold=0.3, twist=u(-0.8, 0.8), seg=4, flex=(0, 0.13), ao=0.75)
+        for i in range(R.integers(10, 26)):  # brins secs, cassés ou couchés, pris dans la touffe
+            a = u(0, 6.28); o = G(a, 0) * 0.11 * R.random() + A(0, -0.01, 0); m.leaf('gra', j(), o, G(a + u(-0.9, 0.9), u(0.05, 1.1)), unit(A(0, 1, 0) + rdir(R) * 0.6), u(0.18, 0.55), w=u(0.5, 0.9), curl=u(0.2, 2.2), fold=0.4, twist=u(-1.2, 1.2), seg=3, flex=(0, 0.05), ao=-0.7)
     elif kind == 'rosette':
         n = R.integers(11, 18)
         for i in range(n): q = i / n; m.leaf('wee' if v % 2 else 'net', j(), O * 0.3, G(i * 2.4, 0.15 + 0.9 * q), unit(A(0, 1, 0) + rdir(R) * 0.2), u(0.10, 0.19) * (1.15 - 0.6 * q), curl=u(0.3, 0.9), fold=0.25, seg=3, flex=(0, 0.02), ao=0.6 + 0.4 * q)
@@ -297,22 +301,31 @@ def plant(kind, v, lod=0):
             for i in range(n):
                 t = 0.18 + 0.82 * i / max(1, n - 1); p = o + lean * t * t + A(0, h * t - 0.03, 0)
                 for k in (0, 1): m.leaf('net' if v % 2 else 'shr', j(), p, G(a0 + i * 1.57 + k * 3.14, 0.35 + 0.5 * t), unit(A(0, 1, 0) + rdir(R) * 0.2), u(0.08, 0.14) * (1.25 - 0.7 * t), curl=u(0.5, 1.0), fold=0.25, seg=2, flex=(0.07 * t, 0.07 * t + 0.02), ao=0.6 + 0.4 * t)
+        for s_ in range(R.integers(1, 4)):  # tiges mortes, nues, penchées
+            a0 = u(0, 6.28); h = u(0.25, 0.8); P, d = arc(G(a0 + 2, 0) * 0.08, a0, u(0.5, 1.4), h, u(0.1, 0.7), 5); m.tube(P, np.linspace(0.004, 0.0015, 6), 4, bark('gris'), vs=2, flex=np.linspace(0, 0.05, 6)); m.leaf('dry', j(), P[-2], unit(d + A(0, -1.2, 0)), rdir(R), u(0.05, 0.09), w=u(0.4, 0.8), curl=1.5, seg=2, flex=(0.05, 0.06), ao=-0.8)
+    elif kind == 'chaume':  # enchevêtrement de tiges sèches, de frondes mortes et d'herbe couchée
+        for i in range(R.integers(16, 30)):
+            a = u(0, 6.28); o = G(u(0, 6.28), 0) * 0.55 * math.sqrt(R.random()); P, d = arc(o + A(0, u(0, 0.10), 0), a, u(-0.05, 0.25) if R.random() < 0.7 else u(0.4, 1.2), u(0.2, 0.95), u(0.1, 0.5), 5); P[1:-1] += R.normal(0, 0.012, (4, 3)); P[:, 1] = np.maximum(P[:, 1], 0.004); r0 = u(0.0012, 0.0042); m.tube(P, np.linspace(r0, r0 * 0.5, 6), 4, bark(['gris', 'brun', 'fendu'][R.integers(3)]), vs=2.5, flex=np.linspace(0, 0.02, 6), ao=0.75)
+            if i % 3 == 0: m.leaf('fer', j(), P[1], unit(d + rdir(R) * 0.4), unit(A(0, 1, 0) + rdir(R) * 0.5), u(0.25, 0.6), w=u(0.5, 0.9), curl=u(0.2, 1.4), fold=0.4, twist=u(-1, 1), seg=3, flex=(0, 0.02), ao=-0.65)
+        for i in range(30): m.leaf('gra', j(), G(u(0, 6.28), 0) * 0.6 * math.sqrt(R.random()) + A(0, 0.01, 0), G(u(0, 6.28), u(0.0, 0.5)), unit(A(0, 1, 0) + rdir(R) * 0.6), u(0.15, 0.5), w=u(0.4, 0.9), curl=u(0.2, 2.0), fold=0.4, twist=u(-1.2, 1.2), seg=3, flex=(0, 0.03), ao=-0.7)
     elif kind == 'litiere':  # feuilles mortes posées, recourbées, sur 1,3 m
         for i in range(84):
             f = ['dry', 'dry', 'dr2', 'dr3', 'dr4', 'dr5', 'dry'][R.integers(7)]; r = 0.75 * math.sqrt(R.random()); a = R.random() * 6.283; L = 0.028 + 0.115 * R.random() ** 1.8; c = u(-0.9, 1.3); m.leaf(f, j(), A(math.cos(a) * r, 0.006 + 0.018 * R.random(), math.sin(a) * r), G(R.random() * 6.283, u(-0.05, 0.25)), unit(A(0, 1, 0) + rdir(R) * 0.35), L, w=u(0.35, 1.1), curl=c, fold=u(-0.35, 0.5), twist=u(-0.5, 0.5), seg=3 if L > 0.07 else 1, flex=(0, 0), ao=0.8)
     elif kind == 'brindilles':  # bois mort tombé
         for i in range(R.integers(16, 26)):
-            b = bark(['brun', 'gris', 'fendu'][R.integers(3)]); L = 0.10 + 0.85 * R.random() ** 1.7; a = R.random() * 6.283; o = G(R.random() * 6.283, 0) * 0.55 * R.random(); r0 = 0.0024 + 0.009 * L * R.random() + 0.006 * (i < 4); d = G(a, 0); s2 = A(-d[2], 0, d[0]); P = np.array([o + d * L * t + s2 * L * (0.07 * math.sin(t * 5 + i) + 0.03 * math.sin(t * 13 + 2 * i)) + A(0, r0 + 0.02 * L * abs(math.sin(t * 4 + i)), 0) for t in np.linspace(0, 1, 6)]); m.tube(P, np.linspace(r0, r0 * 0.45, 6), 5, b, vs=2.5, ao=0.8)
-            if L > 0.4:
-                for q in (2, 3): e = P[q] + (d + s2 * (1 if q & 1 else -1)) * L * 0.18 + A(0, 0.02, 0); m.tube([P[q], (P[q] + e) / 2, e], [r0 * 0.6, r0 * 0.45, r0 * 0.3], 4, b, vs=2.5, ao=0.8)
+            b = bark(['brun', 'gris', 'fendu'][R.integers(3)]); L = 0.10 + 0.85 * R.random() ** 1.7; a = R.random() * 6.283; o = G(R.random() * 6.283, 0) * 0.55 * R.random(); r0 = 0.0024 + 0.009 * L * R.random() + 0.006 * (i < 4); d = G(a, 0); s2 = A(-d[2], 0, d[0]); T = np.linspace(0, 1, 11); dv = np.cumsum(np.cumsum(R.normal(0, 0.016, 11)) + 0.5 * R.normal(0, 0.05, 11)); P = np.array([o + d * L * t + s2 * L * w + A(0, r0 + 0.03 * L * abs(math.sin(t * 4 + i)), 0) for t, w in zip(T, dv - dv[0])]); m.tube(P, (r0 * (1 - 0.6 * T)) * (1 + 0.22 * R.random(11)), 5, b, vs=2.5, ao=0.8)
+            if L > 0.3:
+                for q in (3, 5, 8): e = P[q] + (d + s2 * (1 if q & 1 else -1)) * L * 0.18 + A(0, 0.02, 0); m.tube([P[q], (P[q] + e) / 2, e], [r0 * 0.6, r0 * 0.45, r0 * 0.3], 4, b, vs=2.5, ao=0.8)
     elif kind == 'buisson':  # arbuste : tiges ligneuses garnies de feuilles
         n = R.integers(7, 11); f = 'per' if v % 2 else 'shr'
         for i in range(n):
-            a = i * 2.4; h = u(0.7, 1.35); P, d = arc(O, a, u(0.95, 1.4), h, 0.55, 6); m.tube(P, np.linspace(0.011, 0.003, 7), 5, bark('fendu'), vs=2, flex=np.linspace(0, 0.08, 7), ao=0.5)
+            a = i * 2.4 + u(-0.6, 0.6); h = u(0.45, 1.6); bare = R.random() < 0.2; P, d = arc(O, a, u(0.6, 1.45), h, u(0.2, 0.9), 6); m.tube(P, np.linspace(0.011, 0.003, 7), 5, bark('fendu'), vs=2, flex=np.linspace(0, 0.08, 7), ao=0.5)
             for b in range(7):
                 t = 0.25 + 0.75 * b / 6; o = A(*(np.interp(t, np.linspace(0, 1, 7), P[:, c]) for c in range(3))); Q, dd = arc(o, a + b * 2.4, u(0.1, 0.9), u(0.16, 0.34) * (1.2 - 0.6 * t), 0.2, 3); m.tube(Q, np.linspace(0.004, 0.0018, 4), 3, bark('fendu'), vs=2, flex=[0.07] * 4, ao=0.6)
+                if bare or R.random() < 0.18: continue  # rameaux nus
                 for k in range(8):
-                    tt = 0.2 + 0.8 * k / 7; p = A(*(np.interp(tt, np.linspace(0, 1, 4), Q[:, c]) for c in range(3))); m.leaf(f, j(), p, unit(dd * (0.4 + 0.8 * tt) + rdir(R, 0.15)), unit(A(0, 1, 0) + rdir(R) * 0.45), u(0.06, 0.11), curl=u(0.3, 0.9), fold=0.3, seg=1, flex=(0.075, 0.09), ao=min(1, 0.35 + 0.65 * (p[1] / 1.2)))
+                    if R.random() < 0.22: continue
+                    tt = 0.2 + 0.8 * k / 7; p = A(*(np.interp(tt, np.linspace(0, 1, 4), Q[:, c]) for c in range(3))); m.leaf(f, j(), p, unit(dd * (0.4 + 0.8 * tt) + rdir(R, 0.15)), unit(A(0, 1, 0) + rdir(R) * 0.6), u(0.035, 0.12), curl=u(0.2, 1.3), fold=0.3, seg=1, flex=(0.075, 0.09), ao=min(1, 0.35 + 0.65 * (p[1] / 1.2)) * (-1 if R.random() < 0.04 else 1))
     return m
 
 
@@ -326,7 +339,7 @@ def fernTree(v, lod=0):
     return m
 
 
-PLANTS = {'large': 3, 'ronde': 3, 'fougere': 4, 'jeune': 3, 'trefles': 3, 'herbe': 4, 'rosette': 4, 'tige': 4, 'litiere': 4, 'brindilles': 4, 'buisson': 4}
+PLANTS = {'large': 3, 'ronde': 3, 'fougere': 4, 'jeune': 3, 'trefles': 3, 'herbe': 4, 'rosette': 4, 'tige': 4, 'litiere': 4, 'brindilles': 4, 'buisson': 4, 'chaume': 4}
 
 if __name__ == '__main__':
     out = {}; kinds = ['pal', 'jac', 'per', 'wil', 'isl', 'ovl']

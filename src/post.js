@@ -140,6 +140,8 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
     // réponse d'un capteur : les verts purs tirent vers l'olive
     { let gd = max(0.0, k.y - max(k.x, k.z)); k += vec3f(0.46, -0.05, 0.03) * gd * (1.0 - 0.7 * (*e)[27].w); }
+    // mélange des canaux d'un vrai capteur : ni ombre turquoise, ni feuille jaune fluo
+    { let l = lum(k); let dy = 1.0 - (*e)[27].w; let cool = sat(max(0.0, min(k.y, k.z) - k.x) / (l + 1e-4) * 2.2) * smoothstep(0.42, 0.14, l) * dy; k = mix(k, l * vec3f(0.985, 1.0, 1.03), 0.62 * cool); let yg = max(0.0, min(k.x, k.y) - k.z); k = mix(k, vec3f(l), 0.16 * dy * smoothstep(0.45, 0.85, yg / (l + 1e-4))); k.z += 0.07 * yg * dy; }
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
     let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + mix(0.15, 0.30, (*e)[27].w))) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, mix(0.92, 1.34, smoothstep(0.0, 0.10, L)) - 0.40 * smoothstep(0.60, 1.0, L)));

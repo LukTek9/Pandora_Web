@@ -76,6 +76,9 @@ Nouvelle méthode, après le tour 3 : la flore et les roches sont fabriquées ho
 | 5 | 12 rendus, 9 photos | 21/21 | 93 à 99 % | racines « en corne » suspendues ; jeunes arbres en boules ou plateaux sur tige nue ; roche étirée sans fractures ; noirs délavés, peu d'ombre de contact ; litière semée |
 | 6 | 12 rendus, 9 photos | 21/21 | 90 à 99 % | troncs trop gros pour leur houppier, branches droites sans ramilles intermédiaires ; roche en vannerie régulière, sans arête vive ; racines en tubes coupés ; feuilles mortes posées une à une ; objets fautifs isolés |
 | 7 | 12 rendus, 9 photos | 21/21 | 92 à 99 % | roche en plis mous, fondue dans la litière ; herbe plantée dans la pierre ; houppiers et arbustes compacts, sans rameaux nus ni bois mort ; litière en grandes feuilles entières ; feuilles proches rigides ; écorce étirée au pied |
+| 8 (avant les sondes, 42fd090) | 12 rendus, 9 photos | 21/21 | 93 à 99 % | roche étirée ou à facettes, fissures dessinées ; racines en poutres, plaque de roche fantôme ; vert acide contre noir, ombres turquoise ; végétation clonée et trop saine ; litière posée |
+| 9 (après les sondes, 5acd6bd, mêmes vues) | 12 rendus, 9 photos | 21/21 | 90 à 98 % | « La lumière n'est plus le problème principal : c'est la matière » : feuillage trop propre et répété, roche, sous-bois clairsemé, bois mort géométrique |
+| 10 (flore usée, chaume, racines enterrées ; vues inédites non triées) | 12 rendus, 9 photos | 21/21 | 93 à 99 % | parois étirées ou fondues, relief en marches ; feuillage en paquets sans rameaux fins ; sol trop propre entre les plantes ; branches et racines en tubes ; ombres bouchées |
 
 Le critique 4 conclut qu'aucun rendu ne trompe un œil averti en pleine taille ; trois (vues f, i et g) pourraient passer en vignette.
 
@@ -90,6 +93,10 @@ Le critique 5 estime que deux vues (b et h) passent en vignette et une (d) en re
 **Corrigé après le critique 5** : racines couchées sur le relief ; jeunes arbres clairsemés aux bras presque horizontaux ; houppiers irréguliers ; noirs, tons moyens et saturation superposés à ceux des neuf photos ; roche découpée en blocs par des bancs et des joints, à deux échelles, sans coulures verticales marquées ; presque plus de plantes sur la roche nue ; motif d'écorce qui ne se répète plus. Comparaisons : `renders/temoin/5_racines_arbustes_noirs_avant_apres.jpg` et `6_roche_fracturee_avant_apres.jpg`. Coût : de 125 à 121 images par seconde en moyenne sur les huit lieux.
 
 **Corrigé après le critique 7** : roche à facettes inclinées et joints fins, au lieu de plis ; joints absents sous la litière ; plus d'herbe sur la pierre visible ; intérieur des houppiers en rameaux nus, chicots et branches sèches sur les troncs, une variante d'arbuste presque sèche ; litière en petites feuilles et fragments, bois mort fin. Le critique cite les vues f et j comme les plus proches d'une photo ; elles pourraient tromper en vignette. Comparaison : `renders/temoin/8_bois_mort_litiere_avant_apres.jpg`. Vitesse (graine 55, 2560×1440, machine au repos) : moyenne 123 images par seconde sur les huit lieux, 1 % bas de 59 à 81 ; plus lents : hautes-terres 102, ripisylve 109, forêt 118.
+
+**Bilan honnête après dix tours : aucun rendu n'a encore été pris pour une photo.** La confiance ne baisse presque plus (90 % au mieux au tour 9, 93 % au tour 10). Ce qui change est la nature des défauts : la lumière, l'exposition et les couleurs ne sont plus citées en premier ; restent la roche, la finesse du feuillage et la densité du sol. Limites du test : les critiques 8 et 9 ont signalé que leur contexte affichait des titres de commits, il n'est donc pas parfaitement aveugle ; plusieurs photos sont des vues de panoramas, plus douces que les rendus.
+
+Vitesse après le tour 10 (graine 55, 2560×1440, moyenne / 1 % bas) : forêt 120/74, mangrove 134/66, ripisylve 114/74, prairie 129/72, hautes-terres 116/69, côte 134/71, îles 126/70, vue aérienne 130/69. Ripisylve et hautes-terres restent sous 120.
 
 ### Référence Cycles et lumière indirecte (avant le critique 8)
 

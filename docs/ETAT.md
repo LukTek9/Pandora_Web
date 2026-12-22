@@ -11,7 +11,7 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Roche en grands blocs fracturés (`rockF` dans `src/terrain.js`, copie `rockD` dans `src/gen/world.js`), détail fin par photos ; noirs et saturation calés sur les photos ; écorce sans motif répété.
 - Litière plus dense et fondue dans l'humus ; joints de roche irréguliers (blocs voisins soudés).
 - Bois mort, chicots, houppiers ajourés, litière fragmentée.
-- Sept critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
+- Dix critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
 
 - Lot navigateur : WGSL réécrit sans pointeur `storage` ni texture de stockage en argument (`src/wgsl.js`), 120 modules acceptés par naga 29, panneau d'erreurs (`src/diag.js`). Firefox : corrigé, à confirmer par l'utilisateur.
 
@@ -20,19 +20,21 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Falaises sans appareil de briques, écume ajourée, étalonnage calé sur des photos (`src/post.js`), pieds de troncs courts avec nœuds.
 - Référence Cycles (`tools/blender/ref.py`), sondes de lumière indirecte et horizon du relief (`src/probes.js`), écarts mesurés dans `docs/REALISME.md`. Vignette et grain retirés.
 
+- Contacts et usure : carte des pieds, feuilles abîmées, frondes mortes, chaume, racines enterrées. Critiques 8, 9 et 10 : 21/21 reconnues.
+- Son synthétisé (`src/sound.js`, touche M), contrôlé par `node tools/son.mjs 55` (niveaux et bandes ; jamais écouté par une oreille).
+
 ## À faire, dans l'ordre
-1. Contacts et usure : humidité, mousse, terre au pied des troncs et des roches, dépôts dans les creux.
-2. Versants lointains à l'ombre trop bleus. (Flou de mouvement et couchant : faits.)
-3. Critique 8 : mêmes vues avant (42fd090) et après les sondes ; vitesse remesurée.
-4. Bord des îles, eau, nuit, faune, mains ; boucle de critique complète ; son (Web Audio, touche muet).
-5. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
+1. Défauts du critique 10 : parois (étirement, marches), rameaux fins dans les houppiers et arbustes, sol plus dense, branches et racines moins tubulaires, ombres bouchées ; arc strié dans le ciel (vue `-899,570,5.5`, 15 h), taches orangées et pointillés sur la roche.
+2. Critique 11 sur des vues inédites.
+3. Bord des îles, eau, nuit, faune, mains ; boucle de critique complète.
+4. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
 
 ## Commandes
 - Python : `scratch/venv/Scripts/python` ; Blender : `C:\Users\enaf9\Tools\blender\blender-5.3.1-windows-x64\blender.exe -b --factory-startup --disable-autoexec --python <script> -- <arguments>`.
 - Bibliothèque : `leaf_atlas.py scratch/mod scratch/acg scratch/lib`, `-I bark.py scratch/dl2k scratch/mod scratch/lib`, `flora_gen.py scratch/lib`, Blender `bake_cards.py -- scratch/lib`, Blender `scans.py -- scratch/mod scratch/lib`, `pack_flora.py scratch/lib assets/flore [--sans-textures] [--sans-releves]`.
 - Serveur : `node serve.mjs 3123`. Vues étalon, planche et statistiques : `bash scratch/std.sh scratch/<dossier>` (`CLEAR=1` devant si le générateur ou les planches changent).
 - Lot pour le critique : captures dans `scratch/<dossier>/brut`, puis `scratch/packw.py <dossier> <graine> <n photos>`.
-- Vérifications : `npm test`, `node tools/marche.mjs 55`, `node tools/bench.mjs 55`, `node tools/naga.mjs` après tout changement de nuanceur.
+- Vérifications : `npm test`, `node tools/marche.mjs 55`, `node tools/bench.mjs 55`, `node tools/son.mjs 55`, `node tools/naga.mjs` après tout changement de nuanceur.
 
 ## Pièges
 - Pas de commentaire `//` au milieu d'une ligne WGSL : image noire.

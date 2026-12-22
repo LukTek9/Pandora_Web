@@ -81,6 +81,23 @@ def cut(T, e, L, thin, ell):
     return out
 
 
+def worn(t, R):
+    """Feuille abîmée : trous et bords mangés cernés de brun, jaunissement par plages, taches, pointe sèche."""
+    h, w = t.shape[:2]; t = t.copy(); m = t[..., 3] > 0.5; d = nd.distance_transform_edt(m); v, u = np.mgrid[0:h, 0:w]
+
+    def z(s):
+        g = nd.gaussian_filter(R.standard_normal((h, w)), s); return (g - g[m].mean()) / g[m].std()
+    bite = (z(w * 0.07) + 1.3 * np.exp(-d / (w * 0.06)) > R.uniform(2.1, 2.7)) | (z(w * 0.028) > R.uniform(2.3, 3.0)); bite &= (np.abs(u - w / 2) > w * 0.035) & (v < h * 0.88)
+    ring = np.exp(-nd.distance_transform_edt(~bite) / (w * 0.018)) if bite.any() else np.zeros((h, w)); lum = t[..., :3].mean(-1, keepdims=True)
+    yel = np.clip(0.5 * z(w * 0.16) + R.uniform(-0.5, 0.7) + 0.5 * np.exp(-d / (w * 0.10)), 0, 1) * 0.75
+    dry = np.clip((0.16 * R.uniform(0.3, 1.6) - v / h) * 14 + 0.6 * z(w * 0.05), 0, 1) * 0.9; spot = np.clip((z(w * 0.02) - 2.0) * 2, 0, 1) * 0.8
+    for a, c in ((yel, (1.45, 1.28, 0.42)), (np.maximum(np.maximum(dry, spot), ring * 0.9), (0.95, 0.66, 0.38))):
+        t[..., :3] = t[..., :3] * (1 - a[..., None]) + np.clip(lum * c, 0, 0.8) * a[..., None]
+    t[..., 6] = np.clip(t[..., 6] + 0.25 * dry, 0, 1); t[..., 3] *= nd.gaussian_filter((~bite).astype(np.float32), 0.7); return t
+
+
+# nombre de copies abîmées par famille, à taille réduite pour rester sur quatre planches
+WEAR = {'pal': 2, 'isl': 4, 'ovl': 4, 'per': 3, 'ant': 4, 'cal': 2, 'shr': 2, 'wee': 2, 'sor': 2, 'net': 1, 'wil': 2}
 tiles, src = [], {}
 for fam, (s, L, E) in F.items():
     T = src.setdefault(s, None)
@@ -88,6 +105,9 @@ for fam, (s, L, E) in F.items():
         T = src[s] = load(s)
     for e in E:
         tiles.append((fam, e[0] == 'c', cut(T, e, L, fam in ('jac', 'fer', 'gra', 'mos', 'dr2'), fam == 'ovl')))
+    own = [t for t in tiles if t[0] == fam]; R = np.random.default_rng(700 + len(tiles))
+    for i in range(WEAR.get(fam, 0)):
+        t = own[i % len(own)][2]; q = min(1.0, 340 / t.shape[0]); t = worn(t, R); tiles.append((fam, own[i % len(own)][1], np.dstack([nd.zoom(t[..., k], q, order=1) for k in range(7)]) if q < 1 else t))
     print(fam, [t[2].shape[:2] for t in tiles if t[0] == fam], flush=True)
 
 # rangement par étagères, plus grandes d'abord
