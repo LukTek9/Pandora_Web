@@ -21,7 +21,7 @@ fn matAt(tA: texture_2d_array<f32>, tB: texture_2d_array<f32>, s: sampler, l: i3
   if (w.y > 0.0) { let q = gtex(tA, tB, s, l, p.xz / sc, dx.xz / sc, dy.xz / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.y; r += q[1].zw * w.y; n += w.y * vec3f(t.x, 0.0, -t.y); }
   if (w.x > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.z, -p.y) / sc, vec2f(dx.z, -dx.y) / sc, vec2f(dy.z, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.x; r += q[1].zw * w.x; n += w.x * vec3f(0.0, t.y, t.x); }
   if (w.z > 0.0) { let q = gtex(tA, tB, s, l, vec2f(p.x, -p.y) / sc, vec2f(dx.x, -dx.y) / sc, vec2f(dy.x, -dy.y) / sc, near); let t = q[1].xy * 2.0 - 1.0; c += q[0] * w.z; r += q[1].zw * w.z; n += w.z * vec3f(t.x, t.y, 0.0); }
-  const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.68, 0.88, 0.74, 0.95), vec4f(0.66, 0.86, 0.62, 0.92), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.80, 0.73, 0.60, 0.45), vec4f(0.38, 0.52, 0.27, 0.6), vec4f(1.0));
+  const TI = array<vec4<f32>, 12>(vec4f(1.0, 1.0, 1.0, 1.0), vec4f(0.68, 0.88, 0.74, 0.95), vec4f(0.50, 0.62, 0.42, 0.85), vec4f(1.0), vec4f(0.9, 0.92, 0.95, 0.7), vec4f(1.05, 1.02, 0.96, 0.8), vec4f(0.85, 0.87, 0.9, 0.55), vec4f(0.66, 0.68, 0.70, 0.30), vec4f(0.9, 0.95, 1.0, 0.5), vec4f(0.80, 0.73, 0.60, 0.45), vec4f(0.38, 0.52, 0.27, 0.6), vec4f(1.0));
   let ti = TI[l]; return Mat(mix(vec3f(lum(c.xyz)), c.xyz, ti.w) * ti.xyz, c.w, n, r.x, r.y);
 }
 // Relief fin de la roche, absent de la carte de hauteur : blocs découpés par des bancs et deux familles de joints, à deux échelles
@@ -81,6 +81,7 @@ export function makeTerrain(world) {
     w[6] = (B.x * 0.75 * (0.7 + nz) + smoothstep(0.1, 0.8, wear) * 0.5 * (B.x + B.w * 0.6) + B.w * smoothstep(0.45, 0.75, n1) * 0.4) * soft * (1.0 - sea);
     let mossy = smoothstep(0.42, 0.7, moist + nz * 0.25 + N.y * 0.25 - 0.1); w[8] = rockK * max(B.z, B.y) * 1.5; w[9] = rockK * mossy * 1.3 * (1.0 - B.y); w[7] = rockK * (1.0 - mossy) * 1.35 * (1.0 - max(B.z, B.y) * 0.8);
     w[10] = (A.w * B.w * 0.75 + B.x * 0.3 * (1.0 - moist)) * soft; w[11] = A.x * soft * (0.55 - nz * 0.9) * moist * 1.1 + A.y * 0.4 * (1.0 - under);
+    w[2] += w[1] * 0.6; w[11] += w[1] * 0.7; w[1] = 0.0;
     const SC = array<f32, 12>(2.1, 2.7, 2.0, 2.6, 1.7, 2.6, 2.4, 7.5, 6.5, 4.6, 2.2, 2.5);
     var id = vec3i(0); var bw = vec3f(-1.0);
     for (var i = 0; i < 12; i++) { let v = w[i]; if (v > bw.x) { bw = vec3f(v, bw.xy); id = vec3i(i, id.xy); } else if (v > bw.y) { bw = vec3f(bw.x, v, bw.y); id = vec3i(id.x, i, id.y); } else if (v > bw.z) { bw.z = v; id.z = i; } }
