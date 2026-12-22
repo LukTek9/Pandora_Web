@@ -18,18 +18,20 @@ function atmo(dir, sun, E0) {
   for (let i = 0; i < n; i++) {
     const t1 = L * Math.pow((i + 1) / n, 2.2), dt = t1 - t0, t = (t0 + t1) / 2; t0 = t1;
     const p = [dir[0] * t, o[1] + dir[1] * t, dir[2] * t], r = Math.hypot(...p), h = Math.max(0, r - RP), a = Math.exp(-h / HR) * dt, b = Math.exp(-h / HM) * dt; dr += a; dm += b;
-    const c = (p[0] * sun[0] + p[1] * sun[1] + p[2] * sun[2]) / r, ch = chap(c), sr = HR * Math.exp(-h / HR) * ch, sm = HM * Math.exp(-h / HM) * ch;
-    for (let k = 0; k < 3; k++) { const tr = Math.exp(-(RAY[k] * (dr + sr) + MIE * 1.1 * (dm + sm))); out[k] += E0[k] * tr * (RAY[k] * a * (pr + 0.040) + MIE * b * (pm + 0.02)); }
+    const c = (p[0] * sun[0] + p[1] * sun[1] + p[2] * sun[2]) / r, ch = chap(c), oz = ozo(c), sr = HR * Math.exp(-h / HR) * ch, sm = HM * Math.exp(-h / HM) * ch;
+    for (let k = 0; k < 3; k++) { const tr = Math.exp(-(RAY[k] * (dr + sr) + MIE * 1.1 * (dm + sm) + OZO[k] * oz)); out[k] += E0[k] * tr * (RAY[k] * a * (pr + 0.040) + MIE * b * (pm + 0.02)); }
   }
   return out;
 }
 const chap = (c) => { const x = Math.max(c, -0.2), z = (Math.acos(Math.max(x, 0)) * 180) / Math.PI; return Math.min(60, 1 / Math.max(0.016, x + 0.15 * Math.pow(93.885 - z, -1.253))) * (x < 0 ? Math.exp(-x * 26) : 1); };
-const sunTrans = (y) => { const ch = chap(y); return RAY.map((k) => Math.exp(-(k * HR * ch + MIE * 1.1 * HM * ch))); };
+// ozone : absorbe surtout le vert ; sans lui le couchant tire au jaune-vert
+const OZO = [0.0098, 0.0282, 0.0013], ozo = (c) => 1 / Math.sqrt(Math.max(c, 0) ** 2 + 0.0078);
+const sunTrans = (y) => { const ch = chap(y); return RAY.map((k, i) => Math.exp(-(k * HR * ch + MIE * 1.1 * HM * ch + OZO[i] * ozo(y)))); };
 
 lib(/* wgsl */`
 const RAY = vec3f(5.0e-6, 12.2e-6, 27e-6); const MIE = 9e-6; const HR = 8500.0; const HM = 1700.0; const RP = 5.2e6; const RA = 5.27e6;
 fn chapm(c: f32) -> f32 { let x = max(c, -0.2); let z = degrees(acos(max(x, 0.0))); return min(60.0, 1.0 / max(0.016, x + 0.15 * pow(93.885 - z, -1.253))) * select(1.0, exp(-x * 26.0), x < 0.0); }
-fn atmoT(y: f32, h: f32) -> vec3<f32> { let c = chapm(y); return exp(-(RAY * HR * exp(-h / HR) * c + MIE * 1.1 * HM * exp(-h / HM) * c)); }
+fn atmoT(y: f32, h: f32) -> vec3<f32> { let c = chapm(y); return exp(-(RAY * HR * exp(-h / HR) * c + MIE * 1.1 * HM * exp(-h / HM) * c + vec3f(0.0098, 0.0282, 0.0013) / sqrt(max(y, 0.0) * max(y, 0.0) + 0.0078))); }
 fn atmo(d0: vec3<f32>, sun: vec3<f32>, E0: vec3<f32>, tmax: f32) -> array<vec3<f32>, 2> {
   let d = normalize(vec3f(d0.x, max(d0.y, 0.004), d0.z)); let oy = RP + 60.0; let b = oy * d.y; let L = min(tmax, -b + sqrt(b * b - oy * oy + RA * RA));
   let mu = dot(d, sun); let pr = 0.0597 * (1.0 + mu * mu); let pm = 0.0398 * pow(1.5625 - 1.5 * mu, -1.5) * 0.875; var o = vec3f(0.0); var dr = 0.0; var dm = 0.0; var t0 = 0.0;

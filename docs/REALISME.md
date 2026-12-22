@@ -90,3 +90,29 @@ Le critique 5 estime que deux vues (b et h) passent en vignette et une (d) en re
 **Corrigé après le critique 5** : racines couchées sur le relief ; jeunes arbres clairsemés aux bras presque horizontaux ; houppiers irréguliers ; noirs, tons moyens et saturation superposés à ceux des neuf photos ; roche découpée en blocs par des bancs et des joints, à deux échelles, sans coulures verticales marquées ; presque plus de plantes sur la roche nue ; motif d'écorce qui ne se répète plus. Comparaisons : `renders/temoin/5_racines_arbustes_noirs_avant_apres.jpg` et `6_roche_fracturee_avant_apres.jpg`. Coût : de 125 à 121 images par seconde en moyenne sur les huit lieux.
 
 **Corrigé après le critique 7** : roche à facettes inclinées et joints fins, au lieu de plis ; joints absents sous la litière ; plus d'herbe sur la pierre visible ; intérieur des houppiers en rameaux nus, chicots et branches sèches sur les troncs, une variante d'arbuste presque sèche ; litière en petites feuilles et fragments, bois mort fin. Le critique cite les vues f et j comme les plus proches d'une photo ; elles pourraient tromper en vignette. Comparaison : `renders/temoin/8_bois_mort_litiere_avant_apres.jpg`. Vitesse (graine 55, 2560×1440, machine au repos) : moyenne 123 images par seconde sur les huit lieux, 1 % bas de 59 à 81 ; plus lents : hautes-terres 102, ripisylve 109, forêt 118.
+
+### Référence Cycles et lumière indirecte (avant le critique 8)
+
+Le lieu témoin est exporté puis rendu dans Blender (Cycles, 64 échantillons, même caméra, même soleil, mêmes textures de feuilles et d'écorces ; `tools/export_view.mjs`, `tools/blender/ref.py`). Seule la lumière indirecte est comparée, sans la couleur des surfaces. Limite : dans Cycles, le sol n'a qu'une texture d'humus.
+
+| Vue | Mesure | Jeu, avant | Jeu, sondes | Cycles |
+|---|---|---|---|---|
+| témoin, 13 h | luminance indirecte | 0,114 | 0,062 | 0,078 à 0,087 |
+| témoin, 13 h | teinte R/G, B/G | 0,76 / 0,95 | 0,83 / 0,94 | 0,87 / 0,84 |
+| témoin, 13 h | écart médian | +0,40 EV | -0,35 EV | |
+| `-889,563,2.9`, 10 h | écart médian | non mesuré | -0,03 EV | |
+
+Écarts trouvés :
+- rebonds : un rebond unique existait déjà, mais l'indirect total était trop fort et mal réparti ; les pentes voisines ne cachaient pas le ciel, alors que le lieu est dans un ravin ;
+- teinte des ombres : trop bleue ; dans l'image finale, R/G 0,74 à 0,78 contre 0,91 à 0,95 pour Cycles ;
+- contacts et transmission des feuilles : non mesurés séparément.
+
+**Fait** : grille de 64 × 64 × 8 sondes tous les 2 m autour du joueur, un huitième recalculé par image, plusieurs rebonds (`src/probes.js`) ; horizon du relief calculé une fois au chargement, pour toute graine et toute heure ; au-delà de 60 m, rebond du sol d'en face. Vignette et grain retirés. L'eau courante ne montre plus ses triangles.
+
+**Roche** : le second réseau de joints et les éclats de près, tous deux calculés, se lisaient comme des rayures ou un pavage. Retirés ; le détail fin vient des photos de roche, seuls restent les grands blocs. Comparaison : `renders/temoin/9_sondes_roche_avant_apres.jpg`.
+
+**Caméra et couchant** : flou de mouvement d'une pose au 1/240 s ; saturation réduite dans les noirs ; absorption par l'ozone ajoutée au ciel, ce qui supprime la dominante jaune-vert à 18 h.
+
+Vitesse (graine 55, 2560×1440, avant l'ajout du flou et de l'ozone) : mangrove 136, ripisylve 115, prairie 131, hautes-terres 117, côte 132, îles 129, aérien 131 images par seconde ; 1 % bas de 57 à 75.
+
+Reste visible : versants lointains à l'ombre encore bleutés ; tronc très proche encore un peu orangé.

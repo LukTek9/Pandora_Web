@@ -97,13 +97,13 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let q = clamp(px + vec2i(x, y), vec2i(0), mx); var c = textureLoad(tComp, q, 0).xyz * ex; c = c / (1.0 + lum(c)); let k = ycc(c); m1 += k; m2 += k * k; lo = min(lo, k); hi = max(hi, k); let o = vec2f(f32(x), f32(y)) - J; let w = exp(-dot(o, o) * 2.1); cur += k * w; ws += w; let d = max(textureLoad(tD0, q, 0), textureLoad(tD1, q, 0)); if (d > bd) { bd = d; bp = q; } } }
     cur /= ws; m1 /= 9.0; let sg = sqrt(max(m2 / 9.0 - m1 * m1, vec3f(0.0)));
     let P = wpos(e, vec2f(bp) + 0.5, max(bd, 1e-7)); let h = eM(e, 8u) * vec4f(P, 1.0); let h0 = eM(e, 12u) * vec4f(P, 1.0); let mv = (h.xy / h.w - h0.xy / h0.w) * vec2f(0.5, -0.5) + textureLoad(tVel, bp, 0).xy; let uv = fc.xy * R.zw + mv;
-    if (uReset > 0.5 || h.w <= 0.0 || any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) { return vec4f(rgbc(cur), 1.0); }
+    if (uReset > 0.5 || h.w <= 0.0 || any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) { return vec4f(rgbc(cur), 0.0); }
     // Catmull-Rom 5 lectures
     let sp = uv * R.xy; let t1 = floor(sp - 0.5) + 0.5; let f = sp - t1; let w0 = f * (-0.5 + f * (1.0 - 0.5 * f)); let w1 = 1.0 + f * f * (-2.5 + 1.5 * f); let w2 = f * (0.5 + f * (2.0 - 1.5 * f)); let w3 = f * f * (-0.5 + 0.5 * f); let w12 = w1 + w2; let p0 = (t1 - 1.0) * R.zw; let p3 = (t1 + 2.0) * R.zw; let p12 = (t1 + w2 / w12) * R.zw;
     var H = textureSampleLevel(tHist, tHist_s, vec2f(p12.x, p0.y), 0.0).xyz * w12.x * w0.y + textureSampleLevel(tHist, tHist_s, vec2f(p0.x, p12.y), 0.0).xyz * w0.x * w12.y + textureSampleLevel(tHist, tHist_s, p12, 0.0).xyz * w12.x * w12.y + textureSampleLevel(tHist, tHist_s, vec2f(p3.x, p12.y), 0.0).xyz * w3.x * w12.y + textureSampleLevel(tHist, tHist_s, vec2f(p12.x, p3.y), 0.0).xyz * w12.x * w3.y;
     H /= w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y; var hy = ycc(max(H, vec3f(0.0)));
     let vel = length(mv * R.xy); let gm = mix(1.35, 0.9, sat(vel * 0.12)); let a = max(m1 - sg * gm, lo); let b = min(m1 + sg * gm, hi); let ce = (a + b) * 0.5; let ex2 = (b - a) * 0.5 + 1e-4; let dv = hy - ce; let k = max(abs(dv.x / ex2.x), max(abs(dv.y / ex2.y), abs(dv.z / ex2.z))); if (k > 1.0) { hy = ce + dv / k; }
-    let al = mix(0.07, 0.14, sat(vel * 0.05)); return vec4f(rgbc(mix(hy, cur, al)), 1.0);
+    let al = mix(0.07, 0.14, sat(vel * 0.05)); let bv = clamp(round(mv * R.xy * min(1.0, 0.0042 / max((*e)[58].y, 1e-4)) * 0.5), vec2f(-22.0), vec2f(22.0)) + 22.0; return vec4f(rgbc(mix(hy, cur, al)), bv.x * 45.0 + bv.y + 1.0);
   }`);
   const taa = quad(taaNode({ fc }));
 
@@ -128,9 +128,11 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
   T('tLoc', LOC.texture);
 
   const final = quad(wf(/* wgsl */`fn finFS(fc: vec4<f32>, tFinal: texture_2d<f32>, tBloom: texture_2d<f32>, tBloom_s: sampler, tLoc: texture_2d<f32>, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
-    let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let uv = fc.xy * R.zw; let c = textureLoad(tFinal, px, 0).xyz;
+    let px = vec2i(fc.xy); let R = (*e)[32]; let mx = vec2i(R.xy) - 1; let uv = fc.xy * R.zw; let c4 = textureLoad(tFinal, px, 0); let c = c4.xyz;
     let n = textureLoad(tFinal, max(px - vec2i(0, 1), vec2i(0)), 0).xyz; let s = textureLoad(tFinal, min(px + vec2i(0, 1), mx), 0).xyz; let w = textureLoad(tFinal, max(px - vec2i(1, 0), vec2i(0)), 0).xyz; let o = textureLoad(tFinal, min(px + vec2i(1, 0), mx), 0).xyz;
     let mn = min(c, min(min(n, s), min(w, o))); let mxx = max(c, max(max(n, s), max(w, o))); let am = sqrt(sat(min(mn.y, 1.0 - mxx.y) / max(mxx.y, 1e-4))); let sk = -am * 0.16; var k = max((c + (n + s + w + o) * sk) / (1.0 + 4.0 * sk), vec3f(0.0));
+    // flou de mouvement d'une pose au 1/240 s ; déplacement rangé dans l'alpha par la passe temporelle, par pas de 2 pixels
+    { let q = round(c4.w) - 1.0; if (q >= 0.0) { let bx = floor(q / 45.0); let bl = (vec2f(bx, q - bx * 45.0) - 22.0) * 2.0; if (dot(bl, bl) > 5.0) { var a = vec3f(0.0); let j = ign(fc.xy, (*e)[36].z) - 0.5; for (var i = 0; i < 8; i++) { a += textureLoad(tFinal, clamp(px + vec2i(round(bl * ((f32(i) + 0.5 + j) / 8.0 - 0.5))), vec2i(0), mx), 0).xyz; } k = a / 8.0; } } }
     k = k / max(1.0 - lum(k), 0.012);
     { let l = clamp(log2(lum(k) + 1e-4), -7.0, 5.0); let z = clamp(l + 6.5, 0.0, 10.999); let g = clamp(uv * vec2f(64.0, 36.0) - 0.5, vec2f(0.0), vec2f(62.999, 34.999)); let g0 = vec2i(g); let f = g - vec2f(g0); var a = 0.0; var b = 0.0;
       for (var i = 0; i < 8; i++) { let o = vec3i(i & 1, (i >> 1) & 1, i >> 2); let t = textureLoad(tLoc, vec2i(g0.x + o.x + (i32(z) + o.z) * 64, g0.y + o.y), 0).xy; let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - fract(z), fract(z), o.z == 1) * (t.y + 1e-4); a += w * t.x; b += w; }
@@ -140,7 +142,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     { let gd = max(0.0, k.y - max(k.x, k.z)); k += vec3f(0.46, -0.05, 0.03) * gd * (1.0 - 0.7 * (*e)[27].w); }
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
-    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + mix(0.15, 0.30, (*e)[27].w))) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, 1.34 - 0.40 * smoothstep(0.60, 1.0, L)));
+    let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + mix(0.15, 0.30, (*e)[27].w))) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, mix(0.92, 1.34, smoothstep(0.0, 0.10, L)) - 0.40 * smoothstep(0.60, 1.0, L)));
     t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; return vec4f(t + gr, 1.0);
   }`)({ fc }));
 

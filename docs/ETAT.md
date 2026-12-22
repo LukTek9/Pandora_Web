@@ -8,9 +8,9 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Relevés (Poly Haven) avec niveaux de détail : roches, troncs, souches, débris, pans de falaise (`scans.py`).
 - Image : balance des blancs automatique sur deux axes, courbe et exposition calées sur 12 photos de forêt (`scratch/stat.py`).
 - Îles en blocs érodés continus (`src/isles.js`) ; dix écorces, contreforts et racines ; soleil voilé selon la météo (`sky.voile` : null, ou 0 à 1 pour forcer).
-- Roche en blocs fracturés à deux échelles (`rockF` dans `src/terrain.js`, copie `rockD` dans `src/gen/world.js`), éclats de près (`rockE`) ; noirs et saturation calés sur les photos ; écorce sans motif répété.
+- Roche en grands blocs fracturés (`rockF` dans `src/terrain.js`, copie `rockD` dans `src/gen/world.js`), détail fin par photos ; noirs et saturation calés sur les photos ; écorce sans motif répété.
 - Litière plus dense et fondue dans l'humus ; joints de roche irréguliers (blocs voisins soudés).
-- Roche à facettes et joints fins ; bois mort, chicots, houppiers ajourés, litière fragmentée.
+- Bois mort, chicots, houppiers ajourés, litière fragmentée.
 - Sept critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
 
 - Lot navigateur : WGSL réécrit sans pointeur `storage` ni texture de stockage en argument (`src/wgsl.js`), 120 modules acceptés par naga 29, panneau d'erreurs (`src/diag.js`). Firefox : corrigé, à confirmer par l'utilisateur.
@@ -18,15 +18,14 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Départ : place et cap dégagés autour de la ripisylve (`depart` dans `src/gen/world.js`), vu sur neuf graines.
 
 - Falaises sans appareil de briques, écume ajourée, étalonnage calé sur des photos (`src/post.js`), pieds de troncs courts avec nœuds.
+- Référence Cycles (`tools/blender/ref.py`), sondes de lumière indirecte et horizon du relief (`src/probes.js`), écarts mesurés dans `docs/REALISME.md`. Vignette et grain retirés.
 
 ## À faire, dans l'ordre
-1. Référence Cycles du lieu témoin, même caméra et même soleil (`tools/blender/ref.py`) ; écarts mesurés dans `docs/REALISME.md`.
-2. Lumière indirecte : l'ambiante `amb()` (`src/common.js`) est un dégradé de trois couleurs, sans rebond local. Sondes autour du joueur et sous le couvert, mises à jour peu à peu ; reflets locaux pour l'eau et la roche mouillée.
-3. Contacts et usure : humidité, mousse, terre au pied des troncs et des roches, dépôts dans les creux.
-4. Fissures de falaise encore trop régulières (graine 12, départ, à droite).
-5. Critique neuf avant et après la lumière indirecte, mêmes vues ; vitesse remesurée.
-6. Bord des îles, eau, nuit, faune, mains ; boucle de critique complète ; son (Web Audio, touche muet).
-7. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
+1. Contacts et usure : humidité, mousse, terre au pied des troncs et des roches, dépôts dans les creux.
+2. Versants lointains à l'ombre trop bleus. (Flou de mouvement et couchant : faits.)
+3. Critique 8 : mêmes vues avant (42fd090) et après les sondes ; vitesse remesurée.
+4. Bord des îles, eau, nuit, faune, mains ; boucle de critique complète ; son (Web Audio, touche muet).
+5. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
 
 ## Commandes
 - Python : `scratch/venv/Scripts/python` ; Blender : `C:\Users\enaf9\Tools\blender\blender-5.3.1-windows-x64\blender.exe -b --factory-startup --disable-autoexec --python <script> -- <arguments>`.
