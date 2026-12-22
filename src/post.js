@@ -33,7 +33,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     for (var i = 0u; i < 4u; i++) { let k = i * 3u + st; let D = skyDir(e, k); let w = sat(dot(Nn, D)); let r = skyT(tSky, e, P2, k, jr); if (w > 0.0) { gi += amb(e, D) * (w * 0.45 * horV(tHor, tHor_s, P2, k) * mix(mix(1.0, 0.3, cn), select(0.0, 1.0, r.x < 0.6), r.y * nk)); } }
     let pf = smoothstep(62.0, 52.0, max(abs(P.x - cam.x), abs(P.z - cam.z))); let fq = textureSampleLevel(tFar, tFar_s, muv(P.xz + Nn.xz * 24.0), 0.0); // au-delà des sondes : sol d'en face, au soleil ou non
     let bf = vec3f(0.13, 0.115, 0.052) * (K * max((*e)[25].y, 0.0) * smoothstep(-1.5, 5.0, hAt(tH, P.xz + Nn.xz * 24.0) - fq.x) / PI + (*e)[29].xyz * 0.7) * (0.62 - 0.5 * Nn.y) * mix(1.0, 0.3, cn);
-    let bo = mix(bf, prE(prb, e, P + Nn * 0.7, Nn, hAt(tH, P.xz)).xyz, pf);
+    var bo = mix(bf, prE(prb, e, P + Nn * 0.7, Nn, hAt(tH, P.xz)).xyz, pf); bo = mix(vec3f(lum(bo)) * vec3f(1.06, 1.0, 0.80), bo, 0.45); // les sondes n'ont que deux teintes, sol et feuilles : le vrai rebond est plus neutre
     var rt = clamp((gi + bo) / max(amb(e, Nn), vec3f(1e-5)), vec3f(0.0), vec3f(6.0));
     let rad = 0.7 + z * 0.012; let rp = min(rad / z * (*e)[32].y * 0.75, 180.0); if (rp < 3.0) { return vec4f(rt, z); }
     let fr = (*e)[36].z; let rn = ign(fc.xy, fr); let rn2 = ign(fc.yx + 31.0, fr); var occ = 0.0;
