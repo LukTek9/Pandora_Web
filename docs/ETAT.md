@@ -1,6 +1,6 @@
 # État du chantier (à relire après une interruption)
 
-Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Python + Blender) ; critique sur un seul lieu témoin, la forêt de jour (graine 55, `-875.19,556.15,0.90`).
+Phase terminée : îles, eau, nuit, faune, mains et départ de la graine 12 livrés ; photoréalisme arrêté après la critique 12 (aucun progrès dans le verdict).
 
 ## Fait
 - Feuilles, écorces, rameaux, 6 espèces d'arbres x 6 variantes, jeunes arbres, sous-bois : `tools/blender/` vers `assets/flore`.
@@ -32,11 +32,13 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Mains : avant-bras et main sculptés par le même outil (trois doigts dont un pouce, ongles, jointures, tendons, veines, écailles en quinconce), onze os par bras, peau à pores et plis (`brasMain` dans `src/shapes.js`, pose dans `src/player.js`). Jambes et torse restent des tubes.
 - Départ de la graine 12 : ombres débouchées (cimes laissant passer un quart du ciel, rebonds dans les creux, écorce moins sombre, exposition locale plus forte dans l'ombre) ; herbe dont chaque brin tourne, s'allonge et jaunit à part, en nappes hautes et rases.
 
-## À faire, dans l'ordre
-1. Fait : critique 11 (21/21 reconnues), puis eau, roche, contacts, pelage et nuit repris (voir `docs/REALISME.md`). Îles refaites en cuestas (front haut, bord mince, échancrures, terrasse), jamais imbriquées ; pans de falaise à la teinte de la paroi.
-2. Défauts du critique 10 : parois (étirement, marches), rameaux fins dans les houppiers et arbustes, sol plus dense, branches et racines moins tubulaires, ombres bouchées ; arc strié dans le ciel (vue `-899,570,5.5`, 15 h), taches orangées et pointillés sur la roche.
-3. Critique 12 ; arrêt après trois critiques sans progrès.
-4. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures au repos, `REPORT.md`.
+## À faire, si le travail reprend
+Critiques 10 à 12 : tout reconnu, boucle arrêtée (voir `docs/REALISME.md`). Contacts, pelage, nuit et îles repris après le critique 11.
+1. Berges : pointes triangulaires, textures étirées, troncs suspendus (vue `-893.28,-349.03,-0.5`, 10 h).
+2. Sol sous l'herbe : litière et terre au lieu du tapis vert.
+3. Écume en nappe tramée au bord (vue `1055,400,2.4`, 10 h), poissons sans voile d'eau, feuilles en l'air.
+4. Animaux : muscles et os lisibles ; bulbes orange à revoir.
+5. Essai de Firefox et écoute du son par une personne.
 
 ## Commandes
 - Python : `scratch/venv/Scripts/python` ; Blender : `C:\Users\enaf9\Tools\blender\blender-5.3.1-windows-x64\blender.exe -b --factory-startup --disable-autoexec --python <script> -- <arguments>`.
@@ -47,7 +49,7 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 
 ## Pièges
 - Pas de commentaire `//` au milieu d'une ligne WGSL : image noire.
-- FPS à mesurer machine au repos seulement (vérifier qu’aucun jeu ne tourne). Le 21 décembre 2026, après la roche fracturée : moyenne 121, 1 % bas 55 à 79 ; plus lents : ripisylve 106, hautes-terres 107, forêt 117.
+- FPS à mesurer machine au repos seulement (vérifier qu’aucun jeu ne tourne). Le 22 décembre 2026, à la fin : forêt 117, mangrove 131, ripisylve 111, prairie 127, hautes-terres 114, côte 128, îles 124, aérien 127 ; 1 % bas de 51 à 79.
 - `rocky` (JS) et `rockD`/`rockM` (WGSL) doivent rester accordés.
 - Les `.blend` téléchargés s'ouvrent sans script (`--disable-autoexec`).
 - Pans de falaise (espèce 12) : la teinte de l'instance porte l'angle de basculement.

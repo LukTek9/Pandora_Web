@@ -55,7 +55,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     let a = s / w; return vec4f(c.xyz * mix(vec3f(1.0), a, sat(c.w)), 1.0);
   }`)({ fc }));
 
-  const fog = quad(wf(/* wgsl */`fn fogFS(fc: vec4<f32>, tD0: texture_depth_2d, tD1: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>, tFar: texture_2d<f32>, tFar_s: sampler, tS1: texture_depth_2d, tSoil: texture_2d<f32>, tN3: texture_3d<f32>, tN3_s: sampler, tBioA: texture_2d<f32>, tSky: texture_2d<f32>) -> vec4<f32> {
+  const fog = quad(wf(/* wgsl */`fn fogFS(fc: vec4<f32>, tD0: texture_depth_2d, tD1: texture_depth_2d, e: ptr<storage, array<vec4<f32>>, read>, tFar: texture_2d<f32>, tFar_s: sampler, tS1: texture_depth_2d, tSoil: texture_2d<f32>, tN3: texture_3d<f32>, tN3_s: sampler, tSky: texture_2d<f32>) -> vec4<f32> {
     let px = vec2i(fc.xy) * 2; let d = max(textureLoad(tD0, px, 0), textureLoad(tD1, px, 0)); let cam = (*e)[24].xyz; var P = wpos(e, vec2f(px) + 1.0, max(d, 1e-6)); let dir = normalize(P - cam);
     var dist = distance(P, cam); if (d <= 0.0) { dist = min(14000.0, 700.0 / max(dir.y, 0.03)); } let K = (*e)[26].xyz; let L = (*e)[25].xyz; let F = (*e)[37]; let mu = dot(dir, L); let ph = hgp(mu, 0.7) * 0.75 + hgp(mu, 0.2) * 0.25; let AH = (*e)[30].xyz; let time = (*e)[24].w;
     var T1 = 1.0; var S = vec3f(0.0);

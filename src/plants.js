@@ -3,7 +3,7 @@
 // Modes : 0 arbre, 1 herbe, 2 feuillage bas, 3 éventail plissé (a0.w = rayon, a1 = azimut, pli, 3, angle), 4 roseau, 5 bulbe, 6 fleur.
 import * as THREE from 'three';
 import { Mesher } from './shapes.js';
-import { rng, clamp, lerp, smooth, makeNoise } from './gen/noise.js';
+import { rng, clamp, lerp, smooth } from './gen/noise.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), arr = (v) => [v.x, v.y, v.z];
 
@@ -120,10 +120,4 @@ export const cover = {
 const TREE = [giant, parasol, stilt, fanTree, twisted, palm, bulb, smallFan];
 export const buildPlant = (sp, v, lod) => build((m) => TREE[sp](m, rng(100 + sp * 7 + v), v, lod));
 
-// ---------------------------------------------------------------- rochers : sphère déformée, clivée par des plans
-export function buildRock(seed, detail) {
-  const R = rng(500 + seed), nz = makeNoise(77 + seed), g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, m = new Mesher(), map = new Map(), planes = []; for (let i = 0; i < 15; i++) { const d = rdir(R, 0.1); planes.push([d, 0.50 + R() * 0.40]); } const sc = V(1.0 + R() * 0.35, 0.62 + R() * 0.3, 0.85 + R() * 0.3);
-  for (let i = 0; i < P.count; i++) { const p = V().fromBufferAttribute(P, i), k = p.toArray().map((x) => x.toFixed(4)).join(); let id = map.get(k); if (id === undefined) { const d = p.clone().normalize(); let r = 1; for (const [n, o] of planes) { const c = d.dot(n); if (c > 0.05) r = Math.min(r, o / c + 0.035 * nz.fbm(d.x * 4 + o * 9, d.z * 4 + d.y * 3, 3)); } r += 0.07 * nz.fbm(d.x * 2.2 + d.y * 1.7, d.z * 2.2 - d.y, 4) + 0.02 * nz.fbm(d.x * 9 + d.y * 7, d.z * 9 - d.y * 5, 3); const q = d.multiplyScalar(r).multiply(sc); id = m.v(arr(q), [0, 1, 0], [0, 0], [0, 0, 0, clamp(0.45 + 0.6 * smooth(-0.35, 0.35, q.y))]); map.set(k, id); } m.i.push(id); }
-  return m.smoothNormals();
-}
 export { HT };

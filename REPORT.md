@@ -60,16 +60,17 @@ Ryzen 7 7800X3D, Radeon RX 9070 XT, Chrome sans fenêtre, 2560 × 1440, sans syn
 
 | Vue | Moyenne (images/s) | 1 % bas (images/s) | Pire image (ms) |
 |---|---|---|---|
-| Forêt | 120 | 74 | 14 |
-| Mangrove | 134 | 66 | 23 |
-| Ripisylve | 114 | 74 | 15 |
-| Prairie | 129 | 72 | 14 |
-| Hautes terres | 116 | 69 | 16 |
-| Côte | 134 | 71 | 15 |
-| Îles suspendues | 126 | 70 | 15 |
-| Vue aérienne | 130 | 69 | 18 |
+| Forêt | 117 | 71 à 75 | 16 |
+| Mangrove | 131 | 72 à 73 | 15 |
+| Ripisylve | 111 | 62 à 79 | 37 |
+| Prairie | 127 | 70 à 71 | 15 |
+| Hautes terres | 114 | 72 à 73 | 15 |
+| Côte | 128 | 70 à 72 | 15 |
+| Îles suspendues | 124 à 128 | 51 à 72 | 43 |
+| Vue aérienne | 127 | 70 à 72 | 15 |
 
-- Moyenne sous 120 dans deux vues sur huit (ripisylve, hautes terres). 1 % bas entre 66 et 74 partout : l'objectif de 120 n'est pas tenu à chaque image.
+- Deux séries de mesures, aucun autre programme n'occupant la carte graphique juste avant et après.
+- Moyenne sous 120 dans trois vues sur huit (forêt, ripisylve, hautes terres). 1 % bas entre 51 et 79 : l'objectif de 120 n'est pas tenu à chaque image.
 - Les mesures suivantes datent de la première livraison et n'ont pas été refaites.
 - Course de 45 s depuis le point de départ : 8 620 images, dont 7 de plus de 11 ms ; la pire dure 17 ms. Cause : le ramasse-miettes de Chrome, qui libère les objets WebGPU.
 - Une vue bouchée par du feuillage tout proche a coûté 8,3 ms par image (mesure faite avant le regroupement des passes, non refaite).
@@ -77,14 +78,14 @@ Ryzen 7 7800X3D, Radeon RX 9070 XT, Chrome sans fenêtre, 2560 × 1440, sans syn
 
 ## Photoréalisme : non atteint
 
-Dix critiques neufs ont comparé des rendus à de vraies photos. Tous ont reconnu tous les rendus, avec 90 à 99 % de confiance. Ce qui trahit encore l'image : parois rocheuses étirées ou en marches, feuillage en paquets sans rameaux fins, sol trop propre entre les plantes, branches et racines en tubes, ombres bouchées. La lumière et les couleurs ne sont plus le premier défaut cité. Seule la forêt de jour a été travaillée à ce niveau. Détail dans `docs/REALISME.md`.
+Douze critiques neufs ont comparé des rendus à de vraies photos. Tous ont reconnu tous les rendus, avec 90 à 99 % de confiance. Les trois derniers n'ont montré aucun progrès dans le verdict : le travail est arrêté sur ce point. Ce qui trahit encore l'image : berges et parois étirées ou en pointes, sol vert trop propre sous l'herbe, animaux sans muscles lisibles, écume en nappes, quelques troncs suspendus devant les berges, modèles répétés, nuit trop lisible. Détail dans `docs/REALISME.md`.
 
 ## Vérifications
 
 - `npm test` : 9 tests sur 9 (graine reproductible, rivières, lacs, plantes, biomes).
-- `tools/marche.mjs`, graines 7 et 12, 22 contrôles sur 22 : huit touches de direction, course, saut, touche T, environ 50 m de marche dans chaque biome sans passer sous le sol ni dans un tronc, nage, plongée, remontée, console sans erreur.
+- `tools/marche.mjs`, graines 55 et 12, 22 contrôles sur 22 : huit touches de direction, course, saut, touche T, environ 50 m de marche dans chaque biome sans passer sous le sol ni dans un tronc, nage, plongée, remontée, console sans erreur.
 - `tools/son.mjs` : niveaux, bandes, pas, plongée, démarrage au clic et touche M contrôlés par calcul. Personne ne l'a encore écouté.
-- `tools/naga.mjs` : 123 modules de nuanceur acceptés par le compilateur de Firefox. Firefox lui-même : corrigé, à confirmer par l'utilisateur.
+- `tools/naga.mjs` : 126 modules de nuanceur acceptés par le compilateur de Firefox. Firefox lui-même : corrigé, à confirmer par l'utilisateur.
 - `renders/` : chaque biome de jour et de nuit, vues aériennes, cascade, lac, crépuscule, troupeau, poissons, empreintes, et deux vues de la graine 12.
 
 Pour relancer ces outils : `npm install`, `node serve.mjs 3123`, puis `node tools/bench.mjs` ou `node tools/marche.mjs`.

@@ -138,3 +138,13 @@ Reste visible : versants lointains à l'ombre encore bleutés ; tronc très proc
 | Netteté sans caractère d'appareil | léger bruit de capteur, plus fort la nuit (retiré avant le critique 8, remis plus discret) |
 
 Îles trop plates : refaites en cuestas, voir `18_…`. Non corrigé : feuillage en masses, répétition du sol, bout des doigts, bord des poissons. Comparaisons : `renders/temoin/16_…` et `17_…`.
+
+## Critique 12 (graine 55, vues inédites)
+
+Première version annulée : les rendus avaient été copiés en 1600×900 et les photos en 2560×1440, ce que le critique a remarqué. Le lot est refait à tailles égales (contrôle ajouté au script), avec un autre critique : 21 images reconnues sur 21 (14 rendus, 7 photos), confiance de 93 à 99 % sur les rendus.
+
+**Arrêt** : les critiques 10, 11 et 12 ont tout reconnu, sans baisse de confiance. Aucun rendu n'a encore été pris pour une photo. La règle des trois tours sans progrès s'applique.
+
+Défauts cités, dans l'ordre : terrain mou ou étiré (berges à pointes triangulaires, parois en coulures) ; herbe plantée sur un tapis vert sans litière ; animaux sans os ni muscles lisibles ; écume en nappe tramée ou en bandes ; troncs suspendus devant les berges, feuilles en l'air ; nuit trop débouchée ; modèles répétés ; blancs gris. Rendu le plus proche d'une photo : la rivière brumeuse `264.74,1357.55,1.1` à 15 h (93 %), trahie surtout par ses plantes à bulbes orange.
+
+Déjà convaincant : nuages de jour, brume et contre-jour, reflet du soleil sur la mer, transparence de l'eau sur les galets, roche feuilletée, écorces proches, ombres de feuillage.
