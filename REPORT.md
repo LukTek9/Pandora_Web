@@ -81,7 +81,8 @@ Pour relancer ces outils : `npm install`, `node serve.mjs 3123`, puis `node tool
 ## Navigateurs
 
 - Chrome : fonctionne, essayé par l'utilisateur.
-- Firefox 162 : écran noir corrigé, à confirmer. Son validateur WGSL refuse les pointeurs `storage` en argument de fonction ; `src/wgsl.js` les remplace par les variables globales avant compilation, dans tous les navigateurs. Pas vu dans un vrai Firefox : lancé ici sans fenêtre visible, il ne donne aucun adaptateur WebGPU. D'autres refus peuvent apparaître.
+- Firefox 162 : corrigé, à confirmer. Son validateur WGSL (naga) refuse en argument de fonction les pointeurs `storage` et l'écriture dans les textures de stockage ; `src/wgsl.js` les remplace par les variables globales avant compilation, dans tous les navigateurs. Le 22 décembre 2026, les 120 nuanceurs passent naga 29.0.1 (`node tools/naga.mjs`, paquet Python `wgpu` 0.33.0). La version de naga de Firefox peut différer, et ce contrôle ne couvre pas la création des pipelines ni les limites du navigateur. Pas vu dans un vrai Firefox.
+- Écran noir d'une quinzaine de secondes au démarrage, possible dans tout navigateur : l'horodatage de la première image pouvait précéder l'horloge du jeu, et le pas de temps négatif faisait diverger la balance des blancs. Corrigé ; reproduit puis vérifié dans Chrome sans fenêtre.
 - Accélération graphique désactivée, nuanceur refusé, périphérique perdu ou chargement immobile depuis 30 s : un panneau l'indique, avec copie des erreurs et rechargement (`src/diag.js`). Tous vérifiés dans Chrome, sauf la perte du périphérique.
 
 ## Défauts restants

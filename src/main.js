@@ -15,7 +15,7 @@ import { makeFauna } from './fauna.js';
 import { makePlayer } from './player.js';
 import { makeIsles } from './isles.js';
 import { initSolid } from './shapes.js';
-import { sampler, rocky, F } from './gen/world.js';
+import { sampler, rocky, depart, F } from './gen/world.js';
 
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), seed = Number.isFinite(+q.get('seed')) && q.has('seed') ? +q.get('seed') : 7;
 const W = 2560, H = 1440, NEAR = 0.12, FOV = 68;
@@ -116,7 +116,7 @@ async function boot() {
 
   const passes = { calcul: () => { terrain.update(renderer, player.eye); flora.cull(true); }, ombre0: () => { renderer.setRenderTarget(S0); renderer.render(sh0, dummy); }, ciel12: () => { skyK = 0; skyMap(); }, ombre1: () => { renderer.setRenderTarget(S1); renderer.render(sh1, dummy); }, opaque: () => { renderer.setRenderTarget(post.R0); renderer.render(scene, dummy); }, ao: () => post.ao(), base: () => post.base(), eau: () => { renderer.autoClear = false; renderer.setRenderTarget(post.R1); renderer.clearDepth(); renderer.render(scW, dummy); renderer.autoClear = true; }, brume: () => post.fog(), comp: () => post.comp(), taa_bloom: () => post.resolve(), final: () => { post.final(); renderer.setRenderTarget(null); } };
   const setHour = (h) => { sky.hour = ((h % 24) + 24) % 24; };
-  const spawn = q.has('at') ? q.get('at').split(',').map(Number) : world.pois.ripisylve; player.teleport(spawn[0], spawn[1], spawn[2] ?? 0.6); if (q.has('hour')) setHour(+q.get('hour'));
+  const spawn = q.has('at') ? q.get('at').split(',').map(Number) : depart(world.pois.ripisylve, flora.stat.array, hAt, wAt); player.teleport(spawn[0], spawn[1], spawn[2] ?? 0.6); if (q.has('hour')) setHour(+q.get('hour'));
   sky.settle(0); constants(0); terrain.settle(renderer);
 
   // Interface de mesure et de capture (tools/shot.mjs)
@@ -133,7 +133,8 @@ async function boot() {
   });
   const loop = (now) => {
     requestAnimationFrame(loop); if (!window.V.auto) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt; n++;
+    // l'horodatage de la première image peut précéder « last » : un pas négatif fait diverger l'exposition
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; acc += dt; n++;
     if (aim.v !== null) { const d = aim.v - sky.hour; if (Math.abs(d) < 0.02) aim.v = null; else { const s = Math.sign(d) * Math.min(Math.abs(d), dt * (0.6 + Math.abs(d) * 2)); if (sky.hour + s >= 24) aim.v -= 24; if (sky.hour + s < 0) aim.v += 24; setHour(sky.hour + s); } }
     draw(dt); if (acc > 0.5) { if (!hud.hidden) hud.textContent = `${(n / acc).toFixed(0)} i/s\n${String(sky.hour | 0).padStart(2, '0')} h ${String(((sky.hour % 1) * 60) | 0).padStart(2, '0')}\ngraine ${seed}`; acc = n = 0; }
   };

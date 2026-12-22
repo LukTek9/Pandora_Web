@@ -13,7 +13,9 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Roche à facettes et joints fins ; bois mort, chicots, houppiers ajourés, litière fragmentée.
 - Sept critiques du lieu témoin, toutes les images reconnues à chaque fois. Détail dans `docs/REALISME.md`.
 
-- Lot navigateur : WGSL réécrit sans pointeur `storage` (`src/wgsl.js`), panneau d'erreurs (`src/diag.js`). Firefox : corrigé, à confirmer par l'utilisateur.
+- Lot navigateur : WGSL réécrit sans pointeur `storage` ni texture de stockage en argument (`src/wgsl.js`), 120 modules acceptés par naga 29, panneau d'erreurs (`src/diag.js`). Firefox : corrigé, à confirmer par l'utilisateur.
+
+- Départ : place et cap dégagés autour de la ripisylve (`depart` dans `src/gen/world.js`), vu sur neuf graines.
 
 ## À faire, dans l'ordre
 1. Lieu témoin : corriger les indices du dernier critique jusqu'à ce qu'il hésite.
@@ -27,7 +29,7 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Bibliothèque : `leaf_atlas.py scratch/mod scratch/acg scratch/lib`, `-I bark.py scratch/dl2k scratch/mod scratch/lib`, `flora_gen.py scratch/lib`, Blender `bake_cards.py -- scratch/lib`, Blender `scans.py -- scratch/mod scratch/lib`, `pack_flora.py scratch/lib assets/flore [--sans-textures] [--sans-releves]`.
 - Serveur : `node serve.mjs 3123`. Vues étalon, planche et statistiques : `bash scratch/std.sh scratch/<dossier>` (`CLEAR=1` devant si le générateur ou les planches changent).
 - Lot pour le critique : captures dans `scratch/<dossier>/brut`, puis `scratch/packw.py <dossier> <graine> <n photos>`.
-- Vérifications : `npm test`, `node tools/marche.mjs 55`, `node tools/bench.mjs 55`.
+- Vérifications : `npm test`, `node tools/marche.mjs 55`, `node tools/bench.mjs 55`, `node tools/naga.mjs` après tout changement de nuanceur.
 
 ## Pièges
 - Pas de commentaire `//` au milieu d'une ligne WGSL : image noire.

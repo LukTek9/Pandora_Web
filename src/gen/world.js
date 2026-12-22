@@ -359,3 +359,19 @@ function pickPois(w) { // un point représentatif par biome, au sec, pour l'appa
   });
   return out;
 }
+// Départ : autour d'un point, la place et le cap les plus dégagés. objs : 8 flottants par objet (x, y, z, échelle, angle, espèce, …) ; rend [x, z, cap]
+const CROWN = [3, 6.5, 4.5, 5, 3.6, 3.2, 1.5, 2, 1.6, 2, 2, 1.6, 3];
+export function depart([px, pz], objs, hAt, wAt, R = 60) {
+  const near = []; for (let i = 0; i < objs.length; i += 8) if (Math.hypot(objs[i] - px, objs[i + 2] - pz) < R + 25) near.push([objs[i], objs[i + 2], (CROWN[objs[i + 5]] ?? 2) * objs[i + 3]]);
+  let best = -1e9, out = [px, pz, 0.6];
+  for (let z = pz - R; z <= pz + R; z += 3) for (let x = px - R; x <= px + R; x += 3) {
+    const h = hAt(x, z), d0 = Math.hypot(x - px, z - pz); if (d0 > R || h - wAt(x, z) < 0.35 || Math.hypot(hAt(x + 1.5, z) - hAt(x - 1.5, z), hAt(x, z + 1.5) - hAt(x, z - 1.5)) > 1.0) continue;
+    const front = new Float32Array(16).fill(14); let all = 4;
+    for (const [ox, oz, c] of near) { const dx = ox - x, dz = oz - z, d = Math.hypot(dx, dz) - c; if (d > 14) continue; all = Math.min(all, d); const w = 0.75 + Math.atan2(c, Math.max(d + c, 0.1)), a = Math.atan2(-dx, -dz); for (let k = 0; k < 16; k++) { const e = Math.abs(((a - k * Math.PI / 8) % 6.28319 + 9.42478) % 6.28319 - 3.14159); if (e < w) front[k] = Math.min(front[k], d); } }
+    for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, sx = -Math.sin(a), sz = -Math.cos(a); let up = 0, eau = 0; for (const t of [4, 9, 16, 26, 40]) { const X = x + sx * t, Z = z + sz * t, g = hAt(X, Z); up = Math.max(up, (g - h - 1) / t); if (wAt(X, Z) > g + 0.1) eau = 1; }
+      const v = front[k] + 2.5 * all - 25 * Math.max(0, up) + 3 * eau - 0.05 * d0; if (v > best) { best = v; out = [x, z, a]; }
+    }
+  }
+  return out;
+}
