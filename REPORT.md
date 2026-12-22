@@ -1,4 +1,4 @@
-# Velunor : état du projet (2026-12-21)
+# Velunor : état du projet (2026-12-22)
 
 Île procédurale de 4 × 4 km, explorée à la première personne, en three.js r188 (WebGPU), rendue en 2560 × 1440.
 
@@ -8,7 +8,7 @@
 npm start
 ```
 
-Puis ouvrir `http://localhost:3000/` dans Chrome ou Edge récent. WebGPU est obligatoire. Il faut Node.js ; aucun paquet à installer pour jouer. Le chargement prend environ 24 s sur le PC de test, à chaque ouverture.
+Puis ouvrir `http://localhost:3000/` dans Chrome ou Edge récent. WebGPU est obligatoire. Il faut Node.js ; aucun paquet à installer pour jouer. Le chargement prend environ 24 s sur le PC de test, à chaque ouverture (mesure de la première livraison, non refaite).
 
 Adresse : `?seed=12` donne une autre île, `?hour=20` fixe l'heure, `?at=x,z,angle` fixe le départ.
 
@@ -23,6 +23,7 @@ Adresse : `?seed=12` donne une autre île, `?hour=20` fixe l'heure, `?at=x,z,ang
 | C ou Ctrl | s'accroupir, plonger |
 | T, Maj+T | avancer ou reculer l'heure |
 | H | afficher ou masquer l'aide |
+| M | couper ou remettre le son |
 | F | images par seconde |
 
 ## Contenu
@@ -32,6 +33,7 @@ Adresse : `?seed=12` donne une autre île, `?hour=20` fixe l'heure, `?at=x,z,ang
 - **Flore** : arbres, éventails, fougères, roseaux, buissons, fleurs, herbe, lianes.
 - **Réactions au joueur** : l'herbe se couche, les éventails se plient, les roseaux s'allument, les bulbes lâchent des spores, le sol garde des empreintes lumineuses la nuit, l'eau forme des ronds.
 - **Faune** : troupeaux cuirassés qui fuient, planeurs, bancs de poissons, essaims lumineux.
+- **Son** : synthétisé, sans fichier audio. Vent, feuillage, torrent et mer selon la distance, insectes, voix, pas selon le sol, plongée assourdie.
 - **Ciel** : cycle jour et nuit, nuages volumétriques, planète à anneaux.
 
 ## Architecture
@@ -44,6 +46,9 @@ Adresse : `?seed=12` donne une autre île, `?hour=20` fixe l'heure, `?at=x,z,ang
 | `src/flora.js`, `src/plants.js` | formes des plantes ; tri sur le GPU, niveaux de détail, imposteurs |
 | `src/fauna.js`, `src/player.js` | animaux, joueur, collisions |
 | `src/interact.js` | traces, ronds dans l'eau, spores |
+| `src/sound.js` | ambiance sonore (Web Audio) |
+| `src/probes.js` | lumière indirecte par sondes |
+| `assets/flore`, `tools/blender/` | bibliothèque de plantes et de roches (147 Mo) et scripts qui la fabriquent |
 | `src/isles.js` | îles suspendues |
 | `src/sky.js`, `src/post.js` | ciel, ombres du relief, occlusion, brume, TAA, bloom, étalonnage |
 | `src/texworker.js` | décodage des textures |
@@ -51,29 +56,35 @@ Adresse : `?seed=12` donne une autre île, `?hour=20` fixe l'heure, `?at=x,z,ang
 
 ## Performances mesurées
 
-Ryzen 7 7800X3D, Radeon RX 9070 XT, Chrome sans fenêtre, 2560 × 1440, sans synchronisation verticale, graine 7, 10 h, marche en cercle pendant 5 s par vue. GPU occupé à 0,1 % avant la mesure.
+Ryzen 7 7800X3D, Radeon RX 9070 XT, Chrome sans fenêtre, 2560 × 1440, sans synchronisation verticale, graine 55, marche en cercle pendant environ 6 s par vue, 22 décembre 2026.
 
 | Vue | Moyenne (images/s) | 1 % bas (images/s) | Pire image (ms) |
 |---|---|---|---|
-| Forêt | 193 | 111 | 10 |
-| Mangrove | 211 | 115 | 10 |
-| Ripisylve | 185 | 111 | 10 |
-| Prairie | 218 | 106 | 17 |
-| Hautes terres | 238 | 124 | 9 |
-| Côte | 239 | 115 | 13 |
-| Îles suspendues | 228 | 127 | 8 |
-| Vue aérienne | 211 | 113 | 13 |
+| Forêt | 120 | 74 | 14 |
+| Mangrove | 134 | 66 | 23 |
+| Ripisylve | 114 | 74 | 15 |
+| Prairie | 129 | 72 | 14 |
+| Hautes terres | 116 | 69 | 16 |
+| Côte | 134 | 71 | 15 |
+| Îles suspendues | 126 | 70 | 15 |
+| Vue aérienne | 130 | 69 | 18 |
 
-- Ces mesures datent de la première livraison. Depuis les corrections de réalisme : 156 à 217 images/s de moyenne et 1 % bas de 90 à 120 (graine 55). Le réalisme n'est pas validé : trois critiques sur trois reconnaissent tous les rendus. Détail et suite dans `docs/REALISME.md`.
-- L'objectif de 120 images/s est tenu en moyenne partout. Le 1 % bas passe sous 120 dans six vues sur huit.
+- Moyenne sous 120 dans deux vues sur huit (ripisylve, hautes terres). 1 % bas entre 66 et 74 partout : l'objectif de 120 n'est pas tenu à chaque image.
+- Les mesures suivantes datent de la première livraison et n'ont pas été refaites.
 - Course de 45 s depuis le point de départ : 8 620 images, dont 7 de plus de 11 ms ; la pire dure 17 ms. Cause : le ramasse-miettes de Chrome, qui libère les objets WebGPU.
 - Une vue bouchée par du feuillage tout proche a coûté 8,3 ms par image (mesure faite avant le regroupement des passes, non refaite).
 - Non mesuré : de nuit, sur une autre carte graphique, dans une fenêtre visible.
 
+## Photoréalisme : non atteint
+
+Dix critiques neufs ont comparé des rendus à de vraies photos. Tous ont reconnu tous les rendus, avec 90 à 99 % de confiance. Ce qui trahit encore l'image : parois rocheuses étirées ou en marches, feuillage en paquets sans rameaux fins, sol trop propre entre les plantes, branches et racines en tubes, ombres bouchées. La lumière et les couleurs ne sont plus le premier défaut cité. Seule la forêt de jour a été travaillée à ce niveau. Détail dans `docs/REALISME.md`.
+
 ## Vérifications
 
-- `npm test` : 7 tests sur 7 (graine reproductible, rivières, lacs, plantes, biomes).
+- `npm test` : 9 tests sur 9 (graine reproductible, rivières, lacs, plantes, biomes).
 - `tools/marche.mjs`, graines 7 et 12, 22 contrôles sur 22 : huit touches de direction, course, saut, touche T, environ 50 m de marche dans chaque biome sans passer sous le sol ni dans un tronc, nage, plongée, remontée, console sans erreur.
+- `tools/son.mjs` : niveaux, bandes, pas, plongée, démarrage au clic et touche M contrôlés par calcul. Personne ne l'a encore écouté.
+- `tools/naga.mjs` : 123 modules de nuanceur acceptés par le compilateur de Firefox. Firefox lui-même : corrigé, à confirmer par l'utilisateur.
 - `renders/` : chaque biome de jour et de nuit, vues aériennes, cascade, lac, crépuscule, troupeau, poissons, empreintes, et deux vues de la graine 12.
 
 Pour relancer ces outils : `npm install`, `node serve.mjs 3123`, puis `node tools/bench.mjs` ou `node tools/marche.mjs`.
@@ -93,5 +104,5 @@ Pour relancer ces outils : `npm install`, `node serve.mjs 3123`, puis `node tool
 - Une plaque d'écume trop blanche apparaît au sommet de certaines cascades.
 - Les ronds dans l'eau sont calculés, mais peu visibles sur les captures.
 - Au loin, les éventails sont un peu pâles.
-- Aucun son. Aucune prise en charge des manettes ni des écrans tactiles.
+- Aucune prise en charge des manettes ni des écrans tactiles.
 - Le chargement est refait à chaque ouverture ; `?cache` garde le monde dans le navigateur, mais cette option sert au développement.
