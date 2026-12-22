@@ -17,12 +17,16 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 
 - Départ : place et cap dégagés autour de la ripisylve (`depart` dans `src/gen/world.js`), vu sur neuf graines.
 
+- Falaises sans appareil de briques, écume ajourée, étalonnage calé sur des photos (`src/post.js`), pieds de troncs courts avec nœuds.
+
 ## À faire, dans l'ordre
-1. Lieu témoin : corriger les indices du dernier critique jusqu'à ce qu'il hésite.
-2. Défauts francs du tour 3 (`docs/REALISME.md`, point 1).
-3. Bord des îles (végétation et racines qui débordent), eau et écume, nuit, faune, mains.
-4. Boucle de critique complète, puis son (Web Audio, touche muet).
-5. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
+1. Référence Cycles du lieu témoin, même caméra et même soleil (`tools/blender/ref.py`) ; écarts mesurés dans `docs/REALISME.md`.
+2. Lumière indirecte : l'ambiante `amb()` (`src/common.js`) est un dégradé de trois couleurs, sans rebond local. Sondes autour du joueur et sous le couvert, mises à jour peu à peu ; reflets locaux pour l'eau et la roche mouillée.
+3. Contacts et usure : humidité, mousse, terre au pied des troncs et des roches, dépôts dans les creux.
+4. Fissures de falaise encore trop régulières (graine 12, départ, à droite).
+5. Critique neuf avant et après la lumière indirecte, mêmes vues ; vitesse remesurée.
+6. Bord des îles, eau, nuit, faune, mains ; boucle de critique complète ; son (Web Audio, touche muet).
+7. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
 
 ## Commandes
 - Python : `scratch/venv/Scripts/python` ; Blender : `C:\Users\enaf9\Tools\blender\blender-5.3.1-windows-x64\blender.exe -b --factory-startup --disable-autoexec --python <script> -- <arguments>`.

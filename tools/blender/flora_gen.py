@@ -239,8 +239,9 @@ def tree(sp, v):
     # pied : angle et rayon par anneau (contreforts arrondis, inégaux, répartis à pas constant le long du contour), puis racines qui courent au sol
     trunk = CH[0]; na = 128; hs = np.unique(np.r_[np.linspace(-0.8, 0.6, 8), np.linspace(0.6, 6.5, 22)]) if sp == 0 else np.linspace(-0.6, {1: 2.6, 2: 0, 3: 1.6, 4: 1.2, 6: 0.3}[sp], 18); ring = None
     if sp in (0, 1, 3, 4):
-        nr = {0: R.integers(4, 8), 1: R.integers(4, 7), 3: 5, 4: 4}[sp]; ra = np.sort((np.arange(nr) / nr * 6.283 + R.normal(size=nr) * 0.30) % 6.283); amp = R.uniform(0.25, 1.35, nr) ** 1.2; hh = {0: 1.5, 1: 0.42, 3: 0.3, 4: 0.22}[sp] * R.uniform(0.55, 1.6, nr); reach = {0: 1.9, 1: 0.85, 3: 0.55, 4: 0.40}[sp]; ring = np.zeros((len(hs), na, 2), np.float32)
+        nr = {0: R.integers(4, 8), 1: R.integers(4, 7), 3: 5, 4: 4}[sp]; ra = np.sort((np.arange(nr) / nr * 6.283 + R.normal(size=nr) * 0.30) % 6.283); amp = R.uniform(0.25, 1.35, nr) ** 1.2; hh = {0: 0.95, 1: 0.26, 3: 0.20, 4: 0.16}[sp] * R.uniform(0.55, 1.6, nr); reach = {0: 1.25, 1: 0.55, 3: 0.36, 4: 0.28}[sp]; ring = np.zeros((len(hs), na, 2), np.float32)
         fa = np.linspace(0, 2 * math.pi, 2400, endpoint=False); lk = [(k, R.integers(-3, 4), R.random() * 6.283, R.uniform(0.4, 1.0) * {0: 0.07, 1: 0.10, 3: 0.11, 4: 0.13}[sp] / k ** 0.8) for k in range(2, 13)]; wx = R.random(nr) * 6.283
+        KN = [(R.random() * 6.283, u(0.1, hs[-1]), u(0.10, 0.28), u(0.10, 0.30), u(-0.05, 0.13)) for _ in range(R.integers(7, 15))]  # nœuds, loupes et creux : angle, hauteur, demi-largeurs, saillie
         # sommets par secteur : les crêtes gardent le même rang d'un anneau à l'autre
         i0 = np.round(ra / 6.283 * na).astype(int); cnt = np.diff(np.r_[i0, i0[0] + na]); dr = {0: 2.2, 1: 0.9, 3: 0.6, 4: 0.45}[sp]
         for i, y in enumerate(hs):
@@ -248,6 +249,7 @@ def tree(sp, v):
             for a, am, h in zip(tip, amp, hh):
                 d = np.abs((fa - a + math.pi) % (2 * math.pi) - math.pi); out = reach * am * math.exp(-max(y, -0.3) / h); w0 = 0.06 * base_r / max(out + base_r, 0.1); lat = 0.10 + 0.16 * base_r / max(out, 0.2); rr = np.maximum(rr, out / (1 + (np.maximum(d - w0, 0) / lat) ** 2)) if sp == 0 else rr + out * np.exp(-(d / 0.30) ** 2)
             rr = base_r + rr; rr *= 1 + sum(c * np.sin(fa * k + y * m * (1.0 if sp == 0 else 2.2) + p) for k, m, p, c in lk) * np.clip((hs[-1] - y) / 1.0, 0.35, 1)
+            for a, h, wa, wh, s in KN: rr += base_r * s * np.exp(-(((fa - a + math.pi) % (2 * math.pi) - math.pi) / wa) ** 2 - ((y - h) / wh) ** 2)
             l = np.hypot(rr, np.gradient(rr, fa)); f3, l3 = np.r_[fa - 6.283185, fa, fa + 6.283185], np.cumsum(np.r_[l, l, l]) * (fa[1]); an = np.zeros(na); up = np.clip((y - hs[-1] + 1.5) / 1.5, 0, 1)
             for q in range(nr):
                 a0, a1 = tip[q], tip[(q + 1) % nr] + (6.283185 if q == nr - 1 else 0); t = np.arange(cnt[q]) / cnt[q]; L0, L1 = np.interp([a0, a1], f3, l3); an[(i0[q] + np.arange(cnt[q])) % na] = np.interp(L0 + (L1 - L0) * t, l3, f3) * (1 - up) + (i0[q] + np.arange(cnt[q])) / na * 6.283185 * up
