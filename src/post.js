@@ -28,9 +28,9 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     let r1 = wpos(e, vec2f(px) + vec2f(2.5, 0.5), textureLoad(tD0, px + vec2i(2, 0), 0)) - P; let r2 = P - wpos(e, vec2f(px) + vec2f(-1.5, 0.5), textureLoad(tD0, px - vec2i(2, 0), 0));
     let u1 = wpos(e, vec2f(px) + vec2f(0.5, 2.5), textureLoad(tD0, px + vec2i(0, 2), 0)) - P; let u2 = P - wpos(e, vec2f(px) + vec2f(0.5, -1.5), textureLoad(tD0, px - vec2i(0, 2), 0));
     let N = normalize(cross(select(r2, r1, dot(r1, r1) < dot(r2, r2)), select(u2, u1, dot(u1, u1) < dot(u2, u2)))) * -1.0; let V = normalize((*e)[24].xyz - P); let Nn = N * sign(dot(N, V));
-    // lumière indirecte à grande échelle : ciel vu dans 4 des 12 directions, tournées d'un pixel à l'autre (arbres : cartes de profondeur ; relief : horizon) ; le reste vient des sondes
+    // lumière indirecte à grande échelle : ciel vu dans 4 des 12 directions, tournées d'un pixel à l'autre (arbres : cartes de profondeur, une cime laissant passer un quart du ciel par ses trouées ; relief : horizon) ; le reste vient des sondes
     let K = (*e)[26].xyz; let cam = (*e)[24].xyz; let frm = (*e)[36].z; let st = (u32(fc.x) + 2u * u32(fc.y) + u32(frm)) % 3u; let P2 = P + Nn * 0.45 + V * 0.1; let fs = textureSampleLevel(tFar, tFar_s, muv(P.xz), 0.0); let cn = fs.z * smoothstep(fs.w + 1.0, fs.w - 13.0, P.y); let nk = smoothstep(98.0, 80.0, distance(P, cam)); var gi = vec3f(0.0); var hq = vec2u(u32(fc.x), u32(fc.y)) * 1664525u + 1013904223u; hq.x += hq.y * 1664525u; hq.y += hq.x * 1664525u; hq ^= hq >> vec2u(16u); hq.x += hq.y * 1664525u; hq.y += hq.x * 1664525u; hq ^= hq >> vec2u(16u); let jr = fract(vec2f(hq & vec2u(65535u)) / 65536.0 + frm * vec2f(0.7549, 0.5698)) * 3.0 - 1.5;
-    for (var i = 0u; i < 4u; i++) { let k = i * 3u + st; let D = skyDir(e, k); let w = sat(dot(Nn, D)); let r = skyT(tSky, e, P2, k, jr); if (w > 0.0) { gi += amb(e, D) * (w * 0.45 * horV(tHor, tHor_s, P2, k) * mix(mix(1.0, 0.3, cn), select(0.0, 1.0, r.x < 0.6), r.y * nk)); } }
+    for (var i = 0u; i < 4u; i++) { let k = i * 3u + st; let D = skyDir(e, k); let w = sat(dot(Nn, D)); let r = skyT(tSky, e, P2, k, jr); if (w > 0.0) { gi += amb(e, D) * (w * 0.45 * horV(tHor, tHor_s, P2, k) * mix(mix(1.0, 0.36, cn), select(0.26 * smoothstep(0.6, 3.5, r.x), 1.0, r.x < 0.6), r.y * nk)); } }
     let pf = smoothstep(62.0, 52.0, max(abs(P.x - cam.x), abs(P.z - cam.z))); let fq = textureSampleLevel(tFar, tFar_s, muv(P.xz + Nn.xz * 24.0), 0.0); // au-delà des sondes : sol d'en face, au soleil ou non
     let bf = vec3f(0.13, 0.115, 0.052) * (K * max((*e)[25].y, 0.0) * smoothstep(-1.5, 5.0, hAt(tH, P.xz + Nn.xz * 24.0) - fq.x) / PI + (*e)[29].xyz * 0.7) * (0.62 - 0.5 * Nn.y) * mix(1.0, 0.3, cn);
     var bo = mix(bf, prE(prb, e, P + Nn * 0.7, Nn, hAt(tH, P.xz)).xyz, pf); bo = mix(vec3f(lum(bo)) * vec3f(1.06, 1.0, 0.80), bo, 0.45); // les sondes n'ont que deux teintes, sol et feuilles : le vrai rebond est plus neutre
@@ -42,7 +42,8 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
       let T1 = normalize(cross(cross(V, wpos(e, vec2f(px) + 0.5 + dir * 9.0, d) - P), V)); let pn = Nn - cross(V, T1) * dot(Nn, cross(V, T1)); let ln = max(length(pn), 1e-3); let ga = sign(dot(pn, T1)) * acos(clamp(dot(pn / ln, V), -1.0, 1.0));
       let h1a = ga + clamp(acos(clamp(hz.y, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let h0a = ga + clamp(-acos(clamp(hz.x, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let cg = cos(ga); let sg = sin(ga);
       occ += ln * 0.25 * ((-cos(2.0 * h1a - ga) + cg + 2.0 * h1a * sg) + (-cos(2.0 * h0a - ga) + cg + 2.0 * h0a * sg)); }
-    return vec4f(rt * pow(clamp(occ / 3.0, 0.0, 1.0), mix(1.0, 1.45, lum(gi) / (lum(gi + bo) + 1e-5))), z);
+    let oc = pow(clamp(occ / 3.0, 0.0, 1.0), mix(1.0, 1.45, lum(gi) / (lum(gi + bo) + 1e-5)));
+    return vec4f(rt * max(oc, ((oc * 0.484 - 1.276) * oc + 1.79) * oc), z); // rebonds entre surfaces proches (Jimenez 2016, albédo 0,4) : un creux n'est jamais noir
   }`)({ fc }));
 
   // Opaque + occlusion + ciel -> base sur laquelle l'eau est dessinée
@@ -136,7 +137,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     k = k / max(1.0 - lum(k), 0.012);
     { let l = clamp(log2(lum(k) + 1e-4), -7.0, 5.0); let z = clamp(l + 6.5, 0.0, 10.999); let g = clamp(uv * vec2f(64.0, 36.0) - 0.5, vec2f(0.0), vec2f(62.999, 34.999)); let g0 = vec2i(g); let f = g - vec2f(g0); var a = 0.0; var b = 0.0;
       for (var i = 0; i < 8; i++) { let o = vec3i(i & 1, (i >> 1) & 1, i >> 2); let t = textureLoad(tLoc, vec2i(g0.x + o.x + (i32(z) + o.z) * 64, g0.y + o.y), 0).xy; let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - fract(z), fract(z), o.z == 1) * (t.y + 1e-4); a += w * t.x; b += w; }
-      let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.10, 0.26, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
+      let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.20, 0.26, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
     k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.08, (*e)[27].w);
     // réponse d'un capteur : les verts purs tirent vers l'olive
     { let gd = max(0.0, k.y - max(k.x, k.z)); k += vec3f(0.46, -0.05, 0.03) * gd * (1.0 - 0.7 * (*e)[27].w); }
