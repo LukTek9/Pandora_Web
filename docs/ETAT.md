@@ -23,7 +23,9 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Contacts et usure : carte des pieds, feuilles abîmées, frondes mortes, chaume, racines enterrées. Critiques 8, 9 et 10 : 21/21 reconnues.
 - Son synthétisé (`src/sound.js`, touche M), contrôlé par `node tools/son.mjs 55` (niveaux et bandes ; jamais écouté par une oreille).
 
-**Boucle arrêtée le 22 décembre 2026 après le critique 10** : trois critiques de suite (8, 9, 10) sans baisse de confiance, règle d'arrêt fixée au départ. Suite à décider par l'utilisateur.
+**Suite décidée le 22 décembre 2026** : îles, eau, nuit, faune, mains, puis défauts du départ de la graine 12, critique neuf, défauts du critique 10, vitesse. Un commit par sujet. Tout doit rester propre à Velunor.
+
+- Îles : dalles de pierre ponce claire, inclinées, à bancs en corniche et dessous alvéolé (tafoni). Les anciens blocs à racines de pierre ressemblaient trop à une œuvre connue.
 
 ## À faire, dans l'ordre
 1. Défauts du critique 10 : parois (étirement, marches), rameaux fins dans les houppiers et arbustes, sol plus dense, branches et racines moins tubulaires, ombres bouchées ; arc strié dans le ciel (vue `-899,570,5.5`, 15 h), taches orangées et pointillés sur la roche.

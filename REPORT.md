@@ -99,7 +99,7 @@ Pour relancer ces outils : `npm install`, `node serve.mjs 3123`, puis `node tool
 ## Défauts restants
 
 - Le réalisme n'atteint pas celui d'une photo : les couronnes d'arbres se répètent, la roche des hautes terres est uniforme, la plage est assez nue.
-- Le bord des îles suspendues montre des dalles hexagonales nues ; la végétation basse n'apparaît que près du joueur.
+- La végétation basse n'apparaît que près du joueur.
 - Les changements de niveau de détail se font par tramage, visible si l'on regarde de près.
 - Une plaque d'écume trop blanche apparaît au sommet de certaines cascades.
 - Les ronds dans l'eau sont calculés, mais peu visibles sur les captures.
