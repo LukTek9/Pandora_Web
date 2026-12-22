@@ -305,8 +305,8 @@ const rockB = (x, y, bed, w) => { const kx = bed * 57, ky = bed * 113, gb = bed 
   return [(A * (1 - u) + B * u) * (1 - v) + (C * (1 - u) + D * u) * v, Math.max(0, (1 - Math.abs(f - 0.5) / w) * Math.min(1, 1.4 * Math.abs((A - B) * (1 - v) + (C - D) * v)), (1 - Math.abs(g - 0.5) / w) * Math.min(1, 1.4 * Math.abs((A - C) * (1 - u) + (B - D) * u)))]; };
 const rockJ = (x, y, z, w) => { x += 0.16 * Math.sin(x * 2.1) + 0.45 * Math.sin(x * 0.77); const b = Math.floor(x), f = fr(x), u = ss(0.5 - w, 0.5 + w, f), p = rockB(y, z, b, w), q = rockB(y, z, b + 1, w); return [p[0] * (1 - u) + q[0] * u, Math.max(p[1] * (1 - u) + q[1] * u, (1 - Math.abs(f - 0.5) / w) * Math.min(1, 1.4 * Math.abs(p[0] - q[0])))]; };
 export function rockD(x, y, z) {
-  const u = x + y * 0.62, v = z - y * 0.71, a = fb3(u * 0.15, v * 0.15), j = [x * 0.09 + y * 0.57 - z * 0.06 + a * 1.1, x * 0.30 + y * 0.04 + z * 0.17 + a * 0.8, z * 0.37 - x * 0.20 - y * 0.09 - a * 0.7];
-  const m = 0.12 + 0.88 * ss(0.40, 0.80, vn(u * 0.06 + 5, v * 0.06 + 5)), b = rockJ(...j, 0.055);
+  const u = x + y * 0.62, v = z - y * 0.71, a = fb3(u * 0.15, v * 0.15), c1 = (vn(u * 1.7 + 3, v * 1.7 + 3) - 0.5) * 0.17, c2 = (vn(u * 2.6 + 31, v * 2.6 + 31) - 0.5) * 0.13, j = [x * 0.09 + y * 0.57 - z * 0.06 + a * 1.1 + c1, x * 0.30 + y * 0.04 + z * 0.17 + a * 0.8 + c2, z * 0.37 - x * 0.20 - y * 0.09 - a * 0.7 + c1 - c2];
+  const m = 0.12 + 0.88 * ss(0.40, 0.80, vn(u * 0.06 + 5, v * 0.06 + 5)), b = rockJ(...j, 0.10 + 0.24 * ss(0.30, 0.66, vn(u * 0.13 + 17, v * 0.13 + 17)));
   return (a - 0.5) * 1.5 + (b[0] - 0.5) * 1.6 * m - b[1] * b[1] * 0.16 * m;
 }
 export const rocky = (hAt) => (x, z) => { const h = hAt(x, z), gx = (hAt(x + 1.5, z) - hAt(x - 1.5, z)) / 3, gz = (hAt(x, z + 1.5) - hAt(x, z - 1.5)) / 3, l = Math.sqrt(1 + gx * gx + gz * gz), k = ss(0.19, 0.33, 1 - 1 / l); return k > 0 ? h + rockD(x, h, z) * k * 0.8 * Math.min(l, 2) : h; };

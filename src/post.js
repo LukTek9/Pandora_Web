@@ -104,7 +104,7 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
     var H = textureSampleLevel(tHist, tHist_s, vec2f(p12.x, p0.y), 0.0).xyz * w12.x * w0.y + textureSampleLevel(tHist, tHist_s, vec2f(p0.x, p12.y), 0.0).xyz * w0.x * w12.y + textureSampleLevel(tHist, tHist_s, p12, 0.0).xyz * w12.x * w12.y + textureSampleLevel(tHist, tHist_s, vec2f(p3.x, p12.y), 0.0).xyz * w3.x * w12.y + textureSampleLevel(tHist, tHist_s, vec2f(p12.x, p3.y), 0.0).xyz * w12.x * w3.y;
     H /= w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y; var hy = ycc(max(H, vec3f(0.0)));
     let vel = length(mv * R.xy); let gm = mix(1.35, 0.9, sat(vel * 0.12)); let a = max(m1 - sg * gm, lo); let b = min(m1 + sg * gm, hi); let ce = (a + b) * 0.5; let ex2 = (b - a) * 0.5 + 1e-4; let dv = hy - ce; let k = max(abs(dv.x / ex2.x), max(abs(dv.y / ex2.y), abs(dv.z / ex2.z))); if (k > 1.0) { hy = ce + dv / k; }
-    let al = mix(0.07, 0.14, sat(vel * 0.05)); let bv = clamp(round(mv * R.xy * min(1.0, 0.0042 / max((*e)[58].y, 1e-4)) * 0.5), vec2f(-22.0), vec2f(22.0)) + 22.0; return vec4f(rgbc(mix(hy, cur, al)), bv.x * 45.0 + bv.y + 1.0);
+    let eau = textureLoad(tD1, px, 0) > textureLoad(tD0, px, 0); let al = select(mix(0.07, 0.14, sat(vel * 0.05)), 0.20, eau); /* l'eau change sans vecteur de mouvement : mémoire courte */ let bv = clamp(round(mv * R.xy * min(1.0, 0.0042 / max((*e)[58].y, 1e-4)) * 0.5), vec2f(-22.0), vec2f(22.0)) + 22.0; return vec4f(rgbc(mix(hy, cur, al)), bv.x * 45.0 + bv.y + 1.0);
   }`);
   const taa = quad(taaNode({ fc }));
 
