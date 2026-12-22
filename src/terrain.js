@@ -88,7 +88,7 @@ export function makeTerrain(world) {
     let m0 = matAt(tGA, tGB, tGA_s, id.x, SC[id.x], p, Nt, dx, dy, near); var M = m0;
     if (bw.y > 0.12) {
       let m1 = matAt(tGA, tGB, tGA_s, id.y, SC[id.y], p, Nt, dx, dy, near); var m2 = m1; if (bw.z > 0.25) { m2 = matAt(tGA, tGB, tGA_s, id.z, SC[id.z], p, Nt, dx, dy, near); }
-      var b = vec3f(m0.h * 0.9 + bw.x, m1.h * 0.9 + bw.y, select(-9.0, m2.h * 0.9 + bw.z, bw.z > 0.25)); let mx = max(b.x, max(b.y, b.z)) - mix(0.14, 0.34, smoothstep(0.05, 0.35, min(rockK, 1.0 - rockK) * 2.0)); b = max(b - mx, vec3f(0.0)); b /= b.x + b.y + b.z;
+      var b = vec3f(m0.h * 0.9 + bw.x, m1.h * 0.9 + bw.y - 1.1 * smoothstep(0.30, 0.12, bw.y), select(-9.0, m2.h * 0.9 + bw.z - 1.1 * smoothstep(0.45, 0.25, bw.z), bw.z > 0.25)); /* une matière entre en fondu, sans bord net */ let mx = max(b.x, max(b.y, b.z)) - mix(0.14, 0.34, smoothstep(0.05, 0.35, min(rockK, 1.0 - rockK) * 2.0)); b = max(b - mx, vec3f(0.0)); b /= b.x + b.y + b.z;
       M = Mat(m0.a * b.x + m1.a * b.y + m2.a * b.z, m0.h * b.x + m1.h * b.y + m2.h * b.z, m0.n * b.x + m1.n * b.y + m2.n * b.z, dot(vec3f(m0.r, m1.r, m2.r), b), dot(vec3f(m0.o, m1.o, m2.o), b));
     }
     var alb = M.a; var rough = M.r; var ao = clamp(1.0 + rk * 0.35, 0.45, 1.1) * (1.0 - 0.38 * rf.y * kr) * mix(1.0, M.o, 0.85) * (0.82 + 0.18 * clamp(1.0 + cav * 1.6, 0.0, 1.2)) * (1.0 - 0.45 * smoothstep(0.55, 1.0, pd));

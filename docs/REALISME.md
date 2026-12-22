@@ -123,3 +123,18 @@ Le lieu témoin est exporté puis rendu dans Blender (Cycles, 64 échantillons, 
 Vitesse (graine 55, 2560×1440, avant l'ajout du flou et de l'ozone) : mangrove 136, ripisylve 115, prairie 131, hautes-terres 117, côte 132, îles 129, aérien 131 images par seconde ; 1 % bas de 57 à 75.
 
 Reste visible : versants lointains à l'ombre encore bleutés ; tronc très proche encore un peu orangé.
+
+## Critique 11 : îles, eau, nuit, faune, mains (graine 55)
+
+21 images reconnues sur 21 (14 rendus, 7 photos), confiance de 92 à 99 % sur les rendus. Le plus hésitant : le lac de nuit (92 %). Les critiques 8, 9 et 10 avaient aussi tout reconnu. Limites : aucune photo du lot ne montre un animal, une main ou une île en l'air, et le contexte du critique affichait des titres de commits.
+
+| Défaut signalé | Correction |
+|---|---|
+| Écume en pixels, reflets à facettes | écume en réseau de bulles, normale prise sur la carte de hauteur |
+| Pierres et bois posés sans contact | enfoncés davantage, sable déposé au pied, bois couché suivant la pente |
+| Roche étirée, fissures noires | joints de largeur variable, moins noirs ; sable sur la roche côtière |
+| Pelage en veines de bois, oreille en disque, pattes en tubes | mèches courtes de sens inégal, oreille en cornet opaque, paupières, naseaux, jarrets |
+| Nuit grise, étoiles devant les nuages | étoiles cachées par les nuages et éteintes à l'horizon, pose plus sombre, presque plus de couleur |
+| Netteté sans caractère d'appareil | léger bruit de capteur, plus fort la nuit (retiré avant le critique 8, remis plus discret) |
+
+Non corrigé : îles trop plates, feuillage en masses, répétition du sol, bout des doigts, bord des poissons. Comparaisons : `renders/temoin/16_…` et `17_…`.

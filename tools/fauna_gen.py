@@ -45,9 +45,9 @@ AR = [(.16, .96, .46), (.165, .47, .66), (.165, .10, .56)]     # hanche, jarret,
 def legs(p, j, rear):
     h, k, f = j; o = lambda a, r, d=(0, 0, 0): (a[0] + d[0], a[1] + d[1], a[2] + d[2], r)
     if rear:
-        st = (.175, .70, .34); s = chain(p, [o(h, .13), (*st, .098), o(k, .046), (f[0], .24, f[2] + .035, .036), o(f, .043)], .05)
+        st = (.175, .70, .34); s = chain(p, [o(h, .13), (*st, .112), (.172, .575, .555, .064), o(k, .047), (f[0], .24, f[2] + .035, .030), o(f, .042)], .04)
         s = smin(s, cap(p, (k[0], k[1] + .03, k[2] + .025), (st[0], .74, .50), .022, .05), .05)  # tendon du jarret
-    else: s = chain(p, [o(h, .115), (.175, .72, -.38, .078), o(k, .052), (k[0], .30, -.44, .036), o(f, .044)], .035); s = smin(s, ell(p, (k[0], k[1], k[2] - .012), (.046, .055, .045)), .03)
+    else: s = chain(p, [o(h, .115), (.177, .74, -.375, .088), (.175, .60, -.445, .050), o(k, .050), (k[0], .30, -.445, .030), o(f, .043)], .03); s = smin(s, ell(p, (k[0], k[1], k[2] - .012), (.046, .055, .045)), .03)
     s = smin(s, cap(p, (f[0], .10, f[2] + .05), (f[0], .07, f[2] + .055), .016, .012), .02)      # ergot
     for t in (-1, 1): s = smin(s, chain(p, [(f[0] + t * .014, .09, f[2] - .01, .036), (f[0] + t * .034, .035, f[2] - .045, .040), (f[0] + t * .042, .018, f[2] - .095, .024)], .01), .016)  # deux doigts larges
     return np.maximum(s, -p[..., 1])
@@ -65,7 +65,10 @@ def head(p):
     s = smin(s, chain(p, [(0, 1.255, -1.45, .056), (0, 1.20, -1.545, .052), (0, 1.125, -1.585, .046)], .03), .035)                       # mufle mobile, tombant
     s = smin(s, cap(p, (.060, 1.405, -1.13), (.052, 1.375, -1.27), .020, .012), .03); s = smin(s, ell(p, (.062, 1.31, -1.14), (.034, .055, .075)), .03)  # arcade, joue
     s = -smin(-s, ell(p, (.083, 1.368, -1.205), (.020, .017, .024)), .012)                                                               # orbite
-    s = -smin(-s, ell(p, (.026, 1.115, -1.622), (.011, .020, .016)), .010); return -smin(-s, cap(p, (0, 1.168, -1.52), (.055, 1.185, -1.36), .004, .003), .010)  # naseaux, bouche
+    s = smin(s, cap(p, (.070, 1.392, -1.235), (.078, 1.396, -1.180), .010, .011), .012); s = smin(s, cap(p, (.074, 1.345, -1.225), (.079, 1.347, -1.185), .007, .007), .010)  # paupières
+    s = smin(s, cap(p, (.022, 1.14, -1.605), (.036, 1.10, -1.60), .016, .012), .012); s = -smin(-s, ell(p, (.030, 1.112, -1.622), (.010, .022, .020)), .006)
+    s = s + .0014 * np.sin((p[..., 2] * .6 + p[..., 1]) * 330) * smooth(-1.40, -1.50, p[..., 2])  # plis du mufle
+    return -smin(-s, cap(p, (0, 1.168, -1.52), (.055, 1.185, -1.36), .004, .003), .010)  # naseaux, bouche
 def tail(p): return chain(p, [(0, 1.12, .72, .055), (0, 1.02, .84, .034), (0, .84, .90, .024), (0, .70, .90, .018)], .03)
 def body(p0):
     p = np.stack([np.abs(p0[..., 0]), p0[..., 1], p0[..., 2]], -1); s = smin(torso(p), neck(p), .10); s = smin(s, head(p), .05); s = smin(s, tail(p), .05); return smin(s, smin(legs(p, AV, 0), legs(p, AR, 1), .01), .055)
@@ -101,10 +104,10 @@ def join(L): o = 0; V, F = [], []; [(V.append(v), F.append(f + o), o := o + len(
 def brouteur(h):
     V, N, F, ao = nets(body, (-.42, -.03, -1.72), (.42, 1.62, 1.02), h); out = [(pack(V, N, *paint(V, N, ao)), F)]
     for s in (-1, 1):
-        out.append(ball((s * .078, 1.368, -1.207), .0195, '#0b0807', 8, 1, 1, 10 if h < .03 else 4))
-        u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 9), indexing='ij'); w = .050 * np.sin(np.pi * np.clip(u * .86 + .14, 0, 1)) ** .75; d = np.array([s * .80, .55, .22]); d /= np.linalg.norm(d); sd = np.array([s * .15, -.35, .92]); up = np.cross(d, sd) * s
-        P = np.array([s * .068, 1.435, -1.075]) + d * (u * .20)[..., None] + sd * (w * v)[..., None] - up * (.034 * (1 - v * v) * np.sin(np.pi * u) ** .6)[..., None]; P = P + np.array([0, -1, 0]) * (.05 * u * u)[..., None]
-        out.append(sheet(P, mix(H('#8a7864'), H('#4a3c31'), (np.abs(v) ** 3)[..., None]), .10, 9, 1, 1, ao=.75 + .25 * np.abs(v)))
+        out.append(ball((s * .0745, 1.368, -1.207), .0185, '#0b0807', 8, 1, 1, 10 if h < .03 else 4))
+        u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 9), indexing='ij'); w = .041 * np.sin(np.pi * np.clip(u * .86 + .14, 0, 1)) ** .75; d = np.array([s * .80, .55, .22]); d /= np.linalg.norm(d); sd = np.array([s * .15, -.35, .92]); up = np.cross(d, sd) * s
+        P = np.array([s * .068, 1.435, -1.075]) + d * (u * .215)[..., None] + sd * (w * v)[..., None] - up * (.050 * (1 - v * v) * np.sin(np.pi * u) ** .6)[..., None]; P = P + np.array([0, -1, 0]) * (.05 * u * u)[..., None]
+        out.append(sheet(P, mix(H('#6b5648'), H('#43372d'), (np.abs(v) ** 3)[..., None]), .10, 9, 1, 1, ao=.75 + .25 * np.abs(v)))
     return join(out)
 
 def oiseau(loin=False):

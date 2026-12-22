@@ -154,7 +154,7 @@ fn cloudD(t: texture_3d<f32>, s: sampler, p: vec3<f32>, h: f32, cov: f32, ct: f3
 fn skyCol(e: Env, d: vec3<f32>, pa: texture_2d<f32>, pa_s: sampler, pb: texture_2d<f32>, k: f32) -> vec4<f32> { let u = panoUV(d); return mix(textureSampleLevel(pa, pa_s, u, 0.0), textureSampleLevel(pb, pa_s, u, 0.0), k); }
 fn skyFull(e: Env, d: vec3<f32>, pa: texture_2d<f32>, pa_s: sampler, pb: texture_2d<f32>, k: f32) -> vec3<f32> {
   let P = skyCol(e, d, pa, pa_s, pb, k); let S = (*e)[27]; let g = (*e)[35]; let G1 = lune(d, g.xyz, S.xyz, g.w); let A1 = arche(d, S.xyz);
-  var sp = stars(d) * 0.11 * S.w; sp = mix(sp, A1.xyz * mix(0.25, 0.075, S.w), A1.w * mix(0.10, 1.0, S.w)); let sd = dot(d, S.xyz); sp += vec3f(1.0, 0.9, 0.75) * smoothstep(0.99994, 0.99997, sd) * 900.0 * atmoT(max(S.y, 0.0), 0.0);
-  sp = mix(sp, G1.xyz * mix(2.2, 0.75, S.w), G1.w); return P.xyz + sp * P.w;
+  var sp = stars(d) * 0.11 * S.w * smoothstep(0.01, 0.30, d.y); sp = mix(sp, A1.xyz * mix(0.25, 0.075, S.w), A1.w * mix(0.10, 1.0, S.w)); let sd = dot(d, S.xyz); sp += vec3f(1.0, 0.9, 0.75) * smoothstep(0.99994, 0.99997, sd) * 900.0 * atmoT(max(S.y, 0.0), 0.0);
+  sp = mix(sp, G1.xyz * mix(2.2, 0.75, S.w), G1.w); return P.xyz + sp * P.w * mix(1.0, smoothstep(0.35, 0.95, P.w), S.w);
 }
 `);

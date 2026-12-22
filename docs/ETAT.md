@@ -18,7 +18,7 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Départ : place et cap dégagés autour de la ripisylve (`depart` dans `src/gen/world.js`), vu sur neuf graines.
 
 - Falaises sans appareil de briques, écume ajourée, étalonnage calé sur des photos (`src/post.js`), pieds de troncs courts avec nœuds.
-- Référence Cycles (`tools/blender/ref.py`), sondes de lumière indirecte et horizon du relief (`src/probes.js`), écarts mesurés dans `docs/REALISME.md`. Vignette et grain retirés.
+- Référence Cycles (`tools/blender/ref.py`), sondes de lumière indirecte et horizon du relief (`src/probes.js`), écarts mesurés dans `docs/REALISME.md`. Vignette retirée ; bruit de capteur léger.
 
 - Contacts et usure : carte des pieds, feuilles abîmées, frondes mortes, chaume, racines enterrées. Critiques 8, 9 et 10 : 21/21 reconnues.
 - Son synthétisé (`src/sound.js`, touche M), contrôlé par `node tools/son.mjs 55` (niveaux et bandes ; jamais écouté par une oreille).
@@ -33,7 +33,7 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Départ de la graine 12 : ombres débouchées (cimes laissant passer un quart du ciel, rebonds dans les creux, écorce moins sombre, exposition locale plus forte dans l'ombre) ; herbe dont chaque brin tourne, s'allonge et jaunit à part, en nappes hautes et rases.
 
 ## À faire, dans l'ordre
-1. Critique 11 sur les cinq sujets, vues inédites.
+1. Fait : critique 11 (21/21 reconnues), puis eau, roche, contacts, pelage et nuit repris (voir `docs/REALISME.md`). Reste : îles trop plates.
 2. Défauts du critique 10 : parois (étirement, marches), rameaux fins dans les houppiers et arbustes, sol plus dense, branches et racines moins tubulaires, ombres bouchées ; arc strié dans le ciel (vue `-899,570,5.5`, 15 h), taches orangées et pointillés sur la roche.
 3. Critique 12 ; arrêt après trois critiques sans progrès.
 4. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures au repos, `REPORT.md`.
