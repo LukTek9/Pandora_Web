@@ -63,7 +63,7 @@ async function boot() {
   initSolid();
   const hAt = sampler(world.H, F), wAt = sampler(world.W, F), cam = new THREE.PerspectiveCamera(FOV, W / H, NEAR, 1e4), dummy = new THREE.PerspectiveCamera();
   const targets = makeTargets(W, H), sky = makeSky(renderer, seed), inter = makeInteract(renderer), terrain = makeTerrain(world, hAt), isles = makeIsles(world);
-  const flora = makeFlora(renderer, world, isles, hAt, wAt, flore), water = makeWater(renderer, terrain, world), probes = makeProbes(renderer), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas, flora.solid), fauna = makeFauna(renderer, world, hAt, wAt, corps), post = makePost(renderer, targets);
+  const flora = makeFlora(renderer, world, isles, hAt, wAt, flore), water = makeWater(renderer, terrain, world), probes = makeProbes(renderer), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas, flora.solid, corps.main), fauna = makeFauna(renderer, world, hAt, wAt, corps), post = makePost(renderer, targets);
   const scene = new THREE.Scene(); scene.add(...flora.first, ...player.meshes, ...fauna.meshes, ...isles.meshes, ...flora.meshes, terrain.mesh);
   const scW = new THREE.Scene(); scW.add(water.mesh, water.mist, ...inter.meshes, ...fauna.glows);
   const sh0 = new THREE.Scene(), sh1 = new THREE.Scene(); sh0.add(...flora.shadow[0], ...isles.shadow[0], ...fauna.shadow, ...player.shadow); sh1.add(...flora.shadow[1], ...isles.shadow[1]);

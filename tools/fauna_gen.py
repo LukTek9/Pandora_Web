@@ -142,9 +142,52 @@ def poisson():
     for s in (-1, 1): fin((s * .030, -.012, -.13), (s * .030, -.028, -.125), (s * .075, -.030, -.055), (s * .050, -.055, -.065))
     return join(out)
 
+# Avant-bras et main droite du joueur : poignet à l'origine, doigts vers -y, dos vers +z, pouce vers +x. Trois doigts.
+DA = [(.030, -.172, .002), (.037, -.288, .003), (.040, -.372, -.001), (.041, -.432, -.008)]
+DB = [(-.036, -.160, -.002), (-.047, -.266, -.002), (-.051, -.342, -.006), (-.053, -.396, -.013)]
+DT = [(.032, -.040, -.010), (.079, -.108, -.022), (.108, -.182, -.028), (.121, -.238, -.034)]
+RD = ((.0275, .0235, .0205, .0165), (.0265, .0225, .0195, .0155), (.0300, .0265, .0235, .0180))
+def digit(p, J, r):
+    s = None
+    for i in range(3):
+        a, b = np.array(J[i]), np.array(J[i + 1]); m = (a + b) / 2; c = chain(p, [(*a, r[i]), (*(m + [0, 0, -.0025]), (r[i] + r[i + 1]) / 2 * .955), (*b, r[i + 1])], .006); s = c if s is None else smin(s, c, .005)  # pulpe entre les plis
+        if i: s = smin(s, ell(p, a + [0, 0, .004], (r[i] * 1.06, r[i] * .85, r[i] * .98)), .008)  # articulation
+    t = np.array(J[3]); d = t - np.array(J[2]); d /= np.linalg.norm(d); return smin(s, ell(p, t - d * .012 + [0, 0, -.004], (r[3] * 1.08, .024, r[3] * .98)), .008)
+def ongle(p, J, r):
+    """Distance à la plaque de l'ongle : coquille bombée posée sur la dernière phalange."""
+    t, d = np.array(J[3]), np.array(J[3]) - np.array(J[2]); d /= np.linalg.norm(d); x = np.cross(d, [0, 0, 1.]); x /= np.linalg.norm(x); z = np.cross(x, d); q = p - (t - d * .006); u, v, w = q @ x, q @ d, q @ z
+    R = r * .98; bord = np.maximum(np.abs(u) / (R * .80) - 1, np.maximum(v - .0215 + 14 * u * u, -v - .017 + 9 * u * u) / .012) * .010; return np.maximum(np.abs(np.sqrt(u * u + (w + .003) ** 2) + np.clip(v, -.02, .03) * .05 - R) - .0013, bord)
+def bras(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]; q = np.stack([x, y, z / .84], -1)
+    s = chain(q, [(0, .68, 0, .058), (0, .56, 0, .070), (0, .44, 0, .071), (0, .26, 0, .056), (0, .12, 0, .043), (0, .0, 0, .039)], .04); s = smin(s, ell(p, (.030, .48, -.012), (.040, .13, .045)), .03); s = smin(s, ell(p, (-.030, .45, -.018), (.036, .15, .042)), .03); s = smin(s, ell(p, (-.026, .018, .018), (.014, .020, .014)), .016)
+    a = np.arctan2(x, z + .004); m = smooth(1.30, .95, np.abs(a) + .25 * smooth(.16, .05, y)) * smooth(.055, .085, y) * smooth(.66, .60, y); row = (.60 - y) / .062; h = 0
+    for k in (0, 1):  # écailles cornées imbriquées, en quinconce
+        c = a / .50 + .5 * k; cu = c - np.round(c); v = (row - k * .5 + 1.1 * cu * cu) % 1.0; h = np.maximum(h, (.0012 + .0062 * v ** .8) * smooth(1.0, .965, v) * smooth(.5, .40, np.abs(cu)))
+    return s - h * m
+def paume(p):
+    q = np.stack([p[..., 0], p[..., 1], p[..., 2] / .74], -1); s = chain(q, [(.004, .03, 0, .040), (.010, -.03, 0, .042), (.026, -.10, 0, .038), (.030, -.165, 0, .034)], .03); s = smin(s, chain(q, [(-.006, -.02, 0, .040), (-.024, -.09, 0, .037), (-.034, -.155, 0, .033)], .03), .03)
+    s = smin(s, ell(p, (.044, -.070, -.020), (.027, .052, .026)), .025); s = smin(s, ell(p, (-.036, -.075, -.017), (.022, .055, .020)), .022)
+    for J, r in ((DA, .0045), (DB, .0042)):
+        k = np.array(J[0]); s = smin(s, ell(p, k + [0, .004, .010], (.019, .020, .017)), .016); s = smin(s, chain(p, [(k[0] * .3, .02, .026, .004), (k[0] * .75, -.09, .0262, r), (k[0], -.150, .0245, r)], .01), .014)  # jointure, tendon
+    s = smin(s, chain(p, [(-.022, -.02, .024, .0028), (-.008, -.07, .0275, .0030), (.004, -.12, .0268, .0026)], .01), .008); return smin(s, chain(p, [(.024, .01, .023, .0026), (.034, -.06, .0225, .0028), (.012, -.105, .0268, .0024)], .01), .008)  # veines
+def doigts(p): return np.stack([digit(p, J, r) for J, r in zip((DA, DB, DT), RD)], -1)
+def ongles(p): return np.stack([ongle(p, J, r[3]) for J, r in zip((DA, DB, DT), RD)], -1).min(-1)
+def avant_bras(p):
+    out = np.full(p.shape[:-1], .05, np.float32); y = p[..., 1]; g = y > -.06; o = np.full_like(out, 9.); o[g] = bras(p[g]); h = y < .09; q = p[h]; d = doigts(q); s = smin(paume(q), smin(d[..., 0], d[..., 1], .010), .016); s = smin(s, d[..., 2], .022); s = np.minimum(-smin(-s, ongles(q) - .0012, .001), ongles(q))
+    w = np.full_like(out, 9.); w[h] = s; return smin(o, w, .025)
+def main(h):
+    V, N, F, ao = nets(avant_bras, (-.12, -.47, -.10), (.16, .70, .11), h); n = len(V); y = V[:, 1]; d = doigts(V); k = d.argmin(1); b0, b1, w = np.zeros(n), np.ones(n), smooth(.035, -.035, y); b0[y < -.04] = 1; w[y < -.04] = 0; pli = np.zeros(n)
+    for j, (J, r) in enumerate(zip((DA, DB, DT), RD)):
+        for i in range(3):
+            a, b = np.array(J[i]), np.array(J[i + 1]); u = (b - a) / np.linalg.norm(b - a); s = (V - a) @ u; e = (.035 if j == 2 else .020) if i == 0 else .013; t = smooth(-e, e, s) * (1 if i else smooth(.022, .004, d[:, j])); g = (k == j) & (t > 0); b0[g] = 1 if i == 0 else 1 + 3 * j + i; b1[g] = 2 + 3 * j + i; w[g] = t[g]
+            pli = np.maximum(pli, (k == j) * np.exp(-(s / (.016 if i else .013)) ** 2) * (d[:, j] < .006))  # plis de peau aux articulations
+    ng = ongles(V) < .0009; back = smooth(-.3, .6, N[:, 2]); a = np.arctan2(V[:, 0], V[:, 2] + .004); ec = smooth(1.30, .95, np.abs(a) + .25 * smooth(.16, .05, y)) * smooth(.055, .085, y)
+    c = mix(H('#a48974'), H('#7a604d'), back[:, None]); c = mix(c, H('#57402f'), (pli * .55 * back)[:, None]); c = mix(c, H('#664d3c'), (smooth(-.30, -.43, y) * .4)[:, None]); c = mix(c, H('#5a5245'), (ec * .92)[:, None]); c = c * (1 - .35 * (1 - ao))[:, None]; c[ng] = H('#8d7a68')
+    part = b0 * 16 + b1; return pack(V, N, c, np.where(ng, 1, ec * .5) * .1, part, w, pli, ao), F
+
 if __name__ == '__main__':
     out, meta, o = sys.argv[1], {}, 0
     with open(f'{out}/faune.bin', 'wb') as fh:
-        for name, (V, F) in {'brouteur0': brouteur(.016), 'brouteur1': brouteur(.042), 'oiseau0': oiseau(), 'oiseau1': oiseau(True), 'poisson': poisson()}.items():
+        for name, (V, F) in {'brouteur0': brouteur(.016), 'brouteur1': brouteur(.042), 'oiseau0': oiseau(), 'oiseau1': oiseau(True), 'poisson': poisson(), 'main': main(.0024)}.items():
             i = F.astype('<u4').tobytes(); fh.write(V.tobytes()); fh.write(i); meta[name] = [o, len(V), o + V.nbytes, F.size]; o += V.nbytes + len(i); print(name, len(V), 'sommets', len(F), 'triangles')
     json.dump(meta, open(f'{out}/faune.json', 'w'))

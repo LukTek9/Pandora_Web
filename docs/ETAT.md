@@ -29,11 +29,12 @@ Phase en cours : bibliothèque de flore et de roches fabriquée hors ligne (Pyth
 - Eau : teintes naturelles, chutes en filets, embruns légers, fond immergé sans reflet.
 - Nuit : planète géante, sol et plantes luisants, ondes au passage et repli des éventails supprimés (trop proches d'une œuvre connue). À la place : petite lune avec phase (17 h à 7 h), arche de débris coupée par l'ombre de Velunor, étoiles et voie lactée, rares lucioles jaunes, ressac à peine luisant (`src/sky.js`, `src/fauna.js`).
 - Faune : brouteurs à toison et à mufle tombant (inspirés du tapir et du saïga), grands voiliers, poissons. Corps fabriqués par `python tools/fauna_gen.py assets` (champ de distance maillé), pattes à deux os posées sur le sol, seize couches de pelage à moins de 16 m (`src/fauna.js`). Les anciennes bêtes cuirassées et les planeurs sont retirés.
+- Mains : avant-bras et main sculptés par le même outil (trois doigts dont un pouce, ongles, jointures, tendons, veines, écailles en quinconce), onze os par bras, peau à pores et plis (`brasMain` dans `src/shapes.js`, pose dans `src/player.js`). Jambes et torse restent des tubes.
 
 ## À faire, dans l'ordre
 1. Défauts du critique 10 : parois (étirement, marches), rameaux fins dans les houppiers et arbustes, sol plus dense, branches et racines moins tubulaires, ombres bouchées ; arc strié dans le ciel (vue `-899,570,5.5`, 15 h), taches orangées et pointillés sur la roche.
 2. Critique 11 sur des vues inédites.
-3. Mains, départ de la graine 12 ; boucle de critique complète.
+3. Départ de la graine 12 ; boucle de critique complète.
 4. Nettoyage (`buildRock`, éventails inutilisés dans `src/plants.js`), tests, mesures, `REPORT.md`.
 
 ## Commandes

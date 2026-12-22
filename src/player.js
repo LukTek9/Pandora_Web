@@ -1,6 +1,6 @@
 // Joueur : grand être cuivré, à la première personne. Déplacement, nage, collisions, corps animé.
 import * as THREE from 'three';
-import { Mesher, solidMaterial, solidShadow, lin } from './shapes.js';
+import { Mesher, solidMaterial, solidShadow, brasMain, lin } from './shapes.js';
 import { clamp, lerp, smooth } from './gen/noise.js';
 
 const EYE = 2.82, RAD = 0.42, GRAV = 5.6, WALK = 3.4, RUN = 9.2, SWIM = 3.2;
@@ -8,7 +8,7 @@ const EYE = 2.82, RAD = 0.42, GRAV = 5.6, WALK = 3.4, RUN = 9.2, SWIM = 3.2;
 // quand elles n'entrent pas en conflit. event.code « KeyW » = touche Z d'un clavier AZERTY.
 const MAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', Space: 'up', KeyC: 'down', ControlLeft: 'down' };
 
-export function makePlayer(world, isles, hAt, wAt, inter, canvas, solid) {
+export function makePlayer(world, isles, hAt, wAt, inter, canvas, solid, main) {
   const eye = new THREE.Vector3(), vel = new THREE.Vector3(), quat = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), keys = {}, feet = [new THREE.Vector3(), new THREE.Vector3()];
   const pl = { eye, vel, quat, feet, grounded: true, air: 0, contact: 3, fly: false, yaw: 0, pitch: 0, pos: new THREE.Vector3(), swim: 0, keys };
   let phase = 0, bob = 0, crouch = 0, land = 0, last = [0, 0], splash = 0, lean = 0;
@@ -29,28 +29,24 @@ export function makePlayer(world, isles, hAt, wAt, inter, canvas, solid) {
   document.addEventListener('mousemove', (e) => { if (document.pointerLockElement !== canvas) return; pl.yaw -= e.movementX * 0.0021; pl.pitch = clamp(pl.pitch - e.movementY * 0.0021, -1.5, 1.5); });
 
   // --- corps
-  const SK = lin('#684536'), DK = lin('#4a332b'), PL = lin('#3b3d37'), BEL = lin('#8d6c54'), CL = lin('#3a4a3c');
+  const SK = lin('#66503f'), DK = lin('#4b3c32'), PL = lin('#3b3d37'), BEL = lin('#8d6c54'), CL = lin('#3a4a3c');
   const part = (f) => { const m = new Mesher(); f(m); const g = m.geometry(), a = new THREE.Mesh(g, mat), s = new THREE.Mesh(g, smat); for (const o of [a, s]) { o.frustumCulled = false; o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; } s.matrixWorld = a.matrixWorld; all.push(a); shd.push(s); return a.matrixWorld; };
   const mat = solidMaterial(), smat = solidShadow(0), all = [], shd = [], X = (r = 0.62, p = 0, ao = 1, tr = 0.08) => [r, p, ao, tr];
   const limb = (L, prof, col, o = {}) => part((m) => m.tube(prof.map(([t, r]) => [0, -L * t, 0, r]), 18, (t) => [...(o.col ? o.col(t) : col), 0], { cap: true, ext: () => X(), bump: o.bump }));
   const UA = 0.60, FA = 0.62, TH = 0.80, SH = 0.84;
   const upper = [0, 1].map(() => limb(UA, [[-0.04, 0.085], [0.1, 0.1], [0.35, 0.088], [0.75, 0.066], [1.02, 0.06]], SK));
-  const fore = [0, 1].map((s) => part((m) => {
-    m.tube([[0, 0.02, 0, 0.06], [0, -0.1, 0, 0.074], [0, -0.28, 0, 0.066], [0, -0.5, 0, 0.044], [0, -0.63, 0, 0.04]], 18, (t) => [...lerp3(SK, DK, t * 0.4), 0], { ext: () => X() });
-    for (let k = 0; k < 5; k++) { // plaques imbriquées sur le dessus de l'avant-bras
-      const y = -0.05 - k * 0.105, w = 0.098 - k * 0.009, st = m.count, n = 9, h = 5; for (let j = 0; j <= h; j++) for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * 2, v = j / h, a = u * 1.15, r = w * (0.86 + 0.2 * v + 0.05 * Math.cos(u * 3)), ed = 1 - Math.pow(Math.abs(u), 3) * 0.35 * v; m.v([Math.sin(a) * r, y - v * 0.135 * ed, Math.cos(a) * r], [0, 0, 1], [u, v], [...(v > 0.75 ? lerp3(PL, BEL, 0.55) : lerp3(DK, PL, smooth(0, 0.6, v))), v > 0.9 ? 0.25 : 0], X(0.38, 1, 0.75 + 0.25 * v, 0)); }
-      const R = n + 1; for (let j = 0; j < h; j++) for (let i = 0; i < n; i++) { const a = st + j * R + i; m.i.push(a, a + R, a + 1, a + 1, a + R, a + R + 1); } m.smoothNormals(st);
-    } void s;
-  }));
-  const hand = [0, 1].map(() => part((m) => m.tube([[0, 0.03, 0, 0.040], [0, -0.03, 0, 0.050], [0, -0.09, 0, 0.060], [0, -0.15, 0, 0.055], [0, -0.17, 0, 0.040]], 14, () => [...DK, 0], { cap: true, bump: (g) => 0.62 + 0.66 * Math.abs(Math.cos(g)), ext: () => X(0.58) })));
-  const fing = [0, 1].map(() => [0, 1, 2].map((f) => [0, 1, 2].map((k) => limb([0.115, 0.09, 0.07][k], [[-0.12, 0.0215 - k * 0.003], [0.15, 0.022 - k * 0.003], [0.6, 0.0185 - k * 0.003], [1.0, 0.0185 - k * 0.0035], [1.1, 0.011 - k * 0.002]], k === 2 ? lerp3(DK, PL, 0.7) : DK))));
+  const bras = brasMain(main); all.push(bras.mesh); shd.push(bras.shadow);
+  // Articulations au repos (mêmes points que tools/fauna_gen.py), axe et amplitude de flexion
+  const DOIGTS = [[[0.030, -0.172, 0.002], [0.037, -0.288, 0.003], [0.040, -0.372, -0.001]], [[-0.036, -0.160, -0.002], [-0.047, -0.266, -0.002], [-0.051, -0.342, -0.006]], [[0.032, -0.040, -0.010], [0.079, -0.108, -0.022], [0.108, -0.182, -0.028]]].map((J) => J.map((p) => new THREE.Vector3(...p)));
+  const AXE = [new THREE.Vector3(1, 0.04, 0).normalize(), new THREE.Vector3(1, -0.10, 0).normalize(), new THREE.Vector3(0.62, 0.38, -0.55).normalize()], mP = new THREE.Matrix4(), mQ = new THREE.Matrix4(), mR = new THREE.Matrix4(), MIR = new THREE.Matrix4().makeScale(-1, 1, 1);
+  const plie = (s, D, j, ang) => { const J = DOIGTS[D][j]; mR.makeRotationAxis(AXE[D], ang); mQ.multiply(mR.setPosition(J.clone().sub(J.clone().applyMatrix4(mR)))); bras.put(s, 2 + 3 * D + j, mQ); };
   const thigh = [0, 1].map(() => limb(TH, [[-0.05, 0.12], [0.1, 0.135], [0.45, 0.112], [0.85, 0.078], [1.02, 0.07]], SK)), shin = [0, 1].map(() => limb(SH, [[-0.02, 0.07], [0.12, 0.078], [0.3, 0.082], [0.7, 0.05], [1.0, 0.044]], SK, { col: (t) => lerp3(SK, DK, t * 0.5) }));
   const foot = [0, 1].map(() => part((m) => { m.tube([[0, 0.0, 0.10, 0.05], [0, -0.012, 0.0, 0.062], [0, -0.025, -0.12, 0.068], [0, -0.04, -0.22, 0.055]], 14, () => [...DK, 0], { cap: true, bump: (g) => 0.6 + 0.5 * Math.abs(Math.sin(g + 1.57)), ext: () => X() }); for (const s of [-0.055, 0, 0.055]) m.tube([[s * 0.8, -0.035, -0.18, 0.030], [s * 1.25, -0.045, -0.27, 0.026], [s * 1.5, -0.052, -0.34, 0.012]], 10, () => [...PL, 0], { cap: true, ext: () => X(0.45) }); }));
   const torso = part((m) => { m.tube([[0, -1.33, 0.02, 0.17], [0, -1.18, 0.02, 0.185], [0, -0.98, 0.0, 0.155], [0, -0.76, -0.01, 0.185], [0, -0.52, 0, 0.215], [0, -0.38, 0.02, 0.17], [0, -0.28, 0.03, 0.09]], 26, (t, g) => [...(t < 0.24 ? CL : lerp3(SK, BEL, smooth(0.2, 0.8, -Math.sin(g)))), 0], { cap: true, bump: (g, t) => (0.78 + 0.42 * Math.abs(Math.cos(g))) * (1 + (t > 0.55 && t < 0.85 ? 0.10 * Math.abs(Math.cos(g)) : 0)), ext: (t) => X(t < 0.24 ? 0.9 : 0.6) }); });
   part((m) => m.tube([[0, -0.32, 0.03, 0.075], [0, -0.16, 0.03, 0.07], [0, -0.06, 0.0, 0.12], [0, 0.10, -0.01, 0.145], [0, 0.26, 0.05, 0.10], [0, 0.34, 0.09, 0.03]], 14, () => [...SK, 0], { cap: true, ext: () => X() })); const head = all.pop().matrixWorld; // tête : ombre seulement
   function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
 
-  const plant = [null, null], v = () => new THREE.Vector3(), B = new THREE.Matrix4(), tA = v(), tB = v(), tC = v(), tD = v(), x1 = v(), y1 = v(), z1 = v(), hip = v(), sho = v(), kne = v(), hnd = v();
+  const fM = new THREE.Matrix4(), hM = new THREE.Matrix4(), plant = [null, null], v = () => new THREE.Vector3(), B = new THREE.Matrix4(), tA = v(), tB = v(), tC = v(), tD = v(), x1 = v(), y1 = v(), z1 = v(), hip = v(), sho = v(), kne = v(), hnd = v();
   const aim = (M, a, b, fwd) => { y1.subVectors(a, b).normalize(); x1.crossVectors(y1, fwd).normalize(); z1.crossVectors(x1, y1); M.makeBasis(x1, y1, z1).setPosition(a); };
   const ik = (a, b, l1, l2, pole, out) => { tA.subVectors(b, a); let d = tA.length(); const m = (l1 + l2) * 0.999; if (d > m) { b.copy(a).addScaledVector(tA, m / d); d = m; } tA.normalize(); const c = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - c * c)); tB.copy(pole).addScaledVector(tA, -pole.dot(tA)).normalize(); out.copy(a).addScaledVector(tA, c).addScaledVector(tB, h); };
 
@@ -68,11 +64,12 @@ export function makePlayer(world, isles, hAt, wAt, inter, canvas, solid) {
       // bras : avant-bras un peu levés, balancement opposé aux jambes ; brasse en nageant
       sho.copy(base).addScaledVector(tu, -0.47).addScaledVector(r, sd * 0.31); const a = cs * mv, b = time * 2.2, br = 0.5 + 0.5 * Math.cos(b);
       hnd.copy(eye).addScaledVector(r, sd * lerp(0.36 - 0.05 * run + 0.02 * a, 0.18 + 0.55 * (1 - br), sw)).addScaledVector(f, lerp(0.70 + a * (0.17 + 0.16 * run), 0.45 + 0.5 * br, sw)).addScaledVector(up, lerp(-0.66 + (0.05 + 0.10 * run) * Math.max(0, a) + 0.012 * Math.sin(time * 1.3 + s) + 0.12 * run * mv, -0.34 - 0.16 * Math.sin(b), sw) - (pl.grounded ? 0 : -0.12));
-      const wr = hnd.clone(), pole = tD.copy(r).multiplyScalar(sd * 0.75).addScaledVector(up, -0.8).addScaledVector(f, -0.2); ik(sho, wr, UA, FA, pole, kne); const el = kne.clone(); aim(upper[s], sho, el, f); const top = up.clone().addScaledVector(r, sd * 0.15).normalize(); aim(fore[s], el, wr, top); // plaques vers le haut
-      const hd = new THREE.Vector3().subVectors(wr, el).normalize().multiplyScalar(0.55).addScaledVector(f, 0.6).addScaledVector(r, sd * 0.22).addScaledVector(up, -0.05 + 0.1 * a).normalize(), hb = wr.clone().add(hd); aim(hand[s], wr, hb, top);
-      const hM = hand[s]; for (let q = 0; q < 3; q++) { const off = (q - 1) * 0.058; let o = new THREE.Vector3(q === 0 && 0 ? 0 : off, q === 1 ? -0.165 : -0.150, 0).applyMatrix4(hM); let dir = hd.clone().addScaledVector(x1.setFromMatrixColumn(hM, 0), off * 6.0).normalize(); const nrm = y1.setFromMatrixColumn(hM, 2).clone(); for (let j = 0; j < 3; j++) { const cu = 0.10 + 0.09 * j + 0.12 * run + 0.03 * Math.sin(time * 1.1 + q + s * 2); dir.addScaledVector(nrm, -cu).normalize(); const e = o.clone().addScaledVector(dir, [0.115, 0.09, 0.07][j]); aim(fing[s][q][j], o, e, nrm); o = e; } }
+      const wr = hnd.clone(), pole = tD.copy(r).multiplyScalar(sd * 0.75).addScaledVector(up, -0.8).addScaledVector(f, -0.2); ik(sho, wr, UA, FA, pole, kne); const el = kne.clone(); aim(upper[s], sho, el, f); const top = up.clone().addScaledVector(r, sd * 0.15).normalize(); aim(fM, el, wr, top); // écailles vers le haut
+      const hd = new THREE.Vector3().subVectors(wr, el).normalize().multiplyScalar(0.55).addScaledVector(f, 0.6).addScaledVector(r, sd * 0.22).addScaledVector(up, -0.05 + 0.1 * a).normalize(), hb = wr.clone().add(hd); aim(hM, wr, hb, top);
+      mP.copy(hM); if (!s) mP.multiply(MIR); bras.put(s, 1, mP); mQ.copy(fM).multiply(mR.makeTranslation(0, -FA, 0)); if (!s) mQ.multiply(MIR); bras.put(s, 0, mQ);
+      for (let q = 0; q < 3; q++) { mQ.copy(mP); const w = 0.035 * Math.sin(time * 0.9 + q * 1.7 + s * 2.1), c = [0.13, 0.20, 0.04][q] + w + (0.40 - 0.2 * (q === 2)) * run - 0.20 * sw; for (let j = 0; j < 3; j++) plie(s, q, j, Math.max(0.02, c * [1, 1.25, 0.8][j])); }
     }
-    B.identity();
+    bras.os.needsUpdate = true; B.identity();
   }
 
   const fwd = v(), rgt = v(), wish = v();
