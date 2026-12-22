@@ -32,7 +32,7 @@ Adresse : `?seed=12` donne une autre île, `?hour=20` fixe l'heure, `?at=x,z,ang
 - **Biomes** : forêt, mangrove, ripisylve, prairie, hautes terres, côte, îles suspendues. Ils dépendent de l'humidité, de l'altitude et de la pente.
 - **Flore** : arbres, éventails, fougères, roseaux, buissons, fleurs, herbe, lianes.
 - **Réactions au joueur** : l'herbe se couche, les bulbes lâchent des spores, le sol garde des empreintes, l'eau forme des ronds.
-- **Faune** : troupeaux cuirassés qui fuient, planeurs, bancs de poissons, lucioles.
+- **Faune** : troupeaux de brouteurs à toison qui paissent et fuient, sabots posés sur le sol, grands voiliers, bancs de poissons, lucioles.
 - **Son** : synthétisé, sans fichier audio. Vent, feuillage, torrent et mer selon la distance, insectes, voix, pas selon le sol, plongée assourdie.
 - **Ciel** : cycle jour et nuit, nuages volumétriques, lune avec phase, arche de débris traversée par l'ombre de la planète, étoiles.
 

@@ -12,7 +12,7 @@ import { makeWater } from './water.js';
 import { makeInteract } from './interact.js';
 import { makeFlora } from './flora.js';
 import { loadFlore } from './flore.js';
-import { makeFauna } from './fauna.js';
+import { makeFauna, loadFaune } from './fauna.js';
 import { makePlayer } from './player.js';
 import { makeIsles } from './isles.js';
 import { initSolid } from './shapes.js';
@@ -49,7 +49,7 @@ async function boot() {
   const canvas = $('#c'), renderer = new THREE.WebGPURenderer({ canvas, antialias: false, reversedDepthBuffer: true, powerPreference: 'high-performance', requiredLimits: { maxStorageBufferBindingSize: 268435456, maxBufferSize: 1073741824 } });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.sortObjects = false;
   await renderer.init(); watchDevice(renderer.backend.device, globals); renderer.setClearColor(0, 0);
-  const [{ w: world }, tex, flore] = await Promise.all([pw, pt, loadFlore(renderer, (k) => { prog.flore = k; show(); })]); prog.t = 'Mise en place de la forêt'; prog.world = 1; prog.tex = 1; show(); await new Promise((r) => setTimeout(r, 30));
+  const [{ w: world }, tex, flore, corps] = await Promise.all([pw, pt, loadFlore(renderer, (k) => { prog.flore = k; show(); }), loadFaune()]); prog.t = 'Mise en place de la forêt'; prog.world = 1; prog.tex = 1; show(); await new Promise((r) => setTimeout(r, 30));
 
   // Cartes du monde
   const R = THREE.RedFormat, RGBA = THREE.RGBAFormat, U8 = THREE.UnsignedByteType, FL = THREE.FloatType;
@@ -63,7 +63,7 @@ async function boot() {
   initSolid();
   const hAt = sampler(world.H, F), wAt = sampler(world.W, F), cam = new THREE.PerspectiveCamera(FOV, W / H, NEAR, 1e4), dummy = new THREE.PerspectiveCamera();
   const targets = makeTargets(W, H), sky = makeSky(renderer, seed), inter = makeInteract(renderer), terrain = makeTerrain(world, hAt), isles = makeIsles(world);
-  const flora = makeFlora(renderer, world, isles, hAt, wAt, flore), water = makeWater(renderer, terrain, world), probes = makeProbes(renderer), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas, flora.solid), fauna = makeFauna(renderer, world, hAt, wAt), post = makePost(renderer, targets);
+  const flora = makeFlora(renderer, world, isles, hAt, wAt, flore), water = makeWater(renderer, terrain, world), probes = makeProbes(renderer), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas, flora.solid), fauna = makeFauna(renderer, world, hAt, wAt, corps), post = makePost(renderer, targets);
   const scene = new THREE.Scene(); scene.add(...flora.first, ...player.meshes, ...fauna.meshes, ...isles.meshes, ...flora.meshes, terrain.mesh);
   const scW = new THREE.Scene(); scW.add(water.mesh, water.mist, ...inter.meshes, ...fauna.glows);
   const sh0 = new THREE.Scene(), sh1 = new THREE.Scene(); sh0.add(...flora.shadow[0], ...isles.shadow[0], ...fauna.shadow, ...player.shadow); sh1.add(...flora.shadow[1], ...isles.shadow[1]);
