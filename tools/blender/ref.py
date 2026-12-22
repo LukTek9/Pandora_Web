@@ -1,5 +1,6 @@
 """Référence Cycles d'une vue exportée par tools/export_view.mjs, avec les maillages et planches de assets/flore.
-blender -b --factory-startup --python tools/blender/ref.py -- <dossier de la vue> <planches png> <sol.jpg> <sortie.exr> [échantillons] [largeur]"""
+blender -b --factory-startup --python tools/blender/ref.py -- <dossier de la vue> <planches png> <sol.jpg> <sortie.exr> [échantillons] [largeur] [indirect]
+Avec « indirect » : écrit aussi <sortie>_ind.npy, lumière diffuse reçue hors soleil direct (ciel + rebonds du soleil) divisée par pi, sans l'albédo."""
 import gzip, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
@@ -27,7 +28,7 @@ def full(name):
     if name in cache: return cache[name]
     P, I = lib(name); Vs, Is, b = [P], [I], len(P); key = name[1:-2]
     if name[0] == 't' and name[1].isdigit() and name.endswith('_0') and key in man['tw']:
-        q = man['tw'][key]; T = np.frombuffer(BIN, 'f4', q['n'] * 12, q['o']).reshape(-1, 12); kind = {0: 'pal', 1: 'jac', 2: 'per', 3: 'ovl', 4: 'wil', 6: 'isl'}[int(key[0])]
+        q = man['tw'][key]; T = np.frombuffer(BIN, 'f4', q['n'] * 12, q['o']).reshape(-1, 12); kind = q['k']
         for v in range(4):
             tv, ti = lib(f'tw_{kind}_{v}'); t = T[np.floor(T[:, 10]) == v]
             if not len(t): continue
@@ -62,5 +63,24 @@ w = sc.world; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); g = nt.nod
 r.color_ramp.elements[0].color = (*E[30, :3], 1); r.color_ramp.elements[1].color = (*E[29, :3], 1)
 L, K = E[25, :3], E[26, :3]; su = bpy.data.objects.new('soleil', bpy.data.lights.new('soleil', 'SUN')); m = float(K.max()); su.data.energy = m; su.data.color = K / m; su.data.angle = 0.0093; su.matrix_world = Vector((L[0], -L[2], L[1])).to_track_quat('Z', 'Y').to_matrix().to_4x4(); col.objects.link(su)
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); cam.data.sensor_fit = 'VERTICAL'; cam.data.angle = math.radians(68); cam.data.clip_start = 0.05; cam.data.clip_end = 3000; qx, qy, qz, qw = V['quat']; cam.matrix_world = Matrix.Translation(C @ Vector(V['eye'])) @ C @ Quaternion((qw, qx, qy, qz)).to_matrix().to_4x4(); col.objects.link(cam); sc.camera = cam
-sc.view_settings.view_transform = 'Raw'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '16'; sc.render.filepath = os.path.abspath(OUT); bpy.ops.render.render(write_still=True)
-im = bpy.data.images.load(os.path.abspath(OUT)); px = np.empty(im.size[0] * im.size[1] * 4, 'f4'); im.pixels.foreach_get(px); np.save(OUT[:-4] + '.npy', px.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].astype('f2'))
+sc.view_settings.view_transform = 'Raw'
+
+
+def shot(path, layers=False):
+    s = sc.render.image_settings
+    if layers: s.media_type = 'MULTI_LAYER_IMAGE'
+    s.file_format = 'OPEN_EXR_MULTILAYER' if layers else 'OPEN_EXR'; s.color_depth = '32' if layers else '16'; sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
+    import OpenImageIO as oiio
+    f = oiio.ImageInput.open(sc.render.filepath); D = {}; k = 0
+    while f.seek_subimage(k, 0):
+        sp = f.spec(); q = np.asarray(f.read_image(k, 0, 0, sp.nchannels, 'float')).reshape(sp.height, sp.width, -1); D.update({n: q[..., i] for i, n in enumerate(sp.channelnames)}); k += 1
+    f.close(); get = lambda end: np.dstack([next(v for n, v in D.items() if n.endswith(end + '.' + c)) for c in 'RGB'])
+    return get if layers else np.dstack([D[c] for c in 'RGB'])
+
+
+if len(a) > 6 and a[6] == 'indirect':
+    vl = sc.view_layers[0]; vl.use_pass_diffuse_direct = vl.use_pass_diffuse_indirect = vl.use_pass_diffuse_color = True; sc.cycles.use_denoising = False
+    bg.inputs[1].default_value = 0; g = shot(OUT[:-4] + '_soleil.exr', True); so = g('Diffuse Indirect'); al = g('Diffuse Color')
+    bg.inputs[1].default_value = 1; su.hide_render = True; g = shot(OUT[:-4] + '_ciel.exr', True); ci = g('Diffuse Direct') + g('Diffuse Indirect')
+    np.save(OUT[:-4] + '_ind.npy', np.stack([so, ci, al]).astype('f4'))
+else: np.save(OUT[:-4] + '.npy', shot(OUT).astype('f2'))

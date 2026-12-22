@@ -22,26 +22,27 @@ export function makeTargets(W, H) {
 export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
   const fc = fragCoord, quad = (node, o = {}) => { const m = new THREE.NodeMaterial(); m.fragmentNode = node; m.depthTest = m.depthWrite = false; Object.assign(m, o); const q = new THREE.QuadMesh(m); return (target) => { renderer.setRenderTarget(target); q.render(renderer); }; };
 
-  const ao = quad(wf(/* wgsl */`fn aoFS(fc: vec4<f32>, tD0: texture_depth_2d, tS1: texture_depth_2d, tS1_c: sampler_comparison, tSky: texture_2d<f32>, tFar: texture_2d<f32>, tFar_s: sampler, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
+  const ao = quad(wf(/* wgsl */`fn aoFS(fc: vec4<f32>, tD0: texture_depth_2d, tSky: texture_2d<f32>, tFar: texture_2d<f32>, tFar_s: sampler, tH: texture_2d<f32>, tHor: texture_2d<f32>, tHor_s: sampler, prb: ptr<storage, array<vec4<f32>>, read>, e: ptr<storage, array<vec4<f32>>, read>) -> vec4<f32> {
     let px = vec2i(fc.xy) * 2; let d = textureLoad(tD0, px, 0); if (d <= 0.0) { return vec4f(1.0, 1.0, 1.0, 1e5); }
     let P = wpos(e, vec2f(px) + 0.5, d); let z = linZ(d);
     let r1 = wpos(e, vec2f(px) + vec2f(2.5, 0.5), textureLoad(tD0, px + vec2i(2, 0), 0)) - P; let r2 = P - wpos(e, vec2f(px) + vec2f(-1.5, 0.5), textureLoad(tD0, px - vec2i(2, 0), 0));
     let u1 = wpos(e, vec2f(px) + vec2f(0.5, 2.5), textureLoad(tD0, px + vec2i(0, 2), 0)) - P; let u2 = P - wpos(e, vec2f(px) + vec2f(0.5, -1.5), textureLoad(tD0, px - vec2i(0, 2), 0));
     let N = normalize(cross(select(r2, r1, dot(r1, r1) < dot(r2, r2)), select(u2, u1, dot(u1, u1) < dot(u2, u2)))) * -1.0; let V = normalize((*e)[24].xyz - P); let Nn = N * sign(dot(N, V));
-    // lumière indirecte à grande échelle : ciel visible dans 4 des 12 directions, tournées d'un pixel à l'autre ; ailleurs, premier rebond du soleil sur l'obstacle
-    let K = (*e)[26].xyz; let L = (*e)[25].xyz; let cam = (*e)[24].xyz; let frm = (*e)[36].z; let st = (u32(fc.x) + 2u * u32(fc.y) + u32(frm)) % 3u; let P2 = P + Nn * 0.45 + V * 0.1; let fs = textureSampleLevel(tFar, tFar_s, muv(P.xz), 0.0); var gi = vec3f(0.0); var gw = 0.0; var vs = 0.0; var ins = 1.0; var hq = vec2u(u32(fc.x), u32(fc.y)) * 1664525u + 1013904223u; hq.x += hq.y * 1664525u; hq.y += hq.x * 1664525u; hq ^= hq >> vec2u(16u); hq.x += hq.y * 1664525u; hq.y += hq.x * 1664525u; hq ^= hq >> vec2u(16u); let jr = fract(vec2f(hq & vec2u(65535u)) / 65536.0 + frm * vec2f(0.7549, 0.5698)) * 3.0 - 1.5;
-    for (var i = 0u; i < 4u; i++) { let k = i * 3u + st; let D = skyDir(e, k); let r = skyT(tSky, e, P2, k, jr); ins *= r.y; let w = 0.15 + 0.85 * sat(dot(Nn, D)); let am = amb(e, D);
-      if (r.x < 0.6) { gi += am * w; vs += 0.25; } else { let Q = P2 + D * r.x + L * 1.6; let q = eM(e, 20u) * vec4f(Q, 1.0); let lit = textureSampleCompareLevel(tS1, tS1_c, vec2f(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5), q.z) * smoothstep(-1.5, 5.0, Q.y - fs.x); gi += (K * lit * vec3f(0.0092, 0.0102, 0.0060) + am * vec3f(0.034, 0.037, 0.027)) * w; } gw += w; }
-    let Qg = P + vec3f(jr.x * 2.0, 0.5, jr.y * 2.0); let qg = eM(e, 20u) * vec4f(Qg, 1.0); let lg = textureSampleCompareLevel(tS1, tS1_c, vec2f(qg.x * 0.5 + 0.5, 0.5 - qg.y * 0.5), qg.z) * smoothstep(-1.5, 5.0, Qg.y - fs.x); let grd = vec3f(0.085, 0.080, 0.045) * (K * max(L.y, 0.0) * lg / PI + (*e)[29].xyz * (0.1 + 0.9 * vs));
-    let up = 0.5 + 0.5 * Nn.y; let cn = fs.z * smoothstep(fs.w + 1.0, fs.w - 13.0, P.y); var rt = mix(vec3f(mix(1.0, 0.30, cn)), clamp((gi / gw * up + grd * (1.0 - up)) / max(amb(e, Nn), vec3f(1e-5)), vec3f(0.0), vec3f(4.0)), ins * smoothstep(98.0, 80.0, distance(P, cam)));
-    rt *= mix(vec3f(1.0), vec3f(1.0, 1.02, 0.86), cn); /* ciel filtré par les feuilles */ let rad = 0.7 + z * 0.012; let rp = min(rad / z * (*e)[32].y * 0.75, 180.0); if (rp < 3.0) { return vec4f(rt, z); }
+    // lumière indirecte à grande échelle : ciel vu dans 4 des 12 directions, tournées d'un pixel à l'autre (arbres : cartes de profondeur ; relief : horizon) ; le reste vient des sondes
+    let K = (*e)[26].xyz; let cam = (*e)[24].xyz; let frm = (*e)[36].z; let st = (u32(fc.x) + 2u * u32(fc.y) + u32(frm)) % 3u; let P2 = P + Nn * 0.45 + V * 0.1; let fs = textureSampleLevel(tFar, tFar_s, muv(P.xz), 0.0); var gi = vec3f(0.0); var ins = 1.0; var hq = vec2u(u32(fc.x), u32(fc.y)) * 1664525u + 1013904223u; hq.x += hq.y * 1664525u; hq.y += hq.x * 1664525u; hq ^= hq >> vec2u(16u); hq.x += hq.y * 1664525u; hq.y += hq.x * 1664525u; hq ^= hq >> vec2u(16u); let jr = fract(vec2f(hq & vec2u(65535u)) / 65536.0 + frm * vec2f(0.7549, 0.5698)) * 3.0 - 1.5;
+    for (var i = 0u; i < 4u; i++) { let k = i * 3u + st; let D = skyDir(e, k); let w = sat(dot(Nn, D)); let r = skyT(tSky, e, P2, k, jr); ins *= r.y; if (w > 0.0 && r.x < 0.6) { gi += amb(e, D) * (w * 0.45 * horV(tHor, tHor_s, P2, k)); } }
+    let pf = smoothstep(62.0, 52.0, max(abs(P.x - cam.x), abs(P.z - cam.z))); let cn = fs.z * smoothstep(fs.w + 1.0, fs.w - 13.0, P.y); let fq = textureSampleLevel(tFar, tFar_s, muv(P.xz + Nn.xz * 24.0), 0.0); // au-delà des sondes : sol d'en face, au soleil ou non
+    let bf = vec3f(0.13, 0.115, 0.052) * (K * max((*e)[25].y, 0.0) * smoothstep(-1.5, 5.0, hAt(tH, P.xz + Nn.xz * 24.0) - fq.x) / PI + (*e)[29].xyz * 0.7) * (0.62 - 0.5 * Nn.y) * mix(1.0, 0.3, cn);
+    let bo = mix(bf, prE(prb, e, P + Nn * 0.7, Nn, hAt(tH, P.xz)).xyz, pf);
+    var rt = mix(vec3f(mix(1.0, 0.30, cn)), clamp((gi + bo) / max(amb(e, Nn), vec3f(1e-5)), vec3f(0.0), vec3f(6.0)), ins * smoothstep(98.0, 80.0, distance(P, cam)));
+    let rad = 0.7 + z * 0.012; let rp = min(rad / z * (*e)[32].y * 0.75, 180.0); if (rp < 3.0) { return vec4f(rt, z); }
     let fr = (*e)[36].z; let rn = ign(fc.xy, fr); let rn2 = ign(fc.yx + 31.0, fr); var occ = 0.0;
     for (var s = 0; s < 3; s++) { let a = (f32(s) + rn) * PI / 3.0; let dir = vec2f(cos(a), sin(a)); var hz = vec2f(-1.0);
       for (var k = 0; k < 4; k++) { let t = pow((f32(k) + rn2) / 4.0, 1.6) * rp + 2.0; for (var g = 0; g < 2; g++) { let q = vec2f(px) + 0.5 + dir * t * select(-1.0, 1.0, g == 1); let qd = textureLoad(tD0, vec2i(clamp(q, vec2f(0.0), (*e)[32].xy - 1.0)), 0); let v = wpos(e, q, qd) - P; let l = length(v); let c = dot(v / l, V) * sat(1.0 - (l - rad) / rad) - sat((l - rad) / rad); hz[g] = max(hz[g], c); } }
       let T1 = normalize(cross(cross(V, wpos(e, vec2f(px) + 0.5 + dir * 9.0, d) - P), V)); let pn = Nn - cross(V, T1) * dot(Nn, cross(V, T1)); let ln = max(length(pn), 1e-3); let ga = sign(dot(pn, T1)) * acos(clamp(dot(pn / ln, V), -1.0, 1.0));
       let h1a = ga + clamp(acos(clamp(hz.y, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let h0a = ga + clamp(-acos(clamp(hz.x, -1.0, 1.0)) - ga, -PI * 0.5, PI * 0.5); let cg = cos(ga); let sg = sin(ga);
       occ += ln * 0.25 * ((-cos(2.0 * h1a - ga) + cg + 2.0 * h1a * sg) + (-cos(2.0 * h0a - ga) + cg + 2.0 * h0a * sg)); }
-    return vec4f(rt * pow(clamp(occ / 3.0, 0.0, 1.0), 1.45), z);
+    return vec4f(rt * pow(clamp(occ / 3.0, 0.0, 1.0), mix(1.0, 1.45, lum(gi) / (lum(gi + bo) + 1e-5))), z);
   }`)({ fc }));
 
   // Opaque + occlusion + ciel -> base sur laquelle l'eau est dessinée
@@ -135,13 +136,12 @@ export function makePost(renderer, { R0, R1, AO, FOG, COMP, HIST, w2, h2 }) {
       for (var i = 0; i < 8; i++) { let o = vec3i(i & 1, (i >> 1) & 1, i >> 2); let t = textureLoad(tLoc, vec2i(g0.x + o.x + (i32(z) + o.z) * 64, g0.y + o.y), 0).xy; let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - fract(z), fract(z), o.z == 1) * (t.y + 1e-4); a += w * t.x; b += w; }
       let B = a / b; let d = B + 2.6; k *= exp2(-d * select(0.10, 0.26, d > 0.0) * (1.0 - 0.8 * (*e)[27].w)); }
     k += textureSampleLevel(tBloom, tBloom_s, uv, 0.0).xyz * mix(0.05, 0.13, (*e)[27].w);
-    let q = uv - 0.5; k *= 1.0 - dot(q, q) * 0.42;
     // réponse d'un capteur : les verts purs tirent vers l'olive
     { let gd = max(0.0, k.y - max(k.x, k.z)); k += vec3f(0.46, -0.05, 0.03) * gd * (1.0 - 0.7 * (*e)[27].w); }
     // courbe filmique douce : pied légèrement appuyé, épaule longue, saturation préservée
     // la nuit, l'œil perd les couleurs
     let lk = lum(k); k = mix(k, lk * vec3f(0.80, 0.97, 1.20), (*e)[27].w * 0.5 * smoothstep(0.55, 0.05, lk)); let x = k * 0.80; var t = (x * (2.51 * x + mix(0.15, 0.30, (*e)[27].w))) / (x * (2.52 * x + 0.80) + 0.18); t = sat3(t); let L = lum(t); t = sat3(mix(vec3f(L), t, 1.34 - 0.40 * smoothstep(0.60, 1.0, L)));
-    t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; let fi = i32((*e)[36].z) * 37; let g0 = h2i(px + vec2i(fi, 0), 5u) + h2i(px / 2 + vec2i(0, fi), 6u) - 1.0; return vec4f(t + gr + g0 * mix(0.016, 0.040, (*e)[27].w) * (1.0 - 0.6 * lum(t)), 1.0);
+    t = select(1.055 * pow(t, vec3f(1.0 / 2.4)) - 0.055, t * 12.92, t < vec3f(0.0031308)); let gr = (ign(fc.xy, (*e)[36].z) + ign(fc.yx + 17.0, (*e)[36].z) - 1.0) / 255.0; return vec4f(t + gr, 1.0);
   }`)({ fc }));
 
   let ping = 0;

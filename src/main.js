@@ -7,6 +7,7 @@ import { E, eAttr, I, setE, setM } from './common.js';
 import { makeSky } from './sky.js';
 import { makeTerrain } from './terrain.js';
 import { makePost, makeTargets } from './post.js';
+import { makeProbes } from './probes.js';
 import { makeWater } from './water.js';
 import { makeInteract } from './interact.js';
 import { makeFlora } from './flora.js';
@@ -61,7 +62,7 @@ async function boot() {
   initSolid();
   const hAt = sampler(world.H, F), wAt = sampler(world.W, F), cam = new THREE.PerspectiveCamera(FOV, W / H, NEAR, 1e4), dummy = new THREE.PerspectiveCamera();
   const targets = makeTargets(W, H), sky = makeSky(renderer, seed), inter = makeInteract(renderer), terrain = makeTerrain(world, hAt), isles = makeIsles(world);
-  const flora = makeFlora(renderer, world, isles, hAt, wAt, flore), water = makeWater(renderer, terrain, world), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas, flora.solid), fauna = makeFauna(renderer, world, hAt, wAt), post = makePost(renderer, targets);
+  const flora = makeFlora(renderer, world, isles, hAt, wAt, flore), water = makeWater(renderer, terrain, world), probes = makeProbes(renderer), player = makePlayer(world, isles, rocky(hAt), wAt, inter, canvas, flora.solid), fauna = makeFauna(renderer, world, hAt, wAt), post = makePost(renderer, targets);
   const scene = new THREE.Scene(); scene.add(...flora.first, ...player.meshes, ...fauna.meshes, ...isles.meshes, ...flora.meshes, terrain.mesh);
   const scW = new THREE.Scene(); scW.add(water.mesh, water.mist, ...inter.meshes, ...fauna.glows);
   const sh0 = new THREE.Scene(), sh1 = new THREE.Scene(); sh0.add(...flora.shadow[0], ...isles.shadow[0], ...fauna.shadow, ...player.shadow); sh1.add(...flora.shadow[1], ...isles.shadow[1]);
@@ -108,19 +109,19 @@ async function boot() {
   function frameOf(dt) {
     time += dt; sky.update(dt, time); player.update(dt, time); constants(dt); inter.update(dt, time, player);
     terrain.update(renderer, player.eye); flora.cull(far1() || skyK >= 0); flora.touch(player, time, inter); fauna.update(dt, time, player);
-    if (near0()) { renderer.setRenderTarget(S0); renderer.render(sh0, dummy); } if (far1()) { renderer.setRenderTarget(S1); renderer.render(sh1, dummy); } jump = false; skyMap();
+    if (near0()) { renderer.setRenderTarget(S0); renderer.render(sh0, dummy); } if (far1()) { renderer.setRenderTarget(S1); renderer.render(sh1, dummy); } if (jump) probes.jump(); jump = false; skyMap(); probes.update(player.eye);
     renderer.setRenderTarget(post.R0); renderer.render(scene, dummy);
     post.ao(); post.base(); renderer.autoClear = false; renderer.setRenderTarget(post.R1); renderer.clearDepth(); renderer.render(scW, dummy); renderer.autoClear = true;
     post.fog(); post.comp(); post.resolve(); post.final(); renderer.setRenderTarget(null); frame++;
   }
 
-  const passes = { calcul: () => { terrain.update(renderer, player.eye); flora.cull(true); }, ombre0: () => { renderer.setRenderTarget(S0); renderer.render(sh0, dummy); }, ciel12: () => { skyK = 0; skyMap(); }, ombre1: () => { renderer.setRenderTarget(S1); renderer.render(sh1, dummy); }, opaque: () => { renderer.setRenderTarget(post.R0); renderer.render(scene, dummy); }, ao: () => post.ao(), base: () => post.base(), eau: () => { renderer.autoClear = false; renderer.setRenderTarget(post.R1); renderer.clearDepth(); renderer.render(scW, dummy); renderer.autoClear = true; }, brume: () => post.fog(), comp: () => post.comp(), taa_bloom: () => post.resolve(), final: () => { post.final(); renderer.setRenderTarget(null); } };
+  const passes = { sondes: () => probes.update(player.eye), calcul: () => { terrain.update(renderer, player.eye); flora.cull(true); }, ombre0: () => { renderer.setRenderTarget(S0); renderer.render(sh0, dummy); }, ciel12: () => { skyK = 0; skyMap(); }, ombre1: () => { renderer.setRenderTarget(S1); renderer.render(sh1, dummy); }, opaque: () => { renderer.setRenderTarget(post.R0); renderer.render(scene, dummy); }, ao: () => post.ao(), base: () => post.base(), eau: () => { renderer.autoClear = false; renderer.setRenderTarget(post.R1); renderer.clearDepth(); renderer.render(scW, dummy); renderer.autoClear = true; }, brume: () => post.fog(), comp: () => post.comp(), taa_bloom: () => post.resolve(), final: () => { post.final(); renderer.setRenderTarget(null); } };
   const setHour = (h) => { sky.hour = ((h % 24) + 24) % 24; };
   const spawn = q.has('at') ? q.get('at').split(',').map(Number) : depart(world.pois.ripisylve, flora.stat.array, hAt, wAt); player.teleport(spawn[0], spawn[1], spawn[2] ?? 0.6); if (q.has('hour')) setHour(+q.get('hour'));
   sky.settle(0); constants(0); terrain.settle(renderer);
 
   // Interface de mesure et de capture (tools/shot.mjs)
-  window.V = { targets, world, player, sky, renderer, terrain, flora, fauna, inter, G, E, W, H, draw, passes, scene, isles, auto: true, setHour,
+  window.V = { targets, post, world, player, sky, renderer, terrain, flora, fauna, inter, G, E, W, H, draw, passes, scene, isles, auto: true, setHour,
     settle(n = 40, dt = 1 / 60) { G.uReset.value = 1; const h = sky.speed; sky.speed = 0; sky.settle(time); jump = true; constants(0); terrain.settle(renderer); for (let i = 0; i < n; i++) draw(dt); sky.speed = h; },
     async gpu(fns) { const t = new THREE.GPUTimer(renderer); const out = {}; for (const [k, f] of Object.entries(fns)) { t.begin(); f(); const r = await t.end(); out[k] = r?.delta; } return out; } };
   for (let i = 0; i < 3; i++) draw(1 / 60);
